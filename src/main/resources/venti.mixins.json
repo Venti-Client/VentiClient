@@ -3,6 +3,6 @@
   "package": "dev.venti.mixin",
   "plugin": "dev.venti.compat.VentiMixinPlugin",
   "compatibilityLevel": "JAVA_${java}",
-  "client": ["ResourcePackManagerMixin", "SkyRenderingMixin", "WindowMixin"],
+  "client": ["ResourcePackManagerMixin", "SkyRenderingMixin", "StaffHighlightChatMixin", "WindowMixin"],
   "injectors": { "defaultRequire": 1 }
 }

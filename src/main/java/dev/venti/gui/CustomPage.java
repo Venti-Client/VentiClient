@@ -11,4 +11,14 @@ public interface CustomPage {
     * @param accent the menu color, already in ImGui's ABGR order
     */
    void renderPage(float width, float scale, int accent);
+
+   /** Draw the page above the settings rows instead of below them (e.g. for a tab strip). */
+   default boolean pageFirst() {
+      return false;
+   }
+
+   /** Whether the settings rows (and Bind / Reset) are shown; a page with its own tabs can hide them. */
+   default boolean showSettings() {
+      return true;
+   }
 }

@@ -302,6 +302,17 @@ final class PanelsGui {
       float pad = 12.0F * s;
       float width = ImGui.getWindowWidth() - pad * 2.0F;
       ImGui.dummy(0.0F, 4.0F * s);
+      CustomPage custom = module instanceof CustomPage page ? page : null;
+      if (custom != null && custom.pageFirst()) {
+         ImGui.setCursorPosX(pad);
+         custom.renderPage(width, s, accent);
+         if (!custom.showSettings()) {
+            ImGui.dummy(0.0F, 6.0F * s);
+            return;
+         }
+
+         ImGui.dummy(0.0F, 4.0F * s);
+      }
 
       for (Setting<?> setting : module.settings().all()) {
          if (setting.visible() && !(module instanceof Theme && (setting == ((Theme)module).guiStyle || setting == ((Theme)module).descriptions || setting == ((Theme)module).accent))) {
@@ -310,9 +321,9 @@ final class PanelsGui {
          }
       }
 
-      if (module instanceof CustomPage page) {
+      if (custom != null && !custom.pageFirst()) {
          ImGui.setCursorPosX(pad);
-         page.renderPage(width, s, accent);
+         custom.renderPage(width, s, accent);
       }
 
       if (!(module instanceof Theme)) {

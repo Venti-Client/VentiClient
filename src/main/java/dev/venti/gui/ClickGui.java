@@ -410,6 +410,19 @@ final class ClickGui {
       ImGui.popStyleColor();
       ImGui.dummy(0.0F, 12.0F * s);
       float width = ImGui.getContentRegionAvailX() - pad * 2.0F;
+      CustomPage custom = module instanceof CustomPage page ? page : null;
+      if (custom != null && custom.pageFirst()) {
+         ImGui.setCursorPosX(pad);
+         custom.renderPage(width, s, accent);
+         ImGui.dummy(0.0F, 6.0F * s);
+      }
+
+      boolean settingsShown = custom == null || custom.showSettings();
+      if (!settingsShown) {
+         ImGui.dummy(0.0F, 16.0F * s);
+         return;
+      }
+
       ImGui.setCursorPosX(pad);
       ImGui.pushStyleColor(ImGuiCol.Text, abgr(TEXT_DIM));
       ImGui.text("Settings");
@@ -437,10 +450,10 @@ final class ClickGui {
          }
       }
 
-      if (module instanceof CustomPage page) {
+      if (custom != null && !custom.pageFirst()) {
          ImGui.dummy(0.0F, 8.0F * s);
          ImGui.setCursorPosX(pad);
-         page.renderPage(width, s, accent);
+         custom.renderPage(width, s, accent);
       }
 
       if (!(module instanceof Theme)) {
