@@ -20,8 +20,6 @@ import org.slf4j.LoggerFactory;
 
 final class HudLayoutStore {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
-   public static final String INFO_BAR_ID = "info_bar";
-   public static final String COORDINATES_ID = "coordinates";
    public static final String POTION_TRACKER_ID = "potion_tracker";
    public static final String MODULE_LIST_ID = "module_list";
    public static final String HOTKEYS_ID = "hotkeys";
@@ -37,7 +35,7 @@ final class HudLayoutStore {
    static final int ANCHOR_CENTER = 1;
    static final int ANCHOR_RIGHT = 2;
    private static final String[] KNOWN_IDS = new String[]{
-      "info_bar", "coordinates", "module_list", "potion_tracker", "hotkeys", "armor_status", "item_cooldowns"
+      "module_list", "potion_tracker", "hotkeys", "armor_status", "item_cooldowns"
    };
    private final Map<String, HudLayoutStore.HudElementState> elements = new LinkedHashMap<>();
    private boolean loaded;
@@ -106,9 +104,7 @@ final class HudLayoutStore {
       if (state.refScreenW > 0.0F && state.refScreenH > 0.0F) {
          state.anchored = true;
       } else {
-         if ("info_bar".equals(state.id)) {
-            state.x = (screenW - state.width) * 0.5F;
-         } else if (state.x > screenW - state.width || state.y > screenH - state.height) {
+         if (state.x > screenW - state.width || state.y > screenH - state.height) {
             this.placeDefault(state, screenW, screenH);
             return;
          }
@@ -336,10 +332,6 @@ final class HudLayoutStore {
             state.x = Math.max(margin, screenW - margin - Math.max(1.0F, state.width));
             state.y = Math.max(margin, screenH - margin - Math.max(1.0F, state.height));
             break;
-         case "info_bar":
-            state.x = Math.max(margin, (screenW - state.width) * 0.5F);
-            state.y = margin;
-            break;
          case "module_list":
             state.x = Math.max(margin, screenW - margin - Math.max(1.0F, state.width));
             state.y = margin;
@@ -383,8 +375,6 @@ final class HudLayoutStore {
    private static float fallbackWidth(String id) {
       return switch (id) {
          case "module_list" -> 170.0F;
-         case "info_bar" -> 290.0F;
-         case "coordinates" -> 210.0F;
          case "potion_tracker" -> 190.0F;
          case "hotkeys" -> 190.0F;
          case "armor_status" -> 120.0F;

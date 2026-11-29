@@ -12,17 +12,11 @@ import dev.venti.module.ModuleCategory;
 import dev.venti.module.Modules;
 
 /**
- * The Anubis HUD: info bar, coordinates, module list, potions, armor and item cooldowns.
+ * The HUD: module list, potions, armor and item cooldowns.
  * While this page (or the Hotkeys page) is open in the click GUI the elements can be dragged and scrolled to resize.
  */
 public final class HudModule extends Module {
    private static final int DEFAULT_ACCENT = 0xFFF0435A;
-   private final BooleanSetting clock = this.add("clock", new BooleanSetting("Clock", true));
-   private final BooleanSetting fps = this.add("fps", new BooleanSetting("FPS", true));
-   private final BooleanSetting ping = this.add("ping", new BooleanSetting("Ping", true));
-   private final BooleanSetting logo = this.add("logo", new BooleanSetting("Logo", true));
-   private final BooleanSetting coordinates = this.add("coordinates", new BooleanSetting("Overworld Coords", true));
-   private final BooleanSetting netherCoordinates = this.add("nether-coordinates", new BooleanSetting("Nether Coords", true));
    private final BooleanSetting moduleList = this.add("module-list", new BooleanSetting("Module List", true));
    private final BooleanSetting potions = this.add("potions", new BooleanSetting("Potions", true));
    private final BooleanSetting armorStatus = this.add("armor-status", new BooleanSetting("Armor HUD", true));
@@ -33,7 +27,6 @@ public final class HudModule extends Module {
    private final ModeSetting cooldownDial = this.add("cooldown-dial", new ModeSetting("Cooldown Dial", "Halo", "Halo", "Sandbar"));
    private final BooleanSetting shadow = this.add("shadow", new BooleanSetting("Shadow", true));
    private final ColorSetting background = this.add("background", new ColorSetting("Background Color", 0xFF16181D));
-   private final NumberSetting cardOpacity = this.add("card-opacity", new NumberSetting("Info Bar Opacity", 0.85F, 0.2F, 1.0F).step(0.01F));
    private final NumberSetting rowOpacity = this.add("row-opacity", new NumberSetting("List Opacity", 0.6F, 0.2F, 1.0F).step(0.01F));
    private final NumberSetting rounding = this.add("rounding", new NumberSetting("Corner Radius", 8.0F, 0.0F, 16.0F).step(1.0F));
    private final BooleanSetting customAccent = this.add("custom-accent", new BooleanSetting("Custom Accent", false));
@@ -41,7 +34,7 @@ public final class HudModule extends Module {
    private final ActionSetting resetLayout = this.add("reset-layout", new ActionSetting("Reset Layout", HudRenderer::requestLayoutReset));
 
    public HudModule() {
-      super("hud", "HUD", "Info bar, coordinates, module list, potions, armor and item cooldowns. Drag and scroll the elements while this page is open.", ModuleCategory.HUD, true);
+      super("hud", "HUD", "Module list, potions, armor and item cooldowns. Drag and scroll the elements while this page is open.", ModuleCategory.HUD, true);
       this.accentColor.visibleWhen(this.customAccent::get);
       this.armorLayout.visibleWhen(this.armorStatus::get);
       this.armorWear.visibleWhen(this.armorStatus::get);
@@ -51,30 +44,6 @@ public final class HudModule extends Module {
 
    public static HudModule get() {
       return Modules.get(HudModule.class);
-   }
-
-   boolean coordinates() {
-      return this.coordinates.get();
-   }
-
-   boolean netherCoordinates() {
-      return this.netherCoordinates.get();
-   }
-
-   boolean ping() {
-      return this.ping.get();
-   }
-
-   boolean fps() {
-      return this.fps.get();
-   }
-
-   boolean clock() {
-      return this.clock.get();
-   }
-
-   boolean logo() {
-      return this.logo.get();
    }
 
    boolean moduleList() {
@@ -113,9 +82,9 @@ public final class HudModule extends Module {
       return this.rounding.get();
    }
 
-   /** ABGR fill for an element: the info bar is a solid card, the row-style elements are lighter. */
-   int fill(boolean card) {
-      float opacity = card ? this.cardOpacity.get() : this.rowOpacity.get();
+   /** ABGR fill for the HUD elements. */
+   int fill() {
+      float opacity = this.rowOpacity.get();
       int a = Math.round(Math.max(0.0F, Math.min(1.0F, opacity)) * 255.0F);
       return HudChrome.abgr(this.background.argb() & 0xFFFFFF | a << 24);
    }

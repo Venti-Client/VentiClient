@@ -40,23 +40,17 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.Level;
 
 /**
- * The Anubis HUD overlay, cut down to the info bar, coordinates, module list, potions, hotkeys, armor and item cooldowns.
+ * The HUD overlay: module list, potions, hotkeys, armor and item cooldowns.
  * Edit mode (drag to move, scroll to resize, eye chips to hide) is on while the HUD or Hotkeys page is open in the click GUI.
  */
 public final class HudRenderer {
    private static final HudRenderer INSTANCE = new HudRenderer();
-   private static final DateTimeFormatter CLOCK_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
-   private static final String[] SECONDS = IntStream.range(0, 60).mapToObj(i -> String.format(":%02d", i)).toArray(String[]::new);
-   private static final String[] COORD_SLOTS = new String[]{"coords.0", "coords.1", "coords.2"};
    private static volatile boolean resetRequested;
-   private static volatile float[] infoBarBox;
-   private static volatile long infoBarDrawnAt;
    private final HudLayoutStore layout = HudLayoutStore.getInstance();
    private final ModuleListRows moduleRows = new ModuleListRows();
    private final ArmorStatus armorStatus = new ArmorStatus();
    private final CooldownTray cooldownTray = new CooldownTray();
    private final Map<String, Int2ObjectOpenHashMap<StableWidth>> slots = new HashMap<>();
-   private final Map<String, Float> coordAnim = new HashMap<>();
    private final Map<Long, Float> capTops = new HashMap<>();
    private int slotCount;
    private float moduleListW;
@@ -73,10 +67,6 @@ public final class HudRenderer {
    private Float snapGuideY;
    private boolean overUi;
    private List<float[]> lastChips = List.of();
-   private long infoSecond = Long.MIN_VALUE;
-   private int infoFps = -1;
-   private int infoPing = -1;
-   private List<HudRenderer.InfoItem> infoItems = List.of();
    private List<HudRenderer.HotkeyLine> hotkeyLines = List.of();
    private long hotkeyRevision = Long.MIN_VALUE;
    private ImFont hotkeyFont;
@@ -92,11 +82,6 @@ public final class HudRenderer {
 
    public static HudRenderer getInstance() {
       return INSTANCE;
-   }
-
-   /** The info bar's screen box while it is drawn, so toasts can sit below it. */
-   static float[] infoBarBox() {
-      return System.nanoTime() - infoBarDrawnAt < 250000000L ? infoBarBox : null;
    }
 
    static void requestLayoutReset() {
@@ -167,9 +152,6 @@ public final class HudRenderer {
       boolean chatEditMode = Mc.screen() instanceof ChatScreen;
       boolean acceptInput = editMode || chatEditMode;
       this.flushLayoutIfIdle();
-      boolean showPing = editMode || this.hudModule.ping();
-      boolean showFps = editMode || this.hudModule.fps();
-      boolean showClock = editMode || this.hudModule.clock();
       boolean shadow = this.hudModule.shadow();
       this.updateIntro(editMode, dt);
       this.moduleRows.update(dt);
@@ -177,17 +159,11 @@ public final class HudRenderer {
          this.clearSlots();
       }
 
-      HudLayoutStore.HudElementState infoBar = this.layout.element("info_bar");
-      HudLayoutStore.HudElementState coordinates = this.layout.element("coordinates");
       HudLayoutStore.HudElementState moduleList = this.layout.element("module_list");
       HudLayoutStore.HudElementState potionTracker = this.layout.element("potion_tracker");
       HudLayoutStore.HudElementState hotkeys = this.layout.element("hotkeys");
       HudLayoutStore.HudElementState armor = this.layout.element("armor_status");
       HudLayoutStore.HudElementState cooldowns = this.layout.element("item_cooldowns");
-      HudRenderer.InfoPlan infoPlan = this.planInfoBar(infoBar, this.buildInfoItems(showFps, showClock, showPing, client), dt);
-      this.layout.updateBounds(infoBar.id, infoPlan.width(), infoPlan.height(), screenW, screenH);
-      HudRenderer.CoordPlan coordsPlan = this.planCoordinates(coordinates, this.coordinateRows(client, editMode, dt), editMode, dt);
-      this.layout.updateBounds(coordinates.id, coordsPlan.width(), coordsPlan.height(), screenW, screenH);
       HudRenderer.ListPlan listPlan = this.planModuleList(moduleList, editMode, dt);
       this.layout.updateBounds(moduleList.id, listPlan.width(), listPlan.height(), screenW, screenH);
       HudRenderer.PotionPlan potionPlan = this.planPotions(potionTracker, this.buildPotionRows(client), editMode, dt);
@@ -227,24 +203,9 @@ public final class HudRenderer {
       if (open) {
          ImDrawList dl = ImGui.getBackgroundDrawList();
          boolean gameHidden = Mc.hudHidden() || client.debugEntries.isOverlayVisible();
-         boolean infoBarShown = hudOn && infoBar.visible && (this.hudModule.fps() || this.hudModule.clock() || this.hudModule.ping());
-         boolean coordsShown = hudOn && coordinates.visible;
          boolean listShown = hudOn && moduleList.visible && this.hudModule.moduleList();
          boolean potionsShown = hudOn && potionTracker.visible && this.hudModule.potions();
          boolean hotkeysShown = hotkeysOn && hotkeys.visible && !gameHidden;
-         if (infoBarShown && !infoPlan.segments().isEmpty() || editMode) {
-            this.drawInfoBar(dl, infoBar, infoPlan, shadow, this.transform(infoBar, editMode, infoBarShown));
-         }
-
-         if (infoBarShown && !infoPlan.segments().isEmpty() && !editMode) {
-            infoBarBox = new float[]{infoBar.x, infoBar.y, infoBar.x + infoBar.width, infoBar.y + infoBar.height};
-            infoBarDrawnAt = System.nanoTime();
-         }
-
-         if (coordsShown && !coordsPlan.rows().isEmpty() || editMode) {
-            this.drawCoordinates(dl, coordinates, coordsPlan, shadow, this.transform(coordinates, editMode, coordsShown), screenW);
-         }
-
          if (listShown && !listPlan.rows().isEmpty() || editMode) {
             this.drawModuleList(dl, moduleList, listPlan, shadow, this.transform(moduleList, editMode, listShown).down(listShift), screenW);
          }
@@ -366,8 +327,6 @@ public final class HudRenderer {
 
    private static float introDelay(String id) {
       return switch (id) {
-         case "info_bar" -> 0.04F;
-         case "coordinates" -> 0.08F;
          case "module_list" -> 0.16F;
          case "hotkeys" -> 0.16F;
          case "potion_tracker" -> 0.19999999F;
@@ -399,137 +358,6 @@ public final class HudRenderer {
    private void clearSlots() {
       this.slots.clear();
       this.slotCount = 0;
-   }
-
-   private static String number(long value) {
-      return value < 0L ? "−" + -value : Long.toString(value);
-   }
-
-   private List<HudRenderer.InfoItem> buildInfoItems(boolean showFps, boolean showClock, boolean showPing, Minecraft client) {
-      long second = showClock ? System.currentTimeMillis() / 1000L : -1L;
-      int fps = showFps ? Math.max(0, client.getFps()) : -1;
-      int ping = -1;
-      if (showPing) {
-         ClientPacketListener conn = client.getConnection();
-         int latency = 0;
-         if (conn != null && client.player != null) {
-            latency = readTabLatency(client, conn);
-            if (latency <= 0) {
-               latency = readServerPing(conn);
-            }
-         }
-
-         ping = Math.max(0, latency);
-      }
-
-      if (second == this.infoSecond && fps == this.infoFps && ping == this.infoPing) {
-         return this.infoItems;
-      } else {
-         this.infoSecond = second;
-         this.infoFps = fps;
-         this.infoPing = ping;
-         List<HudRenderer.InfoItem> items = new ArrayList<>(3);
-         if (showClock) {
-            LocalTime now = LocalTime.now();
-            items.add(new HudRenderer.InfoItem("info.time", now.format(CLOCK_FORMAT), SECONDS[now.getSecond()], null));
-         }
-
-         if (showFps) {
-            items.add(new HudRenderer.InfoItem("info.fps", String.valueOf(fps), null, "fps"));
-         }
-
-         if (showPing) {
-            items.add(new HudRenderer.InfoItem("info.ping", String.valueOf(ping), null, "ms"));
-         }
-
-         this.infoItems = List.copyOf(items);
-         return this.infoItems;
-      }
-   }
-
-   private HudRenderer.InfoPlan planInfoBar(HudLayoutStore.HudElementState state, List<HudRenderer.InfoItem> items, float dt) {
-      float s = scaleOf(state);
-      HudRenderer.Type t = HudRenderer.Type.of(s);
-      List<HudRenderer.Segment> segments = new ArrayList<>(items.size());
-      float total = 12.0F * s * 2.0F;
-
-      for (int i = 0; i < items.size(); i++) {
-         HudRenderer.InfoItem item = items.get(i);
-         float valueW = HudChrome.tabularWidth(t.value(), t.valuePx(), item.value());
-         float dimW = item.dim() != null ? HudChrome.tabularWidth(t.value(), t.valuePx(), item.dim()) : 0.0F;
-         float content = valueW + dimW;
-         if (item.unit() != null) {
-            content += 4.0F * s + HudChrome.width(t.label(), t.labelPx(), item.unit());
-         }
-
-         float slotW = this.slot(item.slot(), t.valuePx(), (float)Math.ceil(content), dt);
-         segments.add(new HudRenderer.Segment(item, valueW, dimW, content, slotW));
-         total += slotW;
-      }
-
-      if (segments.size() > 1) {
-         total += (segments.size() - 1) * (10.0F * s * 2.0F + 1.0F);
-      }
-
-      float emblemW = 0.0F;
-      ThemeImages.Texture emblem = this.hudModule != null && this.hudModule.logo() && !segments.isEmpty() ? HudEmblem.forHeight(Math.round(24.0F * s)) : null;
-      if (emblem != null) {
-         emblemW = emblem.width();
-         total += emblemW + 10.0F * s * 2.0F + 1.0F;
-      }
-
-      return new HudRenderer.InfoPlan(segments, t, (float)Math.round(total), (float)Math.round(28.0F * s), emblemW);
-   }
-
-   private void drawInfoBar(ImDrawList dl, HudLayoutStore.HudElementState state, HudRenderer.InfoPlan plan, boolean shadow, HudRenderer.DrawTransform tr) {
-      float a = tr.alpha();
-      if (!(a <= 0.001F)) {
-         float s = scaleOf(state);
-         float x = Math.round(state.x + tr.xOffset());
-         float y = Math.round(state.y + tr.yOffset());
-         float w = state.width;
-         float h = state.height;
-         int surface = fill(state);
-         boolean guard = HudChrome.needsTextGuard(surface);
-         HudChrome.card(dl, surface, x, y, w, h, hudRounding() * s, a, shadow, s);
-         HudRenderer.Type t = plan.type();
-         float valueTop = y + (float)Math.floor((h - t.valuePx()) * 0.5F);
-         float labelTop = valueTop + HudChrome.baselineOffset(t.value(), t.valuePx(), t.label(), t.labelPx());
-         float cx = x + 12.0F * s;
-         ThemeImages.Texture emblem = plan.emblemW() > 0.0F ? HudEmblem.forHeight(Math.round(24.0F * s)) : null;
-         if (emblem != null) {
-            float ex = Math.round(cx);
-            float ey = Math.round(y + (h - emblem.height()) * 0.5F);
-            dl.addImage(emblem.id(), ex, ey, ex + emblem.width(), ey + emblem.height(), 0.0F, 0.0F, 1.0F, 1.0F, HudChrome.scaleAlpha(this.hudAccent(), a));
-            cx += plan.emblemW();
-            HudChrome.divider(dl, cx + 10.0F * s, y + h * 0.5F, 12.0F * s, a);
-            cx += 10.0F * s * 2.0F + 1.0F;
-         }
-
-         List<HudRenderer.Segment> segments = plan.segments();
-
-         for (int i = 0; i < segments.size(); i++) {
-            HudRenderer.Segment seg = segments.get(i);
-            HudRenderer.InfoItem item = seg.item();
-            float vx = item.unit() != null ? cx + seg.slotW() - seg.contentW() : cx;
-            HudChrome.tabular(dl, t.value(), t.valuePx(), vx, valueTop, HudChrome.scaleAlpha(HudChrome.TEXT_VALUE, a), item.value(), guard);
-            vx += seg.valueW();
-            if (item.dim() != null) {
-               HudChrome.tabular(dl, t.value(), t.valuePx(), vx, valueTop, HudChrome.scaleAlpha(HudChrome.TEXT_LABEL, a), item.dim(), guard);
-               vx += seg.dimW();
-            }
-
-            if (item.unit() != null) {
-               HudChrome.text(dl, t.label(), t.labelPx(), vx + 4.0F * s, labelTop, HudChrome.scaleAlpha(HudChrome.TEXT_LABEL, a), item.unit(), guard);
-            }
-
-            cx += seg.slotW();
-            if (i < segments.size() - 1) {
-               HudChrome.divider(dl, cx + 10.0F * s, y + h * 0.5F, 12.0F * s, a);
-               cx += 10.0F * s * 2.0F + 1.0F;
-            }
-         }
-      }
    }
 
    private static float rowsRadius(float s) {
@@ -639,149 +467,8 @@ public final class HudRenderer {
       };
    }
 
-   private List<HudRenderer.CoordRow> coordinateRows(Minecraft client, boolean editMode, float dt) {
-      long x = 0L;
-      long y = 0L;
-      long z = 0L;
-      if (client.player != null) {
-         x = (long)Math.floor(client.player.getX());
-         y = (long)Math.floor(client.player.getY());
-         z = (long)Math.floor(client.player.getZ());
-      }
-
-      boolean inNether = client.level != null && client.level.dimension() == Level.NETHER;
-      boolean inEnd = client.level != null && client.level.dimension() == Level.END;
-      boolean overworldOn = this.hudModule.coordinates();
-      boolean netherOn = this.hudModule.netherCoordinates();
-      float k = 1.0F - (float)Math.exp(-12.0F * dt);
-      List<HudRenderer.CoordRow> rows = new ArrayList<>(2);
-      if (inEnd) {
-         this.addCoordRow(rows, "end", "end_stone", true, overworldOn || netherOn, editMode, new long[]{x, y, z}, k);
-      } else {
-         long[] overworld = inNether ? new long[]{x * 8L, y, z * 8L} : new long[]{x, y, z};
-         long[] nether = inNether ? new long[]{x, y, z} : new long[]{Math.floorDiv(x, 8), y, Math.floorDiv(z, 8)};
-         this.addCoordRow(rows, "overworld", "grass_block_side", !inNether, overworldOn, editMode, overworld, k);
-         this.addCoordRow(rows, "nether", "netherrack", inNether, netherOn, editMode, nether, k);
-      }
-
-      return rows;
-   }
-
-   private void addCoordRow(List<HudRenderer.CoordRow> rows, String key, String block, boolean here, boolean enabled, boolean editMode, long[] xyz, float k) {
-      float target = !enabled && !editMode ? 0.0F : 1.0F;
-      float anim = this.coordAnim.getOrDefault(key, target);
-      anim += (target - anim) * k;
-      if (Math.abs(anim - target) < 0.005F) {
-         anim = target;
-      }
-
-      this.coordAnim.put(key, anim);
-      if (!(anim <= 0.005F)) {
-         rows.add(new HudRenderer.CoordRow(block, here, enabled, new String[]{number(xyz[0]), number(xyz[1]), number(xyz[2])}, anim));
-      }
-   }
-
    private static float coordIconSize(float s) {
       return s >= 1.0F ? 16.0F * Math.max(1.0F, (float)Math.floor(s + 0.25F)) : Math.round(16.0F * s);
-   }
-
-   private HudRenderer.CoordPlan planCoordinates(HudLayoutStore.HudElementState state, List<HudRenderer.CoordRow> rows, boolean editMode, float dt) {
-      float s = scaleOf(state);
-      HudRenderer.Type t = HudRenderer.Type.of(s);
-      float rowFull = 20.0F * s;
-      float[] valueW = new float[3];
-      float height = 0.0F;
-
-      for (HudRenderer.CoordRow row : rows) {
-         for (int i = 0; i < 3; i++) {
-            valueW[i] = Math.max(valueW[i], HudChrome.tabularWidth(t.text(), t.textPx(), row.values()[i]));
-         }
-
-         height += rowFull * smooth(row.anim());
-      }
-
-      float[] slotW = new float[3];
-      float total = 7.0F * s * 2.0F + Math.min(coordIconSize(s), rowFull - 2.0F) + 8.0F * s + 12.0F * s * 2.0F;
-
-      for (int i = 0; i < 3; i++) {
-         slotW[i] = this.slot(COORD_SLOTS[i], t.textPx(), (float)Math.ceil(valueW[i]), dt);
-         total += slotW[i];
-      }
-
-      if (editMode) {
-         height = Math.max(height, rowFull);
-      }
-
-      return new HudRenderer.CoordPlan(rows, t, slotW, (float)Math.round(total), (float)Math.max(1, Math.round(height)));
-   }
-
-   private void drawCoordinates(
-      ImDrawList dl, HudLayoutStore.HudElementState state, HudRenderer.CoordPlan plan, boolean shadow, HudRenderer.DrawTransform tr, float screenW
-   ) {
-      float a = tr.alpha();
-      if (!(a <= 0.001F) && !plan.rows().isEmpty()) {
-         float s = scaleOf(state);
-         float x = Math.round(state.x + tr.xOffset());
-         float y = Math.round(state.y + tr.yOffset());
-         float w = state.width;
-         float h = state.height;
-         HudRenderer.Type t = plan.type();
-         boolean right = alignsRight(state, screenW);
-         float rowFull = 20.0F * s;
-         List<HudRenderer.Step> steps = new ArrayList<>(plan.rows().size());
-         float cy = y;
-
-         for (int i = 0; i < plan.rows().size(); i++) {
-            HudRenderer.CoordRow row = plan.rows().get(i);
-            float open = smooth(row.anim());
-            float rowH = rowFull * open;
-            float top = Math.round(cy);
-            float bottom = Math.round(cy + rowH);
-            cy += rowH;
-            if (!(bottom <= top)) {
-               float slide = Math.round(w * (1.0F - open));
-               float l = right ? x + slide : x - slide;
-               float rowAlpha = a * (row.enabled() ? 1.0F : 0.35F) * Math.min(1.0F, row.anim() * 1.5F);
-               steps.add(new HudRenderer.Step(i, l, top, l + w, bottom, rowAlpha));
-            }
-         }
-
-         this.drawRows(dl, steps, fill(state), x, y, w, h, rowsRadius(s), s, shadow);
-         float icon = Math.min(coordIconSize(s), rowFull - 2.0F);
-         float iconR = 2.5F * s;
-         float textInset = (float)Math.floor((rowFull - t.textPx()) * 0.5F);
-
-         for (HudRenderer.Step q : steps) {
-            HudRenderer.CoordRow row = plan.rows().get(q.item());
-            float stepH = q.b() - q.t();
-            float shift = (rowFull - stepH) * 0.5F;
-            float contentAlpha = q.alpha() * row.anim();
-            boolean clip = stepH < rowFull - 0.5F;
-            if (clip) {
-               dl.pushClipRect(q.l(), q.t(), q.r(), q.b(), true);
-            }
-
-            float ix = Math.round(q.l() + 7.0F * s);
-            float iy = Math.round(q.t() + (rowFull - icon) * 0.5F - shift);
-            ThemeImages.Texture texture = GameIcons.block(row.block());
-            if (texture != null) {
-               dl.addImageRounded(texture.id(), ix, iy, ix + icon, iy + icon, 0.0F, 0.0F, 1.0F, 1.0F, HudChrome.scaleAlpha(-1, contentAlpha), iconR, 240);
-            }
-
-            float cx = ix + icon + 8.0F * s;
-            float valueTop = Math.round(q.t() + textInset - shift);
-            int color = HudChrome.scaleAlpha(-1, contentAlpha * (row.here() ? 1.0F : 0.62F));
-
-            for (int ixx = 0; ixx < 3; ixx++) {
-               HudChrome.tabular(dl, t.text(), t.textPx(), cx, valueTop, color, row.values()[ixx], true);
-               cx += plan.slotW()[ixx] + 12.0F * s;
-            }
-
-            if (clip) {
-               dl.popClipRect();
-            }
-         }
-      }
    }
 
    private static float rowWidth(float nameW, float s) {
@@ -1246,7 +933,7 @@ public final class HudRenderer {
    /** ABGR background of an element: the info bar is a card, everything else uses the lighter row fill. */
    static int fill(HudLayoutStore.HudElementState state) {
       HudModule module = HudModule.get();
-      return module != null ? module.fill("info_bar".equals(state.id)) : HudChrome.abgr(0x9916181D);
+      return module != null ? module.fill() : HudChrome.abgr(0x9916181D);
    }
 
    static float hudRounding() {
@@ -1532,8 +1219,6 @@ public final class HudRenderer {
 
    static String editorLabel(String id) {
       return switch (id) {
-         case "info_bar" -> "Info Bar";
-         case "coordinates" -> "Coordinates";
          case "module_list" -> "Module List";
          case "potion_tracker" -> "Potions";
          case "hotkeys" -> "Hotkeys";
@@ -1589,12 +1274,6 @@ public final class HudRenderer {
    }
 
 
-   private record CoordPlan(List<HudRenderer.CoordRow> rows, HudRenderer.Type type, float[] slotW, float width, float height) {
-   }
-
-   private record CoordRow(String block, boolean here, boolean enabled, String[] values, float anim) {
-   }
-
    private record DrawTransform(float xOffset, float yOffset, float alpha) {
       private static HudRenderer.DrawTransform identity() {
          return new HudRenderer.DrawTransform(0.0F, 0.0F, 1.0F);
@@ -1611,12 +1290,6 @@ public final class HudRenderer {
    private record HotkeyPlan(List<HudRenderer.HotkeyLine> lines, HudRenderer.Type type, float width, float height) {
    }
 
-   private record InfoItem(String slot, String value, String dim, String unit) {
-   }
-
-   private record InfoPlan(List<HudRenderer.Segment> segments, HudRenderer.Type type, float width, float height, float emblemW) {
-   }
-
    private record ListPlan(List<ModuleListRows.Row> rows, HudRenderer.Type type, float width, float height) {
    }
 
@@ -1627,9 +1300,6 @@ public final class HudRenderer {
    }
 
    private record PotionRow(Holder<MobEffect> effect, String name, String amplifier, String duration, boolean infinite, boolean expiringSoon, int ticks) {
-   }
-
-   private record Segment(HudRenderer.InfoItem item, float valueW, float dimW, float contentW, float slotW) {
    }
 
    private record Snap(float position, float guideAt) {

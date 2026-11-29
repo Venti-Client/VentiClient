@@ -73,26 +73,6 @@ final class WeatherToast implements Toast {
       return this.height;
    }
 
-   /** Moves below the HUD info bar when the two would overlap at the top of the screen. */
-   @Override
-   public float yPos(int firstSlotIndex) {
-      float y = firstSlotIndex * 32.0F;
-      float[] bar = HudRenderer.infoBarBox();
-      if (bar == null) {
-         return y;
-      } else {
-         Window window = Minecraft.getInstance().getWindow();
-         float scale = window.getGuiScale();
-         float left = this.xPos(window.getGuiScaledWidth(), 1.0F);
-         float right = left + this.width;
-         float barLeft = bar[0] / scale;
-         float barTop = bar[1] / scale;
-         float barRight = bar[2] / scale;
-         float barBottom = bar[3] / scale;
-         return !(barTop > 32.0F) && !(right <= barLeft) && !(left >= barRight) ? y + barBottom + 2.0F : y;
-      }
-   }
-
    @Override
    public void update(ToastManager toasts, long visibleFor) {
       if (!this.hiding) {

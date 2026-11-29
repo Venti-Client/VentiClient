@@ -81,7 +81,7 @@ On every settings page:
 
 | Module | What it does |
 | --- | --- |
-| **HUD** | Info bar (FPS, clock, ping), coordinates, module list, potions, your armor and item cooldowns. |
+| **HUD** | Module list, potions, your armor and item cooldowns. |
 | **Hotkeys** | A panel listing the modules you bound to keys. |
 | **FPS Counter** | Your FPS on a rounded card that matches the Spotify HUD. |
 | **Spotify HUD** | What Spotify is playing, with album art, playback buttons and time-synced lyrics. Lyrics can also be shown on screen (Screen Lyrics) or across the sky (Sky Lyrics), with sung words highlighted. Supports Korean, Japanese, Chinese and Cyrillic. |
