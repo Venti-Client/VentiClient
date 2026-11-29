@@ -69,6 +69,14 @@ public final class SpotifyHud extends Module {
    private final NumberSetting screenSize = this.add("screen-size", new NumberSetting("Screen Lyrics Size", 1.0F, 0.3F, 3.0F).step(0.05F));
    private final NumberSetting verticalPosition = this.add("vertical-position", new NumberSetting("Vertical Position", 30.0F, 0.0F, 150.0F).step(1.0F));
    private final NumberSetting cardWidth = this.add("card-width", new NumberSetting("Card Width", 320.0F, 200.0F, 560.0F).step(1.0F));
+   private final ModeSetting cardStyle = this.add("card-style", new ModeSetting("Card Style", "Classic", "Classic", "Minimal"));
+   private final ColorSetting minimalTitle = this.add("minimal-title-color", new ColorSetting("Minimal Title Color", 0xFFF59AC0));
+   private final ColorSetting minimalText = this.add("minimal-text-color", new ColorSetting("Minimal Text Color", 0xFFF2F2F2));
+   private final ColorSetting minimalAccent = this.add("minimal-accent-color", new ColorSetting("Minimal Accent Color", 0xFFF0567E));
+   private final ColorSetting minimalBackground = this.add("minimal-background", new ColorSetting("Minimal Background", 0xFF2B0F18));
+   private final ColorSetting minimalBorder = this.add("minimal-border-color", new ColorSetting("Minimal Border Color", 0x59F0567E));
+   private final BooleanSetting minimalBars = this.add("minimal-bars", new BooleanSetting("Minimal Equalizer", true));
+   private final BooleanSetting minimalTime = this.add("minimal-time", new BooleanSetting("Minimal Time", true));
    private final ColorSetting titleColor = this.add("title-color", new ColorSetting("Title Color", -1447442));
    private final ColorSetting artistColor = this.add("artist-color", new ColorSetting("Artist Color", -6052949));
    private final ColorSetting lyricsColor = this.add("lyrics-color", new ColorSetting("Lyrics Color", -657929));
@@ -89,6 +97,9 @@ public final class SpotifyHud extends Module {
    public SpotifyHud() {
       super("spotify-hud", "Spotify HUD", "Shows what Spotify is playing, with synced lyrics and optional media keys.", ModuleCategory.HUD, true);
       this.artistColor.visibleWhen(this.showArtist::get);
+      for (dev.venti.config.Setting<?> minimal : java.util.List.of(this.minimalTitle, this.minimalText, this.minimalAccent, this.minimalBackground, this.minimalBorder, this.minimalBars, this.minimalTime)) {
+         minimal.visibleWhen(() -> this.cardStyle.is("Minimal"));
+      }
       this.lyricsColor.visibleWhen(() -> this.showLyrics.get() && !this.lyricHighlight.is("Line"));
       this.upcomingLyricsColor.visibleWhen(this.showLyrics::get);
       this.highlightColor.visibleWhen(() -> this.showLyrics.get() && !this.lyricHighlight.is("Off"));
@@ -375,6 +386,39 @@ public final class SpotifyHud extends Module {
 
    public float cardWidth() {
       return this.cardWidth.get();
+   }
+
+   /** The one-row card: cover, title, artist with time, an equalizer and a thin progress line. */
+   public boolean minimalStyle() {
+      return this.cardStyle.is("Minimal");
+   }
+
+   public int minimalTitleColor() {
+      return this.minimalTitle.argb();
+   }
+
+   public int minimalTextColor() {
+      return this.minimalText.argb();
+   }
+
+   public int minimalAccentColor() {
+      return this.minimalAccent.argb();
+   }
+
+   public int minimalBackgroundColor() {
+      return this.minimalBackground.argb();
+   }
+
+   public int minimalBorderColor() {
+      return this.minimalBorder.argb();
+   }
+
+   public boolean minimalBars() {
+      return this.minimalBars.get();
+   }
+
+   public boolean minimalTime() {
+      return this.minimalTime.get();
    }
 
    public int titleColor() {

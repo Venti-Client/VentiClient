@@ -392,7 +392,10 @@ public final class SpotifyHudRenderer {
          NowPlaying now = active != null ? active.nowPlaying() : NowPlaying.WAITING;
          boolean track = now.active() && now.hasTrack();
          boolean lyricsSeen = true;
-         if (track && now.source() == NowPlaying.Source.SESSION) {
+         if (module.minimalStyle() && (track && now.source() == NowPlaying.Source.SESSION || editMode && !track)) {
+            this.lyricBlockH = 0.0F;
+            return track ? this.planSpotifyMinimal(module, now, false, t, s, editMode, dt) : this.planSpotifyMinimal(module, SAMPLE_TRACK, true, t, s, true, dt);
+         } else if (track && now.source() == NowPlaying.Source.SESSION) {
             return this.planSpotifyCard(module, now, false, lyricsSeen, t, s, editMode, dt);
          } else if (editMode && !track) {
             return this.planSpotifyCard(module, SAMPLE_TRACK, true, true, t, s, true, dt);
@@ -476,6 +479,18 @@ public final class SpotifyHudRenderer {
          float h = state.height;
          SpotifyHud module = SpotifyHud.get();
          boolean guard = HudChrome.needsTextGuard(module.backgroundOpacity());
+         if (plan.look() == SpotifyHudRenderer.SpotifyLook.MINIMAL) {
+            int minimalFill = GuiPalette.abgr(GuiPalette.withAlpha(module.minimalBackgroundColor(), module.backgroundOpacity()));
+            HudChrome.card(dl, minimalFill, x, y, w, h, module.cornerRadius() * s, a, shadow, s);
+            int border = module.minimalBorderColor();
+            if (border >>> 24 != 0) {
+               dl.addRect(x + 0.5F, y + 0.5F, x + w - 0.5F, y + h - 0.5F, HudChrome.scaleAlpha(GuiPalette.abgr(border), a), module.cornerRadius() * s, 0, Math.max(1.0F, s));
+            }
+
+            this.drawSpotifyMinimal(dl, plan, module, x, y, w, h, s, a, guard);
+            return;
+         }
+
          int fill = GuiPalette.abgr(GuiPalette.withAlpha(module.backgroundColor(), module.backgroundOpacity()));
          HudChrome.card(dl, fill, x, y, w, h, module.cornerRadius() * s, a, shadow, s);
          if (plan.look() == SpotifyHudRenderer.SpotifyLook.CARD) {
@@ -551,6 +566,164 @@ public final class SpotifyHudRenderer {
             );
          }
       }
+   }
+
+   /** Minimal card state that the plan record has no room for. */
+   private record MinimalCard(NowPlaying track, boolean sample, String time, float timeW, float progress, boolean timeline, float art, float column) {
+   }
+
+   private SpotifyHudRenderer.MinimalCard minimal;
+   private float minimalBarsTime;
+
+   private SpotifyHudRenderer.SpotifyPlan planSpotifyMinimal(SpotifyHud module, NowPlaying track, boolean sample, SpotifyHudRenderer.Type t, float s, boolean editMode, float dt) {
+      long nowMs = System.currentTimeMillis();
+      this.foldTrack(track, t.text());
+      String title = this.spotifyTitle;
+      String artist = module.showArtist() ? this.spotifyArtist : "";
+      boolean timeline = track.hasTimeline();
+      long position = track.positionMs();
+      if (!sample) {
+         this.spotifyClock.update(track, nowMs);
+         position = this.spotifyClock.positionAt(nowMs);
+      }
+
+      String time = "";
+      float progress = 0.0F;
+      if (timeline) {
+         progress = clamp01((float)position / (float)track.durationMs());
+         if (module.minimalTime()) {
+            time = clock(position / 1000L) + " / " + clock((track.durationMs() + 500L) / 1000L);
+         }
+      }
+
+      float pad = 8.0F * s;
+      float art = module.showAlbumArt() ? Math.round(t.textPx() * 2.0F + 4.0F * s) : 0.0F;
+      float bars = module.minimalBars() ? 30.0F * s : 0.0F;
+      float w = Math.round(Math.max(200.0F, module.cardWidth()) * s);
+      float column = Math.max(40.0F * s, w - pad * 2.0F - (art > 0.0F ? art + 10.0F * s : 0.0F) - bars);
+      float timeW = time.isEmpty() ? 0.0F : HudChrome.tabularWidth(t.text(), t.textPx(), time);
+      float titleW = HudChrome.width(t.text(), t.textPx(), title);
+      float artistW = artist.isEmpty() ? 0.0F : HudChrome.width(t.text(), t.textPx(), artist);
+      float artistAvail = Math.max(20.0F * s, column - (timeW > 0.0F ? timeW + 10.0F * s : 0.0F));
+      float loopGap = 40.0F * s;
+      boolean scroll = module.scrollTitles();
+      // The marquee measures both lines against one width, so the artist is padded by the room the time takes.
+      float artistForMarquee = artistW > artistAvail ? artistW + (column - artistAvail) : artistW;
+      float[] offsets = this.marquee(title, artist, titleW, artistForMarquee, column, scroll, track.playing() || editMode, loopGap, s, dt);
+      if (track.playing() || editMode) {
+         this.minimalBarsTime += dt;
+      }
+
+      boolean bar = module.showProgress() && timeline;
+      float height = pad * 2.0F + Math.max(art, t.textPx() * 2.0F + 3.0F * s) + (bar ? 8.0F * s : 0.0F);
+      this.minimal = new SpotifyHudRenderer.MinimalCard(track, sample, time, timeW, progress, bar, art, column);
+      return new SpotifyHudRenderer.SpotifyPlan(
+         t,
+         SpotifyHudRenderer.SpotifyLook.MINIMAL,
+         SpotifyHudRenderer.SpotifyGlyph.NONE,
+         title,
+         artist,
+         titleW,
+         artistW,
+         offsets[0],
+         offsets[1],
+         loopGap,
+         scroll,
+         null,
+         SpotifyHudRenderer.SpotifyColors.of(module),
+         w,
+         (float)Math.round(height)
+      );
+   }
+
+   private void drawSpotifyMinimal(ImDrawList dl, SpotifyHudRenderer.SpotifyPlan plan, SpotifyHud module, float x, float y, float w, float h, float s, float a, boolean guard) {
+      SpotifyHudRenderer.MinimalCard card = this.minimal;
+      if (card == null) {
+         return;
+      }
+
+      SpotifyHudRenderer.Type t = plan.type();
+      float pad = 8.0F * s;
+      float left = x + pad;
+      int accent = GuiPalette.abgr(module.minimalAccentColor());
+      int text = GuiPalette.abgr(module.minimalTextColor());
+      boolean playing = card.track().playing() || card.sample();
+      float dim = playing ? 1.0F : 0.62F;
+      if (card.art() > 0.0F) {
+         float size = card.art();
+         float r = Math.min(module.cornerRadius() * 0.5F, 4.0F) * s;
+         HudTexture texture = card.sample() ? null : this.spotifyArtTexture(card.track().art());
+         if (texture != null) {
+            dl.addImageRounded(texture.id(), left, y + pad, left + size, y + pad + size, 0.0F, 0.0F, 1.0F, 1.0F, HudChrome.scaleAlpha(-1, a), r, 240);
+         } else {
+            dl.addRectFilled(left, y + pad, left + size, y + pad + size, HudChrome.scaleAlpha(accent, a * 0.35F), r);
+         }
+
+         left += size + 10.0F * s;
+      } else {
+         this.releaseSpotifyArt();
+      }
+
+      float lines = t.textPx() * 2.0F + 3.0F * s;
+      float block = Math.max(card.art(), lines);
+      float top = Math.round(y + pad + (block - lines) * 0.5F);
+      marqueeLine(
+         dl, t.text(), t.textPx(), left, top, card.column(), plan.titleW(), plan.titleOffset(), plan.loopGap(), plan.scroll(), plan.title(),
+         HudChrome.scaleAlpha(GuiPalette.abgr(module.minimalTitleColor()), a * dim), guard
+      );
+      float second = Math.round(top + t.textPx() + 3.0F * s);
+      float artistAvail = card.column() - (card.timeW() > 0.0F ? card.timeW() + 10.0F * s : 0.0F);
+      float timeX = left;
+      if (!plan.artist().isEmpty()) {
+         marqueeLine(
+            dl, t.text(), t.textPx(), left, second, artistAvail, plan.artistW(), plan.artistOffset(), plan.loopGap(), plan.scroll(), plan.artist(),
+            HudChrome.scaleAlpha(text, a * dim), guard
+         );
+         timeX = left + Math.min(plan.artistW(), artistAvail) + 10.0F * s;
+      }
+
+      if (!card.time().isEmpty()) {
+         HudChrome.tabular(dl, t.text(), t.textPx(), Math.round(timeX), second, HudChrome.scaleAlpha(text, a * 0.92F), card.time(), guard);
+      }
+
+      if (module.minimalBars()) {
+         this.drawEqualizer(dl, x + w - pad - 20.0F * s, y + pad + block * 0.5F, 20.0F * s, 18.0F * s, accent, playing, a);
+      }
+
+      if (card.timeline()) {
+         float barY = Math.round(y + h - pad - 2.0F * s);
+         float barL = x + pad;
+         float barR = x + w - pad;
+         float th = Math.max(1.0F, 1.5F * s);
+         dl.addRectFilled(barL, barY - th * 0.5F, barR, barY + th * 0.5F, HudChrome.scaleAlpha(text, a * 0.18F), th);
+         float at = barL + (barR - barL) * card.progress();
+         dl.addRectFilled(barL, barY - th * 0.5F, at, barY + th * 0.5F, HudChrome.scaleAlpha(accent, a), th);
+         dl.addCircleFilled(at, barY, Math.max(2.0F, 2.6F * s), HudChrome.scaleAlpha(accent, a), 16);
+      }
+   }
+
+   /** Five rounded bars; they bounce while playing and rest low when paused. */
+   private void drawEqualizer(ImDrawList dl, float left, float centerY, float w, float h, int color, boolean playing, float a) {
+      int count = 5;
+      float barW = w / (count * 2.0F - 1.0F);
+      float[] reach = {0.45F, 0.8F, 1.0F, 0.7F, 0.5F};
+      for (int i = 0; i < count; i++) {
+         float level = playing
+            ? (0.3F + 0.7F * (0.5F + 0.5F * (float)Math.sin(this.minimalBarsTime * (5.0F + i * 1.7F) + i * 1.3F))) * reach[i]
+            : reach[i] * 0.35F;
+         float bh = Math.max(barW, h * level);
+         float bx = left + i * barW * 2.0F;
+         dl.addRectFilled(bx, centerY - bh * 0.5F, bx + barW, centerY + bh * 0.5F, HudChrome.scaleAlpha(color, a), barW * 0.5F);
+      }
+   }
+
+   /** Two-digit minutes like 00:03 and 02:31; hours go in front when a track is that long. */
+   private static String clock(long totalSeconds) {
+      long seconds = Math.max(0L, totalSeconds);
+      long hours = seconds / 3600L;
+      long minutes = seconds / 60L % 60L;
+      String mmss = String.format(java.util.Locale.ROOT, "%02d:%02d", minutes, seconds % 60L);
+      return hours > 0L ? hours + ":" + mmss : mmss;
    }
 
    private void drawPlayState(ImDrawList dl, float left, float centerY, float size, boolean playing, float a) {
@@ -1909,7 +2082,8 @@ public final class SpotifyHudRenderer {
       HIDDEN,
       IDLE,
       COMPACT,
-      CARD;
+      CARD,
+      MINIMAL;
    }
 
    @Environment(EnvType.CLIENT)

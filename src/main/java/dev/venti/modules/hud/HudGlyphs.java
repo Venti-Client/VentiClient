@@ -56,6 +56,17 @@ final class HudGlyphs {
       dl.addQuadFilled(cx - thickness * 0.5F, bar, cx + thickness * 0.5F, bar, cx + thickness * 1.1F, bottom, cx - thickness * 1.1F, bottom, abgr);
    }
 
+   /** The Venti V: two tapered strokes meeting at the bottom, like the logo. */
+   static void vee(ImDrawList dl, float cx, float cy, float h, int abgr) {
+      float top = cy - h * 0.5F;
+      float bottom = cy + h * 0.5F;
+      float half = h * 0.5F;
+      float arm = h * 0.26F;
+      float tip = h * 0.13F;
+      dl.addQuadFilled(cx - half, top, cx - half + arm, top, cx + tip, bottom, cx - tip, bottom, abgr);
+      dl.addQuadFilled(cx + half - arm, top, cx + half, top, cx + tip, bottom, cx - tip, bottom, abgr);
+   }
+
    static void sparkle(ImDrawList dl, float cx, float cy, float r, int abgr) {
       float w = r * 0.3F;
       dl.addQuadFilled(cx, cy - r, cx + w, cy, cx, cy + r, cx - w, cy, abgr);

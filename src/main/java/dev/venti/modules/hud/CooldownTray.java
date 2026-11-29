@@ -23,6 +23,8 @@ final class CooldownTray {
    private static final float TILE_W = 32.0F;
    private static final float TILE_GAP = 5.0F;
    private static final float DIAL = 26.0F;
+   /** Light blue Venti V shown under an item once its cooldown is over. */
+   private static final int READY_MARK = 0xFF7FD4FF;
    private static final float DIAL_ICON = 16.0F;
    private static final float DIAL_STROKE = 2.0F;
    private static final float BAR_ICON = 18.0F;
@@ -317,7 +319,7 @@ final class CooldownTray {
    private void drawCaption(ImDrawList dl, CooldownTray.Slot slot, float centerX, float top, ImFont label, int labelPx, float s, float a, boolean guard) {
       if (slot.done) {
          float h = labelPx * 0.85F;
-         HudGlyphs.ankh(dl, centerX, top + labelPx * 0.5F, h, Math.max(1.0F, 1.2F * s), HudGlyphs.ink(-871878, a * Math.max(slot.ready, 0.4F)));
+         HudGlyphs.vee(dl, centerX, top + labelPx * 0.5F, h, HudGlyphs.ink(READY_MARK, a * Math.max(slot.ready, 0.4F)));
       } else {
          String value = seconds(slot.remaining / this.tickRate);
          float vw = HudChrome.tabularWidth(label, labelPx, value);

@@ -29,12 +29,15 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 *///?}
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import java.util.ArrayList;
+import java.util.List;
 import org.joml.Matrix4f;
 
 /**
@@ -43,7 +46,7 @@ import org.joml.Matrix4f;
  * <p>Fair by construction: it only runs inside vanilla's {@code renderLabelIfPresent} for players whose render state has a
  * vanilla display name (so vanilla's distance, invisibility, sneaking, team-visibility and F1 rules all apply), it hides the
  * tag when blocks stand between the camera and the player, and it draws everything depth-tested (never see-through).
- * It shows only the name, held item, ping and distance.
+ * It shows only the name, held item, ping, distance and (with Hide Armor) the worn armor without glint or durability.
  */
 public final class NametagsModule extends Module {
    private static final int PANEL_RGB = 0x16181D;
@@ -57,6 +60,7 @@ public final class NametagsModule extends Module {
    private static final int ROW_GAP = 3;
    private static final int ICON_SIZE = 10;
    private static final int TEXT_GAP = 4;
+   private static final int ARMOR_GAP = 2;
    private static NametagsModule instance;
    private final BooleanSetting ping = this.add("ping", new BooleanSetting("Ping", true));
    private final BooleanSetting heldItem = this.add("held-item", new BooleanSetting("Held Item", true));
@@ -71,7 +75,7 @@ public final class NametagsModule extends Module {
 
    public static boolean active() {
       NametagsModule module = instance;
-      return module != null && module.isEnabled();
+      return module != null && (module.isEnabled() || HideArmorModule.armorInNametag());
    }
 
    /** Per-frame data captured while vanilla builds the player's render state. */
@@ -81,6 +85,8 @@ public final class NametagsModule extends Module {
       int pingColor;
       String distanceText;
       ItemStackRenderState item;
+      /** Worn armor from Hide Armor, head to feet, empty slots left out. Null when that row is off. */
+      List<ItemStackRenderState> armor;
 
       /** False when blocks hide the player from the camera; the tag is then not drawn at all. */
       public boolean visible() {
@@ -95,7 +101,7 @@ public final class NametagsModule extends Module {
    public static Tag capture(AbstractClientPlayer player, AvatarRenderState state, float tickProgress) {
       NametagsModule module = instance;
       Minecraft mc = Minecraft.getInstance();
-      if (module == null || !module.isEnabled() || state.nameTag == null || mc.level == null) {
+      if (module == null || !active() || state.nameTag == null || mc.level == null) {
          return null;
       }
 
@@ -104,6 +110,29 @@ public final class NametagsModule extends Module {
       Vec3 eye = camera.position();
       tag.visible = canSee(mc.level, eye, player, tickProgress);
       if (!tag.visible) {
+         return tag;
+      }
+
+      if (HideArmorModule.armorInNametag()) {
+         List<ItemStackRenderState> armor = new ArrayList<>(4);
+         for (EquipmentSlot slot : HideArmorModule.SLOTS) {
+            ItemStack plain = HideArmorModule.plainArmor(player, slot);
+            if (!plain.isEmpty()) {
+               ItemStackRenderState icon = new ItemStackRenderState();
+               mc.getItemModelResolver().updateForLiving(icon, plain, ItemDisplayContext.GUI, player);
+               if (!icon.isEmpty()) {
+                  armor.add(icon);
+               }
+            }
+         }
+
+         if (!armor.isEmpty()) {
+            tag.armor = armor;
+         }
+      }
+
+      // With Nametags itself off, Hide Armor still uses this tag but only for the name and the armor row.
+      if (!module.isEnabled()) {
          return tag;
       }
 
@@ -172,10 +201,12 @@ public final class NametagsModule extends Module {
       int distW = tag.distanceText != null ? font.width(tag.distanceText) : 0;
       boolean hasItem = tag.item != null;
       boolean secondRow = hasItem || tag.distanceText != null;
+      int armorCount = tag.armor != null ? tag.armor.size() : 0;
       int row1W = nameW + (tag.pingText != null ? 5 + pingW : 0);
       int row2W = (hasItem ? ICON_SIZE : 0) + (hasItem && distW > 0 ? TEXT_GAP : 0) + distW;
-      int panelW = Math.max(row1W, row2W) + PADDING * 2;
-      int panelH = PADDING * 2 + 9 + (secondRow ? ROW_GAP + ICON_SIZE : 0);
+      int armorW = armorCount > 0 ? armorCount * ICON_SIZE + (armorCount - 1) * ARMOR_GAP : 0;
+      int panelW = Math.max(Math.max(row1W, row2W), armorW) + PADDING * 2;
+      int panelH = PADDING * 2 + 9 + (secondRow ? ROW_GAP + ICON_SIZE : 0) + (armorCount > 0 ? ROW_GAP + ICON_SIZE : 0);
       float fade = state.isDiscrete ? 0.5F : 1.0F;
       float surface = Math.max(0.0F, Math.min(1.0F, module.backgroundAlpha.get())) * fade;
       float chrome = Math.min(1.0F, surface * 2.0F);
@@ -228,12 +259,7 @@ public final class NametagsModule extends Module {
          int rowY = textY + 9 + ROW_GAP;
          int cursor = left;
          if (hasItem) {
-            matrices.pushPose();
-            matrices.translate(cursor + ICON_SIZE / 2.0F, rowY + ICON_SIZE / 2.0F, 0.5F);
-            // Same orientation as GUI item icons; depth squashed so 3D block models stay in front of the panel.
-            matrices.scale(ICON_SIZE, -ICON_SIZE, 0.5F);
-            tag.item.submit(matrices, queue, light, OverlayTexture.NO_OVERLAY, 0);
-            matrices.popPose();
+            submitIcon(tag.item, matrices, queue, light, cursor, rowY);
             cursor += ICON_SIZE + TEXT_GAP;
          }
 
@@ -242,6 +268,24 @@ public final class NametagsModule extends Module {
          }
       }
 
+      if (armorCount > 0) {
+         int rowY = textY + 9 + ROW_GAP + (secondRow ? ICON_SIZE + ROW_GAP : 0);
+         int cursor = -armorW / 2;
+         for (ItemStackRenderState icon : tag.armor) {
+            submitIcon(icon, matrices, queue, light, cursor, rowY);
+            cursor += ICON_SIZE + ARMOR_GAP;
+         }
+      }
+
+      matrices.popPose();
+   }
+
+   private static void submitIcon(ItemStackRenderState icon, PoseStack matrices, SubmitNodeCollector queue, int light, int x, int y) {
+      matrices.pushPose();
+      matrices.translate(x + ICON_SIZE / 2.0F, y + ICON_SIZE / 2.0F, 0.5F);
+      // Same orientation as GUI item icons; depth squashed so 3D block models stay in front of the panel.
+      matrices.scale(ICON_SIZE, -ICON_SIZE, 0.5F);
+      icon.submit(matrices, queue, light, OverlayTexture.NO_OVERLAY, 0);
       matrices.popPose();
    }
 

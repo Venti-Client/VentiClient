@@ -36,6 +36,7 @@ import dev.venti.modules.view.CustomFovModule;
 import dev.venti.modules.view.FreelookModule;
 import dev.venti.modules.view.FullbrightModule;
 import dev.venti.modules.view.NameProtectModule;
+import dev.venti.modules.view.HideArmorModule;
 import dev.venti.modules.view.NametagsModule;
 import dev.venti.modules.view.NoRenderModule;
 import dev.venti.modules.view.SkinChangeModule;
@@ -111,6 +112,7 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new NoRenderModule());
       Modules.register(new CustomCrosshairModule());
       Modules.register(new NametagsModule());
+      Modules.register(new HideArmorModule());
       Modules.register(new SprintModule());
       Modules.register(new CopyCoordsModule());
       Modules.register(new NameProtectModule());

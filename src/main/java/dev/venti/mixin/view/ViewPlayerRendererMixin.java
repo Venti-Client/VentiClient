@@ -2,6 +2,7 @@ package dev.venti.mixin.view;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.venti.module.Modules;
+import dev.venti.modules.view.HideArmorModule;
 import dev.venti.modules.view.NametagState;
 import dev.venti.modules.view.NametagsModule;
 import dev.venti.modules.view.SkinChangeModule;
@@ -41,6 +42,7 @@ public abstract class ViewPlayerRendererMixin {
 
       if (entity instanceof AbstractClientPlayer player) {
          ((NametagState)state).venti$setNametag(NametagsModule.capture(player, state, tickProgress));
+         HideArmorModule.strip(player, state);
       }
    }
 
