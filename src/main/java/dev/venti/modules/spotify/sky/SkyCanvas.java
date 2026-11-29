@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import dev.venti.compat.Gpu;
 import dev.venti.compat.Mc;
 import java.util.Arrays;
+import java.util.TreeSet;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.util.ARGB;
@@ -137,33 +138,231 @@ public final class SkyCanvas implements SkyPaint {
       }
    }
 
+   /** How the copies of a wrapped picture meet each other around the horizon. */
+   public enum Seam {
+      /** Copies butt together; a picture whose left and right edges differ shows a hard line. */
+      OFF,
+      /** The end of each copy fades into the start of the next, so there is no line (each copy shows 90% of the picture's width). */
+      CROSS_FADE,
+      /** Every other copy is mirrored, so neighbouring edges always match (uses an even number of copies). */
+      MIRROR
+   }
+
+   /** Share of the picture's width that is cross-faded into the next copy. */
+   private static final float CROSS_FADE = 0.1F;
+   private static final float DEGREE = (float)(Math.PI / 180.0);
+
    /**
-    * Wraps a picture around the sky: {@code repeat} copies side by side around the horizon, from the zenith
-    * down to {@code bottom} (0.72 is the horizon, 2.22 straight down), shifted round by {@code offset}.
+    * Wraps a picture around the sky. Elevations are in radians: 0 is the horizon, pi/2 straight up.
+    *
+    * @param copies copies side by side around the horizon (see {@link #copies})
+    * @param offset turn of the whole picture, in turns
+    * @param imageTop elevation of the picture's top edge
+    * @param imageBottom elevation of the picture's bottom edge
+    * @param t0 texture row shown at imageTop (0..1, above 0 when the picture is cropped)
+    * @param t1 texture row shown at imageBottom
+    * @param skyBottom lowest elevation drawn at all: the dome's rim, or -pi/2 for a full sphere
+    * @param dome true when only the upper sky is covered; the horizon fade is then one-sided
+    * @param horizonFade elevation range over which the picture fades out into the fog colour at the horizon (0 = hard edge)
+    * @param poleFade range over which the picture's top edge (and on a full sphere its bottom edge) fades into an
+    *     averaged colour that fills the rest of the way to the pole; this hides the pinch where every column meets
+    * @param shade colour multiplier (day/night), RGB
+    * @param topColor average colour of the picture's top rows, RGB
+    * @param bottomColor average colour of the picture's bottom rows, RGB
     */
-   public void sphere(SkyImage texture, int repeat, float offset, float bottom, int color) {
-      int columns = Math.max(8, 64 / Math.max(1, repeat)) * Math.max(1, repeat);
-      int rows = 24;
-      float top = -0.78F;
-      BufferBuilder out = this.open((SkyTexture)texture, false, columns * rows);
+   public void wrap(
+      SkyImage texture,
+      int copies,
+      float offset,
+      Seam seam,
+      float imageTop,
+      float imageBottom,
+      float t0,
+      float t1,
+      float skyBottom,
+      boolean dome,
+      float horizonFade,
+      float poleFade,
+      int shade,
+      int topColor,
+      int bottomColor
+   ) {
+      copies = Math.max(1, copies);
+      float zenith = (float)(Math.PI / 2.0);
+      float[] rows = rowElevations(zenith, skyBottom, imageTop, imageBottom, poleFade, horizonFade);
+      int perCopy = Math.max(8, 64 / copies);
+      int columns = perCopy * copies;
+      boolean topCap = poleFade > 0.0F || imageTop < zenith - 0.001F;
+      boolean bottomCap = !dome && (poleFade > 0.0F || imageBottom > skyBottom + 0.001F);
+      float topCapEnd = imageTop - poleFade;
+      float bottomCapEnd = imageBottom + poleFade;
 
-      for (int c = 0; c < columns; c++) {
-         float u0 = offset + (float)c / columns;
-         float u1 = offset + (float)(c + 1) / columns;
-         float s0 = (float)c * repeat / columns % 1.0F;
-         float s1 = s0 + (float)repeat / columns;
+      // 1. The averaged-colour caps, under the picture.
+      if (topCap || bottomCap) {
+         SkyTexture white = plain();
+         for (int r = 0; r + 1 < rows.length; r++) {
+            float ea = rows[r];
+            float eb = rows[r + 1];
+            float mid = (ea + eb) * 0.5F;
+            int rgb;
+            if (topCap && mid >= topCapEnd) {
+               rgb = topColor;
+            } else if (bottomCap && mid <= bottomCapEnd) {
+               rgb = bottomColor;
+            } else {
+               continue;
+            }
 
-         for (int r = 0; r < rows; r++) {
-            float t0 = (float)r / rows;
-            float t1 = (float)(r + 1) / rows;
-            float y0 = Mth.lerp(t0, top, bottom);
-            float y1 = Mth.lerp(t1, top, bottom);
-            this.onSphere(out, u0, y0, s0, t0, color);
-            this.onSphere(out, u1, y0, s1, t0, color);
-            this.onSphere(out, u1, y1, s1, t1, color);
-            this.onSphere(out, u0, y1, s0, t1, color);
+            int ca = withAlpha(multiply(rgb, shade), horizon(ea, dome, horizonFade));
+            int cb = withAlpha(multiply(rgb, shade), horizon(eb, dome, horizonFade));
+            if ((ca >>> 24) == 0 && (cb >>> 24) == 0) {
+               continue;
+            }
+
+            BufferBuilder out = this.open(white, false, columns);
+            for (int c = 0; c < columns; c++) {
+               float u0 = offset + (float)c / columns;
+               float u1 = offset + (float)(c + 1) / columns;
+               this.onSphere(out, u0, elevationToY(ea), 0.5F, 0.5F, ca);
+               this.onSphere(out, u1, elevationToY(ea), 0.5F, 0.5F, ca);
+               this.onSphere(out, u1, elevationToY(eb), 0.5F, 0.5F, cb);
+               this.onSphere(out, u0, elevationToY(eb), 0.5F, 0.5F, cb);
+            }
          }
       }
+
+      // 2. The picture, one band of rows at a time.
+      float fadeShare = CROSS_FADE / (1.0F - CROSS_FADE);
+      int fadeColumns = Math.max(6, (int)Math.ceil(perCopy * fadeShare * 2.0F));
+      for (int r = 0; r + 1 < rows.length; r++) {
+         float ea = rows[r];
+         float eb = rows[r + 1];
+         float mid = (ea + eb) * 0.5F;
+         if (mid > imageTop || mid < imageBottom) {
+            continue;
+         }
+
+         float aa = imageAlpha(ea, imageTop, imageBottom, dome, horizonFade, poleFade);
+         float ab = imageAlpha(eb, imageTop, imageBottom, dome, horizonFade, poleFade);
+         if (aa <= 0.0F && ab <= 0.0F) {
+            continue;
+         }
+
+         float ta = Mth.lerp((imageTop - ea) / (imageTop - imageBottom), t0, t1);
+         float tb = Mth.lerp((imageTop - eb) / (imageTop - imageBottom), t0, t1);
+         float ya = elevationToY(ea);
+         float yb = elevationToY(eb);
+         BufferBuilder out = this.open((SkyTexture)texture, false, columns + (seam == Seam.CROSS_FADE ? copies * fadeColumns : 0));
+         for (int k = 0; k < copies; k++) {
+            for (int c = 0; c < perCopy; c++) {
+               float f0 = (float)c / perCopy;
+               float f1 = (float)(c + 1) / perCopy;
+               float s0 = f0;
+               float s1 = f1;
+               if (seam == Seam.CROSS_FADE) {
+                  s0 = f0 * (1.0F - CROSS_FADE);
+                  s1 = f1 * (1.0F - CROSS_FADE);
+               } else if (seam == Seam.MIRROR && k % 2 == 1) {
+                  s0 = 1.0F - f0;
+                  s1 = 1.0F - f1;
+               }
+
+               this.quad(out, offset + (k + f0) / copies, offset + (k + f1) / copies, ya, yb, s0, s1, ta, tb, shade, aa, ab, 1.0F, 1.0F);
+            }
+
+            if (seam == Seam.CROSS_FADE) {
+               // The last 10% of the picture laid over the start of this copy and fading out, so each copy starts
+               // exactly where the previous one ended.
+               for (int c = 0; c < fadeColumns; c++) {
+                  float f0 = fadeShare * c / fadeColumns;
+                  float f1 = fadeShare * (c + 1) / fadeColumns;
+                  float s0 = 1.0F - CROSS_FADE + f0 * (1.0F - CROSS_FADE);
+                  float s1 = 1.0F - CROSS_FADE + f1 * (1.0F - CROSS_FADE);
+                  float h0 = smooth(1.0F - (float)c / fadeColumns);
+                  float h1 = smooth(1.0F - (float)(c + 1) / fadeColumns);
+                  this.quad(out, offset + (k + f0) / copies, offset + (k + f1) / copies, ya, yb, s0, s1, ta, tb, shade, aa, ab, h0, h1);
+               }
+            }
+         }
+      }
+   }
+
+   /** Width of the picture each copy shows, as a share of the picture (cross-fading tucks 10% under the next copy). */
+   public static float shownWidth(Seam seam) {
+      return seam == Seam.CROSS_FADE ? 1.0F - CROSS_FADE : 1.0F;
+   }
+
+   /** Copies actually drawn for a Repeat Around value: Mirror needs an even number to close the circle. */
+   public static int copies(int repeat, Seam seam) {
+      int copies = Math.max(1, repeat);
+      return seam == Seam.MIRROR && copies % 2 == 1 ? copies + 1 : copies;
+   }
+
+   private void quad(BufferBuilder out, float u0, float u1, float ya, float yb, float s0, float s1, float ta, float tb, int shade, float aa, float ab, float h0, float h1) {
+      this.onSphere(out, u0, ya, s0, ta, withAlpha(shade, aa * h0));
+      this.onSphere(out, u1, ya, s1, ta, withAlpha(shade, aa * h1));
+      this.onSphere(out, u1, yb, s1, tb, withAlpha(shade, ab * h1));
+      this.onSphere(out, u0, yb, s0, tb, withAlpha(shade, ab * h0));
+   }
+
+   /** Row edges from the top down: an even ~3 degree grid plus every elevation where something starts or stops. */
+   private static float[] rowElevations(float zenith, float skyBottom, float imageTop, float imageBottom, float poleFade, float horizonFade) {
+      TreeSet<Float> edges = new TreeSet<>();
+      int steps = Math.max(8, Math.round((zenith - skyBottom) / (3.0F * DEGREE)));
+      for (int i = 0; i <= steps; i++) {
+         edges.add(Mth.lerp((float)i / steps, zenith, skyBottom));
+      }
+
+      for (float e : new float[]{imageTop, imageBottom, imageTop - poleFade, imageBottom + poleFade, 0.0F, horizonFade, -horizonFade}) {
+         if (e < zenith && e > skyBottom) {
+            edges.add(e);
+         }
+      }
+
+      float[] out = new float[edges.size()];
+      int i = out.length;
+      for (float e : edges) {
+         out[--i] = e;
+      }
+
+      return out;
+   }
+
+   private static float imageAlpha(float e, float imageTop, float imageBottom, boolean dome, float horizonFade, float poleFade) {
+      float a = horizon(e, dome, horizonFade);
+      if (poleFade > 0.0F) {
+         a *= smooth((imageTop - e) / poleFade);
+         if (!dome) {
+            a *= smooth((e - imageBottom) / poleFade);
+         }
+      }
+
+      return a;
+   }
+
+   /** 0 at the horizon, where the vanilla fog colour (what the sky is cleared to) takes over, up to 1 at {@code fade}. */
+   private static float horizon(float e, boolean dome, float fade) {
+      return fade <= 0.0F ? 1.0F : smooth((dome ? e : Math.abs(e)) / fade);
+   }
+
+   private static float smooth(float x) {
+      float t = Mth.clamp(x, 0.0F, 1.0F);
+      return t * t * (3.0F - 2.0F * t);
+   }
+
+   private static float elevationToY(float elevation) {
+      return 0.72F - elevation / (float)(Math.PI / 3.0);
+   }
+
+   private static int multiply(int rgb, int shade) {
+      int r = (rgb >> 16 & 0xFF) * (shade >> 16 & 0xFF) / 255;
+      int g = (rgb >> 8 & 0xFF) * (shade >> 8 & 0xFF) / 255;
+      int b = (rgb & 0xFF) * (shade & 0xFF) / 255;
+      return r << 16 | g << 8 | b;
+   }
+
+   private static int withAlpha(int rgb, float alpha) {
+      return Math.round(Mth.clamp(alpha, 0.0F, 1.0F) * 255.0F) << 24 | rgb & 0xFFFFFF;
    }
 
    @Override

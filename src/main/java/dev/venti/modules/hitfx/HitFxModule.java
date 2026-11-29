@@ -3,6 +3,7 @@ package dev.venti.modules.hitfx;
 import dev.venti.config.BooleanSetting;
 import dev.venti.config.ModeSetting;
 import dev.venti.config.NumberSetting;
+import dev.venti.config.StringSetting;
 import dev.venti.module.Module;
 import dev.venti.module.ModuleCategory;
 import dev.venti.module.Modules;
@@ -15,10 +16,12 @@ import java.util.concurrent.ThreadLocalRandom;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.sounds.SoundEvent;
@@ -78,6 +81,8 @@ public final class HitFxModule extends Module {
    private final NumberSetting particleAmountMin;
    private final NumberSetting particleAmountMax;
    private final Map<HitFxSound, BooleanSetting> otherSound = new EnumMap<>(HitFxSound.class);
+   private final BooleanSetting customFileSound;
+   private final StringSetting customFile;
    private Integer lastTargetId;
 
    public HitFxModule() {
@@ -93,6 +98,10 @@ public final class HitFxModule extends Module {
       for (HitFxSound sound : HitFxSound.values()) {
          this.otherSound.put(sound, this.add("other-sound-" + sound.key(), new BooleanSetting("Other Sound: " + sound.tag, sound == HitFxSound.POP)));
       }
+
+      this.customFileSound = this.add("other-sound-custom-file", new BooleanSetting("Other Sound: Custom File", false));
+      this.customFile = this.add("custom-sound-file", new StringSetting("Custom Sound File", "").files(CustomHitSound.TYPES));
+      this.customFile.visibleWhen(this.customFileSound::get);
 
       init();
    }
@@ -118,6 +127,18 @@ public final class HitFxModule extends Module {
    @Override
    protected void onDisable() {
       this.lastTargetId = null;
+   }
+
+   /** Loads the custom file as soon as it's chosen, so the first hit already has it and a bad file is reported right away. */
+   @Override
+   protected void onTick() {
+      this.customFileReady();
+   }
+
+   private boolean customFileReady() {
+      return this.customFileSound.get()
+         && !this.customFile.get().isBlank()
+         && CustomHitSound.ready(this.customFile.get(), message -> this.chat(Component.literal(message).withStyle(ChatFormatting.RED)));
    }
 
    private void onAttack(Entity target) {
@@ -158,7 +179,7 @@ public final class HitFxModule extends Module {
 
       this.playEffect(mc, world, target);
       this.lastTargetId = null;
-      SoundEvent replacement = pick(this.otherSound);
+      SoundEvent replacement = this.pick();
       if (replacement == null) {
          return false;
       }
@@ -183,7 +204,7 @@ public final class HitFxModule extends Module {
       }
 
       this.playEffect(mc, world, mc.player);
-      SoundEvent sound = pick(this.otherSound);
+      SoundEvent sound = this.pick();
       if (sound != null) {
          this.playLoud(mc, sound, SoundSource.PLAYERS, 1.0F, 1.0F, RandomSource.create().nextLong(), mc.player.getX(), mc.player.getY(), mc.player.getZ());
       }
@@ -198,7 +219,12 @@ public final class HitFxModule extends Module {
       if (total > 0.0F) {
          int copies = Math.max(1, (int)Math.ceil(total));
          for (int i = 0; i < copies; i++) {
-            mc.getSoundManager().play(new LoudSoundInstance(sound, category, total / copies, pitch, RandomSource.create(seed), x, y, z, this.ignoreGameVolume.get()));
+            LoudSoundInstance instance = sound == CustomHitSound.EVENT
+               ? CustomHitSound.instance(category, total / copies, pitch, RandomSource.create(seed), x, y, z, this.ignoreGameVolume.get())
+               : new LoudSoundInstance(sound, category, total / copies, pitch, RandomSource.create(seed), x, y, z, this.ignoreGameVolume.get());
+            if (instance != null) {
+               mc.getSoundManager().play(instance);
+            }
          }
       }
    }
@@ -240,13 +266,21 @@ public final class HitFxModule extends Module {
       };
    }
 
-   private static SoundEvent pick(Map<HitFxSound, BooleanSetting> choices) {
-      List<HitFxSound> enabled = new ArrayList<>();
-      choices.forEach((sound, setting) -> {
+   /** A random enabled sound; {@link CustomHitSound#EVENT} stands for the custom file. */
+   private SoundEvent pick() {
+      List<HitFxSound> packs = new ArrayList<>();
+      this.otherSound.forEach((sound, setting) -> {
          if (setting.get()) {
-            enabled.add(sound);
+            packs.add(sound);
          }
       });
-      return enabled.isEmpty() ? null : enabled.get(ThreadLocalRandom.current().nextInt(enabled.size())).random();
+      boolean custom = this.customFileReady();
+      int choices = packs.size() + (custom ? 1 : 0);
+      if (choices == 0) {
+         return null;
+      }
+
+      int chosen = ThreadLocalRandom.current().nextInt(choices);
+      return chosen == packs.size() ? CustomHitSound.EVENT : packs.get(chosen).next();
    }
 }
