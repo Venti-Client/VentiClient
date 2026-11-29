@@ -13,6 +13,7 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -83,6 +84,7 @@ public final class SkyLyrics {
    private int sungColor;
    private int sungGlow;
    private int serial;
+   private float titleLift;
 
    private SkyLyrics() {
    }
@@ -96,7 +98,7 @@ public final class SkyLyrics {
    }
 
    public static TextImage rasterizeText(String text, float pixels) {
-      SkyLyrics.Raster made = INSTANCE.rasterize(0, text, pixels, null, 1.0F);
+      SkyLyrics.Raster made = INSTANCE.rasterize(0, text, pixels, null, 1.0F, null);
       return new TextImage(made.width(), made.height(), made.fill(), made.glow(), made.edges());
    }
 
@@ -169,8 +171,13 @@ public final class SkyLyrics {
                NowPlaying track = on ? module.nowPlaying() : null;
                boolean playing = track != null && track.playing();
                this.line
-                  .want(on ? currentLine(module, track) : "", on && module.skyEmojis() ? module.skyEmojiStyle() : null, on ? module.skyEmojiSize() : 1.0F);
-               this.title.want(on && playing && module.skyTitle() ? track.title().strip() : "", null, 1.0F);
+                  .want(
+                     on ? currentLine(module, track) : "",
+                     on && module.skyEmojis() ? module.skyEmojiStyle() : null,
+                     on ? module.skyEmojiSize() : 1.0F,
+                     on ? SkyLyrics.Layout.of(module) : SkyLyrics.Layout.SINGLE
+                  );
+               this.title.want(on && playing && module.skyTitle() ? track.title().strip() : "", null, 1.0F, SkyLyrics.Layout.SINGLE);
                this.line.step(dt, this.viewU);
                this.title.step(dt, this.viewU);
                if (this.line.idle() && this.title.idle()) {
@@ -191,8 +198,29 @@ public final class SkyLyrics {
                this.sungColor = on ? module.sungWordColor() : lineColor;
                this.sungGlow = on ? module.sungWordGlow() : glow;
                float progress = on && module.wordHighlight() ? lineProgress(module, track) : -1.0F;
-               this.drawSlot(this.line, follow, height, size, lineColor, glow, progress);
-               this.drawSlot(this.title, follow, titleElevation(height, size, titleSize), titleSize, titleColor, glow);
+               SpotifyHud.SkyEffect effect = on ? module.skyEffect() : SpotifyHud.SkyEffect.NONE;
+               float strength = on ? module.skyEffectStrength() : 0.0F;
+               float beat = effect != SpotifyHud.SkyEffect.NONE ? lineProgress(module, track) : -1.0F;
+               this.drawSlot(this.line, follow, height, size, lineColor, glow, progress, beat, effect, strength);
+               // lift the song title clear of a taller multi-row block, easing so it doesn't jump between lines
+               float lift = this.line.current != null ? (this.line.current.heightScale - 1.0F) * 0.5F * 7.0F * size : 0.0F;
+               this.titleLift = this.titleLift + (lift - this.titleLift) * Math.min(1.0F, dt * 4.0F);
+               if (Math.abs(this.titleLift - lift) < 1.0E-4F) {
+                  this.titleLift = lift;
+               }
+
+               this.drawSlot(
+                  this.title,
+                  follow,
+                  titleElevation(height, size, titleSize) + this.titleLift,
+                  titleSize,
+                  titleColor,
+                  glow,
+                  -1.0F,
+                  -1.0F,
+                  SpotifyHud.SkyEffect.NONE,
+                  0.0F
+               );
                this.canvas.flush(opacity);
             } catch (RuntimeException var21) {
                this.failed = true;
@@ -212,34 +240,73 @@ public final class SkyLyrics {
       return height + (7.0F * size + 4.0F * titleSize) * 0.5F + 0.6F * Math.max(size, titleSize);
    }
 
-   private void drawSlot(SkyLyrics.Slot slot, boolean follow, float elevation, float size, int color, int glow) {
-      this.drawSlot(slot, follow, elevation, size, color, glow, -1.0F);
-   }
-
-   /** {@code progress} is how far the current line is sung (the line leaving counts as fully sung); -1 turns highlighting off. */
-   private void drawSlot(SkyLyrics.Slot slot, boolean follow, float elevation, float size, int color, int glow, float progress) {
+   /**
+    * {@code progress} is how far the current line is sung (the line leaving counts as fully sung); -1 turns highlighting
+    * off. {@code beat} is the same timing for the effects, kept even when highlighting is off; -1 when there is none.
+    */
+   private void drawSlot(
+      SkyLyrics.Slot slot,
+      boolean follow,
+      float elevation,
+      float size,
+      int color,
+      int glow,
+      float progress,
+      float beat,
+      SpotifyHud.SkyEffect effect,
+      float strength
+   ) {
       SkyLyrics.Shown leaving = slot.leaving;
       SkyLyrics.Shown current = slot.current;
       if (leaving != null) {
-         this.drawShown(leaving, follow, elevation + (1.0F - leaving.alpha) * 1.6F * size, slot.degrees * size, color, glow, progress < 0.0F ? -1.0F : 1.0F);
+         this.drawShown(
+            leaving,
+            follow,
+            elevation + (1.0F - leaving.alpha) * 1.6F * size,
+            slot.degrees * size,
+            color,
+            glow,
+            progress < 0.0F ? -1.0F : 1.0F,
+            beat < 0.0F ? -1.0F : 1.0F,
+            false,
+            effect,
+            strength
+         );
       }
 
       if (current != null) {
          float settle = 1.0F - current.alpha;
-         float lit = progress >= 0.0F && current.text.equals(slot.wanted) ? progress : -1.0F;
-         this.drawShown(current, follow, elevation - settle * settle * 1.6F * size, slot.degrees * size, color, glow, lit);
+         boolean now = current.text.equals(slot.wanted);
+         float lit = progress >= 0.0F && now ? progress : -1.0F;
+         this.drawShown(
+            current, follow, elevation - settle * settle * 1.6F * size, slot.degrees * size, color, glow, lit, now ? beat : -1.0F, true, effect, strength
+         );
       }
    }
 
-   private void drawShown(SkyLyrics.Shown shown, boolean follow, float elevation, float degrees, int color, int glow, float progress) {
+   private void drawShown(
+      SkyLyrics.Shown shown,
+      boolean follow,
+      float elevation,
+      float degrees,
+      int color,
+      int glow,
+      float progress,
+      float beat,
+      boolean fresh,
+      SpotifyHud.SkyEffect effect,
+      float strength
+   ) {
       float alpha = Mth.clamp(shown.alpha, 0.0F, 1.0F);
       if (!(alpha <= 0.003F)) {
-         float tall = degrees;
-         float wide = degrees * shown.aspect;
+         float tall = degrees * shown.heightScale;
+         float wide = tall * shown.aspect;
          if (wide > 140.0F) {
-            tall = degrees * (140.0F / wide);
+            tall = tall * (140.0F / wide);
             wide = 140.0F;
          }
+
+         float rowTall = tall / shown.heightScale;
 
          float e = elevation * (float) (Math.PI / 180.0);
          float centre = 0.72F - e / (float) (Math.PI / 3);
@@ -252,26 +319,32 @@ public final class SkyLyrics {
          float pop = !(shown.alpha >= 1.0F) && shown == this.line.current ? backOut(alpha) : alpha;
          float time = (float)(System.nanoTime() % 3600000000000L) / 1.0E9F;
          if (shown.emoji != null && shown.style == SpotifyHud.SkyEmojiStyle.BEHIND) {
-            float sizeH = tall * 2.8F * this.emojiScale * pop * (float) (Math.PI / 180.0) / (float) (Math.PI / 3);
+            float sizeH = rowTall * 2.8F * this.emojiScale * pop * (float) (Math.PI / 180.0) / (float) (Math.PI / 3);
             this.canvas
                .sprite(
                   shown.emoji, u, centre, sizeH, sizeH, Mth.sin(time * 0.9F + shown.phase) * 0.05F, withAlpha(16777215, alpha * 0.32F), false
                );
          }
 
-         float lit = progress < 0.0F ? 0.0F : litX(shown.edges, progress) / Math.max(1, shown.width);
          int sungColor = this.sungColor;
          int sungGlow = this.sungGlow;
-         if (this.glowAlpha > 0.0F) {
-            this.canvas.bandSlice(shown.glow, u - halfU, u + halfU, top, bottom, lit, 1.0F, withAlpha(glow, alpha * this.glowAlpha), true, 32);
-            this.canvas.bandSlice(shown.glow, u - halfU, u + halfU, top, bottom, 0.0F, lit, withAlpha(sungGlow, alpha * this.glowAlpha), true, 32);
-         }
+         if (effect == SpotifyHud.SkyEffect.NONE && shown.rows.length == 1) {
+            float lit = progress < 0.0F ? 0.0F : litX(shown.edges, progress) / Math.max(1, shown.width);
+            if (this.glowAlpha > 0.0F) {
+               this.canvas.bandSlice(shown.glow, u - halfU, u + halfU, top, bottom, lit, 1.0F, withAlpha(glow, alpha * this.glowAlpha), true, 32);
+               this.canvas.bandSlice(shown.glow, u - halfU, u + halfU, top, bottom, 0.0F, lit, withAlpha(sungGlow, alpha * this.glowAlpha), true, 32);
+            }
 
-         this.canvas.bandSlice(shown.fill, u - halfU, u + halfU, top, bottom, lit, 1.0F, withAlpha(color, alpha * (color >>> 24) / 255.0F), false, 32);
-         this.canvas.bandSlice(shown.fill, u - halfU, u + halfU, top, bottom, 0.0F, lit, withAlpha(sungColor, alpha * (sungColor >>> 24) / 255.0F), false, 32);
+            this.canvas.bandSlice(shown.fill, u - halfU, u + halfU, top, bottom, lit, 1.0F, withAlpha(color, alpha * (color >>> 24) / 255.0F), false, 32);
+            this.canvas
+               .bandSlice(shown.fill, u - halfU, u + halfU, top, bottom, 0.0F, lit, withAlpha(sungColor, alpha * (sungColor >>> 24) / 255.0F), false, 32);
+         } else {
+            List<SkyLyrics.Piece> pieces = SkyEffects.pieces(shown, progress, beat, fresh, effect, strength, time);
+            this.drawPieces(shown, pieces, u - halfU, u + halfU, top, bottom, alpha, color, glow, sungColor, sungGlow);
+         }
          if (shown.emoji != null && shown.style != SpotifyHud.SkyEmojiStyle.BEHIND) {
             if (shown.style == SpotifyHud.SkyEmojiStyle.REPLACE_WORD) {
-               float bob = Mth.sin(time * 2.2F + shown.phase) * tall * 0.03F * (float) (Math.PI / 180.0) / (float) (Math.PI / 3);
+               float bob = Mth.sin(time * 2.2F + shown.phase) * rowTall * 0.03F * (float) (Math.PI / 180.0) / (float) (Math.PI / 3);
                float sizeH = shown.emojiSize * (bottom - top) * pop;
                this.canvas
                   .sprite(
@@ -285,16 +358,105 @@ public final class SkyLyrics {
                      false
                   );
             } else {
-               float emojiTall = tall * 1.0F * this.emojiScale;
+               float emojiTall = rowTall * 1.0F * this.emojiScale;
                float emojiDegrees = emojiTall * pop;
                float offsetU = (emojiTall * 0.5F + 0.8F) / (360.0F * Math.max(0.2F, Mth.cos(e)));
-               float bob = Mth.sin(time * 2.2F + shown.phase) * tall * 0.06F;
+               float bob = Mth.sin(time * 2.2F + shown.phase) * rowTall * 0.06F;
                float y = 0.72F - (elevation + bob) * (float) (Math.PI / 180.0) / (float) (Math.PI / 3);
                float sizeH = emojiDegrees * (float) (Math.PI / 180.0) / (float) (Math.PI / 3);
                float spin = Mth.sin(time * 1.7F + shown.phase) * 0.12F;
                this.canvas.sprite(shown.emoji, u + (shown.right ? 1.0F : -1.0F) * (halfU + offsetU), y, sizeH, sizeH, spin, withAlpha(16777215, alpha), false);
             }
          }
+      }
+   }
+
+   /**
+    * Draws the text as separately placed regions of its image: glow first, then fill, then the additive color-split
+    * copies. Each region keeps the sung/unsung split at its own sung edge.
+    */
+   private void drawPieces(
+      SkyLyrics.Shown shown,
+      List<SkyLyrics.Piece> pieces,
+      float u0,
+      float u1,
+      float top,
+      float bottom,
+      float alpha,
+      int color,
+      int glow,
+      int sungColor,
+      int sungGlow
+   ) {
+      if (this.glowAlpha > 0.0F) {
+         int plainGlow = withAlpha(glow, alpha * this.glowAlpha);
+         int litGlow = withAlpha(sungGlow, alpha * this.glowAlpha);
+         for (SkyLyrics.Piece piece : pieces) {
+            if (piece.tint() == 0) {
+               this.drawPiece(shown, shown.glow, piece, u0, u1, top, bottom, Math.max(piece.x0(), piece.lit()), piece.x1(), plainGlow, true);
+               this.drawPiece(shown, shown.glow, piece, u0, u1, top, bottom, piece.x0(), Math.min(piece.x1(), piece.lit()), litGlow, true);
+            }
+         }
+      }
+
+      int plainFill = withAlpha(color, alpha * (color >>> 24) / 255.0F);
+      int litFill = withAlpha(sungColor, alpha * (sungColor >>> 24) / 255.0F);
+      for (SkyLyrics.Piece piece : pieces) {
+         if (piece.tint() == 0) {
+            this.drawPiece(shown, shown.fill, piece, u0, u1, top, bottom, Math.max(piece.x0(), piece.lit()), piece.x1(), plainFill, false);
+            this.drawPiece(shown, shown.fill, piece, u0, u1, top, bottom, piece.x0(), Math.min(piece.x1(), piece.lit()), litFill, false);
+         }
+      }
+
+      for (SkyLyrics.Piece piece : pieces) {
+         if (piece.tint() != 0) {
+            this.drawPiece(shown, shown.fill, piece, u0, u1, top, bottom, piece.x0(), piece.x1(), withAlpha(piece.tint(), alpha * 0.6F), true);
+         }
+      }
+   }
+
+   /** One region of a piece, x from {@code from} to {@code to} in image pixels, moved and scaled as the piece says. */
+   private void drawPiece(
+      SkyLyrics.Shown shown,
+      SkyTexture texture,
+      SkyLyrics.Piece piece,
+      float u0,
+      float u1,
+      float top,
+      float bottom,
+      float from,
+      float to,
+      int color,
+      boolean additive
+   ) {
+      if (!(to <= from) && !(piece.y1() <= piece.y0())) {
+         float w = Math.max(1, shown.width);
+         float h = Math.max(1, shown.height);
+         float s0 = from / w;
+         float s1 = to / w;
+         float t0 = piece.y0() / h;
+         float t1 = piece.y1() / h;
+         float pivotU = Mth.lerp((piece.x0() + piece.x1()) * 0.5F / w, u0, u1);
+         float pivotY = Mth.lerp((t0 + t1) * 0.5F, top, bottom);
+         float k = piece.scale();
+         float du = piece.dx() * (u1 - u0) / w;
+         float dy = piece.dy() * (bottom - top) / h;
+         int segments = Math.max(1, (int)Math.ceil(32.0F * (s1 - s0)));
+         this.canvas
+            .bandRegion(
+               texture,
+               pivotU + (u0 - pivotU) * k + du,
+               pivotU + (u1 - pivotU) * k + du,
+               pivotY + (top - pivotY) * k + dy,
+               pivotY + (bottom - pivotY) * k + dy,
+               s0,
+               s1,
+               t0,
+               t1,
+               color,
+               additive,
+               segments
+            );
       }
    }
 
@@ -306,6 +468,10 @@ public final class SkyLyrics {
       shown.text = made.text();
       shown.edges = made.edges();
       shown.width = made.width();
+      shown.height = made.height();
+      shown.rows = made.rows();
+      shown.em = made.em();
+      shown.heightScale = made.heightScale();
       SkyEmoji emoji = made.emoji();
       if (emoji == null) {
          return shown;
@@ -374,7 +540,14 @@ public final class SkyLyrics {
       }
    }
 
-   private SkyLyrics.Raster rasterize(int id, String text, float pixels, SpotifyHud.SkyEmojiStyle style, float emojiScale) {
+   private SkyLyrics.Raster rasterize(int id, String text, float pixels, SpotifyHud.SkyEmojiStyle style, float emojiScale, SkyLyrics.Layout layout) {
+      if (layout != null && layout.multi()) {
+         SkyLyrics.Raster rows = this.rasterizeRows(id, text, pixels, style, layout);
+         if (rows != null) {
+            return rows;
+         }
+      }
+
       SkyEmoji.Match match = style != null ? SkyEmoji.match(text) : null;
       SkyEmoji emoji = match != null ? match.emoji() : null;
       int[] emojiPixels = emoji != null && !this.uploadedEmojis.contains(emoji) ? emoji.draw() : null;
@@ -434,7 +607,96 @@ public final class SkyLyrics {
       int[] glow = glow(fill, w, h);
       float emojiX = replace ? (28 + lead + gap * 0.5F) / w : 0.0F;
       float emojiY = replace ? (baseline - capHeight * 0.5F) / h : 0.0F;
-      return new SkyLyrics.Raster(id, w, h, fill, glow, emoji, emojiPixels, emoji != null ? style : null, emojiX, emojiY, replace ? gap / h : 0.0F, text, edges);
+      SkyLyrics.Row[] rows = new SkyLyrics.Row[]{new SkyLyrics.Row(0, text.length(), edges, 0.0F, w, 0.0F, h)};
+      return new SkyLyrics.Raster(
+         id, w, h, fill, glow, emoji, emojiPixels, emoji != null ? style : null, emojiX, emojiY, replace ? gap / h : 0.0F, text, edges, rows, sized.getSize2D(), 1.0F
+      );
+   }
+
+   /**
+    * The poster layout: the line wrapped onto 2-3 rows, each shifted right of the one above. Returns null when the
+    * line fits on one row, so short lines draw exactly as in the single-line layout. A "replace word" emoji sits
+    * behind the rows instead.
+    */
+   private SkyLyrics.Raster rasterizeRows(int id, String text, float pixels, SpotifyHud.SkyEmojiStyle style, SkyLyrics.Layout layout) {
+      Font base = this.fontFor(text);
+      BufferedImage probe = new BufferedImage(1, 1, 2);
+      Graphics2D measure = probe.createGraphics();
+      hints(measure);
+      Font sized = base.deriveFont(pixels);
+      FontMetrics firstMetrics = measure.getFontMetrics(sized);
+      List<SkyLines.Span> spans = SkyLines.split(text, layout.maxWords(), firstMetrics::stringWidth);
+      if (spans.size() <= 1) {
+         measure.dispose();
+         return null;
+      }
+
+      FontMetrics metrics = firstMetrics;
+      float stagger = layout.stagger() * 2.0F * pixels;
+      int count = spans.size();
+      int widest = rowsWidth(text, spans, metrics, stagger);
+      if (widest + 56 > 4096) {
+         float shrink = 4040.0F / widest;
+         sized = base.deriveFont(pixels * shrink);
+         metrics = measure.getFontMetrics(sized);
+         stagger *= shrink;
+         widest = Math.min(4040, rowsWidth(text, spans, metrics, stagger));
+      }
+
+      measure.dispose();
+      int ascent = metrics.getAscent();
+      int descent = metrics.getDescent();
+      int pitch = Math.round((ascent + descent) * 0.92F);
+      int w = Math.max(1, widest) + 56;
+      int h = ascent + descent + pitch * (count - 1) + 56;
+      BufferedImage image = new BufferedImage(w, h, 2);
+      Graphics2D g = image.createGraphics();
+      hints(g);
+      g.setFont(sized);
+      g.setColor(Color.WHITE);
+      SkyLyrics.Row[] rows = new SkyLyrics.Row[count];
+      float overlap = (ascent + descent - pitch) * 0.5F;
+      for (int r = 0; r < count; r++) {
+         SkyLines.Span span = spans.get(r);
+         String part = text.substring(span.start(), span.end());
+         float x = 28 + r * stagger;
+         int baseline = 28 + ascent + r * pitch;
+         g.drawString(part, x, baseline);
+         float[] edges = new float[part.length() + 1];
+         for (int i = 0; i <= part.length(); i++) {
+            edges[i] = x + metrics.stringWidth(part.substring(0, i));
+         }
+
+         float rowTop = r == 0 ? 0.0F : baseline - ascent + overlap;
+         float rowBottom = r == count - 1 ? h : baseline + descent - overlap;
+         rows[r] = new SkyLyrics.Row(span.start(), span.end(), edges, 0.0F, w, rowTop, rowBottom);
+      }
+
+      g.dispose();
+      int[] fill = image.getRGB(0, 0, w, h, null, 0, w);
+      int[] glow = glow(fill, w, h);
+      SkyEmoji.Match match = style != null ? SkyEmoji.match(text) : null;
+      SkyEmoji emoji = match != null ? match.emoji() : null;
+      int[] emojiPixels = emoji != null && !this.uploadedEmojis.contains(emoji) ? emoji.draw() : null;
+      if (emojiPixels == null && emoji != null && !this.uploadedEmojis.contains(emoji)) {
+         emoji = null;
+      }
+
+      SpotifyHud.SkyEmojiStyle shownStyle = style == SpotifyHud.SkyEmojiStyle.REPLACE_WORD ? SpotifyHud.SkyEmojiStyle.BEHIND : style;
+      float single = ascent + descent + 56;
+      return new SkyLyrics.Raster(
+         id, w, h, fill, glow, emoji, emojiPixels, emoji != null ? shownStyle : null, 0.0F, 0.0F, 0.0F, text, rows[0].edges(), rows, sized.getSize2D(), h / single
+      );
+   }
+
+   private static int rowsWidth(String text, List<SkyLines.Span> spans, FontMetrics metrics, float stagger) {
+      float widest = 1.0F;
+      for (int r = 0; r < spans.size(); r++) {
+         SkyLines.Span span = spans.get(r);
+         widest = Math.max(widest, r * stagger + metrics.stringWidth(text.substring(span.start(), span.end())));
+      }
+
+      return (int)Math.ceil(widest);
    }
 
    private Font fontFor(String text) {
@@ -561,12 +823,42 @@ public final class SkyLyrics {
       float emojiY,
       float emojiSize,
       String text,
-      float[] edges
+      float[] edges,
+      SkyLyrics.Row[] rows,
+      float em,
+      float heightScale
    ) {
    }
 
+   /**
+    * One row of text in a raster: characters {@code start} to {@code end} of the line, the x of each character edge
+    * (image pixels), and the part of the image that belongs to it (left/right/top/bottom, padding and glow included).
+    */
    @Environment(EnvType.CLIENT)
-   private static final class Shown {
+   record Row(int start, int end, float[] edges, float left, float right, float top, float bottom) {
+   }
+
+   /**
+    * A region of the text image (x0..x1 by y0..y1, image pixels), drawn moved by dx/dy pixels and scaled about its
+    * middle. Left of {@code lit} it is drawn in the sung colors. A non-zero {@code tint} draws it as an additive
+    * color copy instead (the glitch color split).
+    */
+   @Environment(EnvType.CLIENT)
+   record Piece(float x0, float x1, float y0, float y1, float dx, float dy, float scale, float lit, int tint) {
+   }
+
+   /** How the lyric line is laid out; the single-line layout ignores the other values so they don't re-draw it. */
+   @Environment(EnvType.CLIENT)
+   record Layout(boolean multi, int maxWords, float stagger) {
+      static final SkyLyrics.Layout SINGLE = new SkyLyrics.Layout(false, 0, 0.0F);
+
+      static SkyLyrics.Layout of(SpotifyHud module) {
+         return module.skyMultiLine() ? new SkyLyrics.Layout(true, module.skyMaxWords(), module.skyStagger()) : SINGLE;
+      }
+   }
+
+   @Environment(EnvType.CLIENT)
+   static final class Shown {
       final SkyTexture fill;
       final SkyTexture glow;
       final float aspect;
@@ -582,6 +874,12 @@ public final class SkyLyrics {
       String text = "";
       float[] edges;
       int width;
+      int height = 1;
+      SkyLyrics.Row[] rows = new SkyLyrics.Row[0];
+      float em = 96.0F;
+      float heightScale = 1.0F;
+      /** When each word unit was first sung (nanoTime), for Pulse and Bounce; 0 = not yet. */
+      long[] reached;
 
       Shown(SkyTexture fill, SkyTexture glow, float aspect, float u) {
          this.fill = fill;
@@ -602,6 +900,7 @@ public final class SkyLyrics {
       private final float pixels;
       private String wanted = "";
       private SpotifyHud.SkyEmojiStyle wantedStyle;
+      private SkyLyrics.Layout wantedLayout = SkyLyrics.Layout.SINGLE;
       private volatile int request;
       private volatile SkyLyrics.Raster ready;
       private SkyLyrics.Shown current;
@@ -612,17 +911,18 @@ public final class SkyLyrics {
          this.pixels = pixels;
       }
 
-      void want(String text, SpotifyHud.SkyEmojiStyle style, float emojiScale) {
-         if (!text.equals(this.wanted) || style != this.wantedStyle) {
+      void want(String text, SpotifyHud.SkyEmojiStyle style, float emojiScale, SkyLyrics.Layout layout) {
+         if (!text.equals(this.wanted) || style != this.wantedStyle || !layout.equals(this.wantedLayout)) {
             this.wanted = text;
             this.wantedStyle = style;
+            this.wantedLayout = layout;
             int id = ++this.request;
             this.ready = null;
             if (!text.isEmpty()) {
                SpotifyHud.SkyEmojiStyle emojis = System.nanoTime() - SkyLyrics.this.lastEmojiAt >= 5000000000L ? style : null;
                SkyLyrics.this.raster.submit(() -> {
                   try {
-                     SkyLyrics.Raster made = SkyLyrics.this.rasterize(id, text, this.pixels, emojis, emojiScale);
+                     SkyLyrics.Raster made = SkyLyrics.this.rasterize(id, text, this.pixels, emojis, emojiScale, layout);
                      if (id == this.request) {
                         this.ready = made;
                      }
