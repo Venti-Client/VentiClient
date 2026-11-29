@@ -436,7 +436,7 @@ public final class SkyLyrics {
          float s1 = to / w;
          float t0 = piece.y0() / h;
          float t1 = piece.y1() / h;
-         float pivotU = Mth.lerp((piece.x0() + piece.x1()) * 0.5F / w, u0, u1);
+         float pivotU = Mth.lerp(piece.pivot() / w, u0, u1);
          float pivotY = Mth.lerp((t0 + t1) * 0.5F, top, bottom);
          float k = piece.scale();
          float du = piece.dx() * (u1 - u0) / w;
@@ -840,11 +840,14 @@ public final class SkyLyrics {
 
    /**
     * A region of the text image (x0..x1 by y0..y1, image pixels), drawn moved by dx/dy pixels and scaled about its
-    * middle. Left of {@code lit} it is drawn in the sung colors. A non-zero {@code tint} draws it as an additive
-    * color copy instead (the glitch color split).
+    * {@code pivot} (image x; the region's middle unless given). Left of {@code lit} it is drawn in the sung colors. A
+    * non-zero {@code tint} draws it as an additive color copy instead (the glitch color split).
     */
    @Environment(EnvType.CLIENT)
-   record Piece(float x0, float x1, float y0, float y1, float dx, float dy, float scale, float lit, int tint) {
+   record Piece(float x0, float x1, float y0, float y1, float dx, float dy, float scale, float lit, int tint, float pivot) {
+      Piece(float x0, float x1, float y0, float y1, float dx, float dy, float scale, float lit, int tint) {
+         this(x0, x1, y0, y1, dx, dy, scale, lit, tint, (x0 + x1) * 0.5F);
+      }
    }
 
    /** How the lyric line is laid out; the single-line layout ignores the other values so they don't re-draw it. */

@@ -103,26 +103,43 @@ final class SkyEffects {
             continue;
          }
 
-         for (int j = 0; j < units.size(); j++, index++) {
+         // Pulse reflows the row: a word that grows pushes the words after it aside, keeping the row centred.
+         int size = units.size();
+         float[] scales = new float[size];
+         float[] dys = new float[size];
+         float[] from = new float[size];
+         float[] to = new float[size];
+         float grown = 0.0F;
+         for (int j = 0; j < size; j++, index++) {
             SkyLines.Span unit = units.get(j);
-            float x0 = j == 0 ? row.left() : (edges[units.get(j - 1).end() - row.start()] + edges[unit.start() - row.start()]) * 0.5F;
-            float x1 = j == units.size() - 1 ? row.right() : (edges[unit.end() - row.start()] + edges[units.get(j + 1).start() - row.start()]) * 0.5F;
+            // the word with half of each neighbouring space; the outer words stop at their ink edge
+            from[j] = j == 0 ? edges[unit.start() - row.start()] : (edges[units.get(j - 1).end() - row.start()] + edges[unit.start() - row.start()]) * 0.5F;
+            to[j] = j == size - 1 ? edges[unit.end() - row.start()] : (edges[unit.end() - row.start()] + edges[units.get(j + 1).start() - row.start()]) * 0.5F;
             if (shown.reached[index] == 0L && sungChars >= unit.start()) {
                shown.reached[index] = fresh ? now : LONG_AGO;
             }
 
             float age = shown.reached[index] == 0L ? -1.0F : shown.reached[index] == LONG_AGO ? 99.0F : (now - shown.reached[index]) / 1.0E9F;
-            float scale = 1.0F;
-            float dy = 0.0F;
+            scales[j] = 1.0F;
             if (age >= 0.0F) {
                if (effect == SpotifyHud.SkyEffect.PULSE) {
-                  scale = 1.0F + 0.22F * strength * swell(age);
+                  scales[j] = 1.0F + 0.22F * strength * swell(age);
                } else {
-                  dy = -0.4F * em * strength * hop(age);
+                  dys[j] = -0.4F * em * strength * hop(age);
                }
             }
 
-            out.add(new SkyLyrics.Piece(x0, x1, row.top(), row.bottom(), 0.0F, dy, scale, lit, 0));
+            grown += (scales[j] - 1.0F) * (to[j] - from[j]);
+         }
+
+         float before = -grown * 0.5F;
+         for (int j = 0; j < size; j++) {
+            float extra = (scales[j] - 1.0F) * (to[j] - from[j]);
+            float dx = before + extra * 0.5F;
+            before += extra;
+            float x0 = j == 0 ? row.left() : from[j];
+            float x1 = j == size - 1 ? row.right() : to[j];
+            out.add(new SkyLyrics.Piece(x0, x1, row.top(), row.bottom(), dx, dys[j], scales[j], lit, 0, (from[j] + to[j]) * 0.5F));
          }
       }
    }
