@@ -25,6 +25,7 @@ import dev.venti.modules.hud.HudRenderer;
 import dev.venti.modules.hud.LowHealthWarningModule;
 import dev.venti.modules.hud.WeatherNotifierModule;
 import dev.venti.modules.sky.CustomSkyModule;
+import dev.venti.modules.staff.StaffHelperModule;
 import dev.venti.modules.spotify.SpotifyHud;
 import dev.venti.modules.spotify.hud.SpotifyHudRenderer;
 import dev.venti.modules.spotify.spotify.SpotifyWindow;
@@ -119,6 +120,7 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new SkinChangeModule());
       Modules.register(new WaypointsModule());
       Modules.register(new EmojiModule());
+      Modules.register(new StaffHelperModule());
       // VENTI-MODULES: further modules are registered here.
       this.openGui = register("key.venti.gui", InputConstants.KEY_RSHIFT);
       //? if >=26.3 {
