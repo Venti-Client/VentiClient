@@ -542,7 +542,7 @@ public final class ImGuiManager {
          ImGui.createContext();
          ImGuiIO io = ImGui.getIO();
          io.setIniFilename(iniPath());
-         io.addConfigFlags(1);
+         // Keyboard navigation (flag 1) stays off: it drew a blue focus frame around the sidebar when the menu opened.
          io.addConfigFlags(32);
          ImGui.styleColorsDark();
          this.uiScale = this.computeScale(this.uiScale);

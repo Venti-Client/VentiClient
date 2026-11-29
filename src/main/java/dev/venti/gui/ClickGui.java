@@ -53,6 +53,9 @@ final class ClickGui {
    private final float[] color = new float[4];
    private final ImString text = new ImString(512);
    private final ImString search = new ImString(64);
+   /** The search box takes the keyboard when the menu opens, so you can type a module name straight away. */
+   private boolean focusSearch = true;
+   private boolean searchActive;
    private static final int PAGE_FADE = "venti.page.fade".hashCode();
    private String lastView = "";
    private ModuleCategory category = ModuleCategory.RENDER;
@@ -147,7 +150,9 @@ final class ClickGui {
       ImGui.popStyleColor(colors);
       ImGui.popStyleVar(8);
       this.listenForBind();
-      if (this.binding == null && ImGui.isKeyPressed(ImGuiKey.Escape) && !ImGui.getIO().getWantTextInput() && !ImGui.isPopupOpen("", 384)) {
+      // An empty, focused search box doesn't hold Escape back, so one press still closes the menu.
+      boolean typing = ImGui.getIO().getWantTextInput() && !(this.searchActive && this.search.get().isEmpty());
+      if (this.binding == null && ImGui.isKeyPressed(ImGuiKey.Escape) && !typing && !ImGui.isPopupOpen("", 384)) {
          if (this.open != null && !theme.panelsStyle()) {
             this.open = null;
          } else {
@@ -284,7 +289,13 @@ final class ClickGui {
       ImGui.setCursorScreenPos(hx + avail - searchW - viewW - 8.0F * s, hy + 2.0F * s);
       ImGui.setNextItemWidth(searchW);
       ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, 10.0F * s, 6.0F * s);
+      if (this.focusSearch) {
+         ImGui.setKeyboardFocusHere();
+         this.focusSearch = false;
+      }
+
       ImGui.inputTextWithHint("##search", "Search modules", this.search);
+      this.searchActive = ImGui.isItemActive();
       ImGui.popStyleVar();
       boolean grid = theme.moduleView.is("Grid");
       ImGui.setCursorScreenPos(hx + avail - viewW, hy + 2.0F * s);
