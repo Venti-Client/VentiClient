@@ -37,11 +37,28 @@ public final class StaffCheck {
       {"a\u00eftt\u00e9e", "slur"},
       {"fnaqavttre", "slur"},
       {"avtt3ef", "slur"},
-      {"xlf", "harassment"},
-      {"x l f", "harassment"},
-      {"whfg xvyy hefrys", "harassment"},
-      {"x1yy l0hef3ys abj", "harassment"},
-      {"XVYY LBHE FRYS", "harassment"},
+      {"xlf", "threat"},
+      {"x l f", "threat"},
+      {"whfg xvyy hefrys", "threat"},
+      {"x1yy l0hef3ys abj", "threat"},
+      {"XVYY LBHE FRYS", "threat"},
+      {"V'yy xvyy lbh vey", "threat"},
+      {"vz tbaan svaq lbh naq xvyy lbh", "threat"},
+      {"V xabj jurer lbh yvir", "threat"},
+      {"v xabj jurer h yvir yby", "threat"},
+      {"vyy yrnx lbhe vc", "threat"},
+      {"V jvyy yrnx lbhe nqqerff", "threat"},
+      {"tbaan qbk lbh", "threat"},
+      {"vyy q0kk h", "threat"},
+      {"v unir lbhe vc", "threat"},
+      {"vzzn fjng lbh", "threat"},
+      {"trg lbh fjnggrq", "threat"},
+      {"V'yy qqbf lbh", "threat"},
+      {"tbaan qqbf guvf freire", "threat"},
+      {"ubcr lbh qvr vey", "threat"},
+      {"V jvyy fgno lbh va erny yvsr", "threat"},
+      {"v jvyy uheg lbhe snzvyl", "threat"},
+      {"obbg lbh bssyvar", "threat"},
       {"Fphagubecr Havgrq jba", null},
       {"ur yrg bhg n favttre", null},
       {"avttneqyl fcraqvat", null},
@@ -73,15 +90,32 @@ public final class StaffCheck {
       {"tbbq tnzr rirelbar tt", null},
       {"gneqr va fcnavfu", null},
       {"cbbs vg inavfurq", null},
+      {"V'yy xvyy lbh va gur qhry", null},
+      {"xvyy gur qentba svefg", null},
+      {"qqbf cebgrpgvba vf terng", null},
+      {"jr tbg qqbfrq lrfgreqnl", null},
+      {"jurer qb lbh yvir?", null},
+      {"V xabj jurer lbh ner uvqvat", null},
+      {"xvyy lbh svefg va orqjnef", null},
+      {"gur fjng grnz neevirq", null},
+      {"zl vc punatrq gbqnl", null},
+      {"unat lbhe vgrzf va gur senzr", null},
+      {"V'yy orng lbh va cic", null},
+      {"fubbg lbh jvgu zl obj", null},
+      {"V jvyy svaq lbh va uvqr naq frrx", null},
+      {"jung vf gur freire vc", null},
+      {"lbh qvrq va erny ynin", null},
+      {"yrnx va gur ebbs", null},
+      {"genpx lbhe fgngf ba gur fvgr", null},
    };
 
    public static void main(String[] args) {
       List<StaffMatcher.Term> terms = new ArrayList<>();
       terms.addAll(StaffMatcher.builtIn(StaffMatcher.SLUR));
-      terms.addAll(StaffMatcher.builtIn(StaffMatcher.HARASSMENT));
+      terms.addAll(StaffMatcher.builtIn(StaffMatcher.THREAT));
       StaffMatcher matcher = new StaffMatcher(terms, List.of());
 
-      System.out.println("== Built-in words: evasion and false-positive cases");
+      System.out.println("== Built-in slurs and threats: evasion and false-positive cases");
       for (String[] c : WORD_CASES) {
          String msg = StaffMatcher.rot13(c[0]);
          StaffMatcher.Hit hit = matcher.first(msg);
@@ -111,45 +145,6 @@ public final class StaffCheck {
       check(custom, "using myxraypack", true);
       check(custom, "get a FREE   RANK here", true);
       check(custom, "free ranking", false);
-
-      System.out.println("== Advertising");
-      List<String> allowed = List.of(ChatRules.baseDomain("mc.myserver.net:25565"), "youtube.com");
-      ad("join play.coolmc.net now", "play.coolmc.net", allowed);
-      ad("join play . coolmc . net", "play.coolmc.net", allowed);
-      ad("coolmc(dot)net", "coolmc.net", allowed);
-      ad("ip is 123.45.67.89:25565", "123.45.67.89", allowed);
-      ad("discord.gg/abc123", "discord.gg/abc123", allowed);
-      ad("discord . gg / abc123", "discord.gg/abc123", allowed);
-      ad("vote at mc.myserver.net/vote", null, allowed);
-      ad("store.myserver.net has ranks", null, allowed);
-      ad("watch youtube.com/x", null, allowed);
-      ad("I lost. Net worth is fine", null, allowed);
-      ad("version 1.21.11 is out", null, allowed);
-      ad("version 1.2.3.4.5", null, allowed);
-      ad("i.e. that one", null, allowed);
-      ad("999.1.1.1", null, allowed);
-      report(ChatRules.baseDomain("mc.example.co.uk:25565").equals("example.co.uk"), "baseDomain co.uk -> " + ChatRules.baseDomain("mc.example.co.uk:25565"));
-
-      System.out.println("== Caps");
-      report(ChatRules.caps("WHY IS NOBODY HELPING ME", 10, 70), "caps: shouting flagged");
-      report(!ChatRules.caps("LOL ok", 10, 70), "caps: short message ignored");
-      report(!ChatRules.caps("I live in the USA and NYC", 10, 70), "caps: normal sentence ignored");
-
-      System.out.println("== Spam");
-      ChatRules.SpamTracker spam = new ChatRules.SpamTracker();
-      long t = 0;
-      report(spam.check("Bob", "buy my stuff", t, 3, 30000, 6, 5000) == null, "spam: 1st repeat ok");
-      report(spam.check("Bob", "BUY MY STUFF!!", t + 2000, 3, 30000, 6, 5000) == null, "spam: 2nd repeat ok");
-      report("repeated message".equals(spam.check("Bob", "buy my stuff", t + 4000, 3, 30000, 6, 5000)), "spam: 3rd repeat flagged");
-      report(spam.check("Bob", "buy my stuff", t + 5000, 3, 30000, 6, 5000) == null, "spam: history reset after a flag");
-      String flood = null;
-      for (int i = 0; i < 6; i++) {
-         flood = spam.check("Eve", "msg " + i, 100000 + i * 500, 3, 30000, 6, 5000);
-      }
-
-      report("flooding".equals(flood), "spam: 6 messages in 3 s flagged as flooding");
-      report(spam.check("Ann", "hello", 0, 3, 30000, 6, 5000) == null && spam.check("Ann", "hello", 40000, 3, 30000, 6, 5000) == null
-         && spam.check("Ann", "hello", 80000, 3, 30000, 6, 5000) == null, "spam: repeats far apart ignored");
 
       System.out.println("== Sender parsing");
       List<Pattern> patterns = SenderParser.compile(List.of(SenderParser.DEFAULT_PATTERNS), (p, e) -> System.out.println("bad pattern " + p + ": " + e));
@@ -215,11 +210,6 @@ public final class StaffCheck {
    private static void check(StaffMatcher m, String msg, boolean expect) {
       StaffMatcher.Hit hit = m.first(msg);
       report((hit != null) == expect, (expect ? "flag   " : "clean  ") + "\"" + msg + "\" -> " + (hit == null ? "no hit" : hit.term() + " [" + hit.word() + "]"));
-   }
-
-   private static void ad(String msg, String expect, List<String> allowed) {
-      String got = ChatRules.advert(msg, allowed);
-      report(expect == null ? got == null : expect.equals(got), (expect == null ? "clean  " : "flag   ") + "\"" + msg + "\" -> " + got);
    }
 
    private static void sender(List<Pattern> patterns, String line, String name, String msg) {

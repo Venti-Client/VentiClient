@@ -1,13 +1,9 @@
 package dev.venti.modules.staff;
 
-/** What a violation is for: each has its own toggle, reason and command templates. */
+/** What a violation is for (slurs and threats only): each has its own toggle, reason, durations and command templates. */
 public enum StaffCategory {
    SLUR("Slur", "slur", "Hate speech (slur)", 0xFFFF5C6C, "3d, 7d, 30d", "", "", ""),
-   HARASSMENT("Harassment", "harassment", "Harassment", 0xFFFF9A4A, "1d, 3d, 7d", "/tempban {player.name} {duration} {player.violation}", "", ""),
-   ADVERTISING("Advertising", "advertising", "Advertising", 0xFF5AB4FF, "7d, 14d, 30d", "/tempban {player.name} {duration} {player.violation}", "", ""),
-   SPAM("Spam", "spam", "Spamming", 0xFFFFD45A, "10m, 30m, 1h", "/mute {player.name} {duration} {player.violation}", "", "/mute {player.name} {duration} {player.violation}"),
-   CAPS("Caps", "caps", "Excessive caps", 0xFFB592FF, "5m, 15m, 1h", "/mute {player.name} {duration} {player.violation}", "", "/mute {player.name} {duration} {player.violation}"),
-   KEYWORD("Keyword", "keyword", "Watched keyword", 0xFF4FE3A8, "1h, 1d, 3d", "", "", "");
+   THREAT("Threat", "threat", "Threats", 0xFFFF9A4A, "7d, 30d, 90d", "/tempban {player.name} {duration} {player.violation}", "", "");
 
    public final String label;
    public final String key;
@@ -39,7 +35,7 @@ public enum StaffCategory {
          }
       }
 
-      return KEYWORD;
+      return SLUR;
    }
 
    public static StaffCategory byLabel(String label) {

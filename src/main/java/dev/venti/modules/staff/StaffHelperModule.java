@@ -29,7 +29,6 @@ import java.util.WeakHashMap;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
@@ -56,36 +55,27 @@ public final class StaffHelperModule extends Module implements CustomPage {
    static final String COMMANDS = "Commands";
    static final String HISTORY = "History";
    private static final SystemToast.SystemToastId TOAST = new SystemToast.SystemToastId(5000L);
+   private static final String COPY_BAN = "Tempban command";
+   private static final String COPY_MUTE = "Mute command";
+   private static final String COPY_EVIDENCE = "Evidence";
    private static final String[] SOUNDS = {"Pling", "Bell", "Chime", "Experience Orb", "Anvil", "Bring", "Pop", "Glass", "Click", "Soft"};
 
    final ModeSetting section = this.add("section", new ModeSetting("Show Settings", DETECTION, DETECTION, ALERTS, COMMANDS, HISTORY));
    // Detection
    private final BooleanSetting slurs = this.add("slurs", new BooleanSetting("Slurs & Hate Terms", true));
    private final StringListSetting customWords = this.add("custom-words", new StringListSetting("Custom Words"));
-   private final BooleanSetting harassment = this.add("harassment", new BooleanSetting("Harassment (kys...)", true));
-   private final BooleanSetting keywords = this.add("keywords", new BooleanSetting("Custom Keywords", false));
-   private final StringListSetting watchWords = this.add("watch-words", new StringListSetting("Keywords"));
+   private final BooleanSetting threats = this.add("threats", new BooleanSetting("Threats", true));
    final StringListSetting ignoreWords = this.add("ignore-words", new StringListSetting("Ignore Words"));
-   private final BooleanSetting advertising = this.add("advertising", new BooleanSetting("Advertising", true));
-   private final StringListSetting allowedDomains = this.add(
-      "allowed-domains", new StringListSetting("Allowed Domains", "youtube.com", "youtu.be", "twitch.tv", "minecraft.net")
-   );
-   private final BooleanSetting spam = this.add("spam", new BooleanSetting("Spam", true));
-   private final NumberSetting repeatCount = this.add("repeat-count", new NumberSetting("Same Message Count", 3.0F, 2.0F, 10.0F).step(1.0F));
-   private final NumberSetting repeatWindow = this.add("repeat-window", new NumberSetting("Same Message Window (s)", 30.0F, 5.0F, 120.0F).step(5.0F));
-   private final NumberSetting floodCount = this.add("flood-count", new NumberSetting("Flood Messages", 6.0F, 3.0F, 20.0F).step(1.0F));
-   private final NumberSetting floodWindow = this.add("flood-window", new NumberSetting("Flood Window (s)", 5.0F, 1.0F, 30.0F).step(1.0F));
-   private final BooleanSetting caps = this.add("caps", new BooleanSetting("Caps Spam", true));
-   private final NumberSetting capsPercent = this.add("caps-percent", new NumberSetting("Caps %", 70.0F, 50.0F, 100.0F).step(5.0F));
-   private final NumberSetting capsMin = this.add("caps-min", new NumberSetting("Caps Min Letters", 10.0F, 4.0F, 40.0F).step(1.0F));
    private final StringListSetting ignorePlayers = this.add("ignore-players", new StringListSetting("Ignore Players"));
    private final StringListSetting senderPatterns = this.add("sender-patterns", new StringListSetting("Sender Patterns", SenderParser.DEFAULT_PATTERNS));
    // Alerts
    private final BooleanSetting sound = this.add("sound", new BooleanSetting("Alert Sound", true));
    private final ModeSetting soundType = this.add("sound-type", new ModeSetting("Sound", "Pling", SOUNDS));
    private final NumberSetting volume = this.add("volume", new NumberSetting("Volume %", 70.0F, 0.0F, 100.0F).step(5.0F));
-   private final NumberSetting soundCooldown = this.add("sound-cooldown", new NumberSetting("Sound Cooldown (s)", 3.0F, 0.0F, 30.0F).step(0.5F));
+   private final NumberSetting soundCooldown = this.add("sound-cooldown", new NumberSetting("Alert Cooldown (s)", 3.0F, 0.0F, 30.0F).step(0.5F));
    private final ActionSetting testSound = this.add("test-sound", new ActionSetting("Test Sound", () -> this.playSound(true)));
+   private final BooleanSetting autoCopy = this.add("auto-copy", new BooleanSetting("Auto Copy Command", false));
+   private final ModeSetting autoCopyWhat = this.add("auto-copy-what", new ModeSetting("Copy", COPY_BAN, COPY_BAN, COPY_MUTE, COPY_EVIDENCE));
    private final BooleanSetting chatAlert = this.add("chat-alert", new BooleanSetting("Chat Alert Line", true));
    private final BooleanSetting toast = this.add("toast", new BooleanSetting("Toast", false));
    private final BooleanSetting highlight = this.add("highlight", new BooleanSetting("Highlight Message", true));
@@ -110,12 +100,13 @@ public final class StaffHelperModule extends Module implements CustomPage {
 
    final ViolationStore store = new ViolationStore();
    private final ViolationsPage page = new ViolationsPage(this);
-   private final ChatRules.SpamTracker spamTracker = new ChatRules.SpamTracker();
    /** Chat lines to mark (looked up by the chat line mixin); weak so old lines don't pile up. */
    private final Set<Component> flagged = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
    private StaffMatcher matcher;
    private List<Pattern> patterns;
    private long lastSound;
+   private long lastAutoCopy = Long.MIN_VALUE / 2;
+   private Violation pendingCopy;
    private long clearArmedAt;
    private String lastKey = "";
    private long lastKeyAt;
@@ -124,8 +115,8 @@ public final class StaffHelperModule extends Module implements CustomPage {
       super(
          "staff-helper",
          "Staff Helper",
-         "For server staff: flags slurs, harassment, adverts, spam and caps in chat, alerts you and logs them on a Violations page "
-            + "with ready-to-copy punishment commands. It never sends anything itself.",
+         "For server staff: flags slurs and threats in chat, alerts you and logs them on a Violations page with ready-to-copy "
+            + "punishment commands. It never sends anything itself.",
          ModuleCategory.MISC
       );
       String[] labels = new String[StaffCategory.values().length];
@@ -144,7 +135,7 @@ public final class StaffHelperModule extends Module implements CustomPage {
 
       this.groups();
       Runnable rebuild = () -> this.matcher = null;
-      for (Setting<?> s : List.of(this.slurs, this.customWords, this.harassment, this.keywords, this.watchWords, this.ignoreWords)) {
+      for (Setting<?> s : List.of(this.slurs, this.customWords, this.threats, this.ignoreWords)) {
          s.onChange(rebuild);
       }
 
@@ -162,37 +153,28 @@ public final class StaffHelperModule extends Module implements CustomPage {
          StaffHelperModule m = get();
          return m != null && m.isEnabled() && !overlay ? m.onGame(message) : message;
       });
-      ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(this.spamTracker::clear));
       ClientTickEvents.END_CLIENT_TICK.register(client -> this.store.tick());
       ImGuiManager.getInstance().addHudRenderer(this.page::renderHudCounter, this::hasHudWork);
    }
 
    /** Groups the settings under "Show Settings" and hides what doesn't apply. */
    private void groups() {
-      for (Setting<?> s : List.of(
-         this.slurs, this.harassment, this.keywords, this.ignoreWords, this.advertising, this.spam, this.caps, this.ignorePlayers, this.senderPatterns
-      )) {
+      for (Setting<?> s : List.of(this.slurs, this.threats, this.ignoreWords, this.ignorePlayers, this.senderPatterns)) {
          s.visibleWhen(() -> this.section.is(DETECTION));
       }
 
       this.customWords.visibleWhen(() -> this.section.is(DETECTION) && this.slurs.get());
-      this.watchWords.visibleWhen(() -> this.section.is(DETECTION) && this.keywords.get());
-      this.allowedDomains.visibleWhen(() -> this.section.is(DETECTION) && this.advertising.get());
-      for (Setting<?> s : List.of(this.repeatCount, this.repeatWindow, this.floodCount, this.floodWindow)) {
-         s.visibleWhen(() -> this.section.is(DETECTION) && this.spam.get());
-      }
-
-      this.capsPercent.visibleWhen(() -> this.section.is(DETECTION) && this.caps.get());
-      this.capsMin.visibleWhen(() -> this.section.is(DETECTION) && this.caps.get());
-      for (Setting<?> s : List.of(this.sound, this.chatAlert, this.toast, this.highlight, this.hudCounter)) {
+      for (Setting<?> s : List.of(this.sound, this.chatAlert, this.toast, this.highlight, this.autoCopy, this.hudCounter)) {
          s.visibleWhen(() -> this.section.is(ALERTS));
       }
 
-      for (Setting<?> s : List.of(this.soundType, this.volume, this.soundCooldown, this.testSound)) {
+      for (Setting<?> s : List.of(this.soundType, this.volume, this.testSound)) {
          s.visibleWhen(() -> this.section.is(ALERTS) && this.sound.get());
       }
 
       this.counterPosition.visibleWhen(() -> this.section.is(ALERTS) && this.hudCounter.get());
+      this.soundCooldown.visibleWhen(() -> this.section.is(ALERTS) && (this.sound.get() || this.autoCopy.get()));
+      this.autoCopyWhat.visibleWhen(() -> this.section.is(ALERTS) && this.autoCopy.get());
       for (Setting<?> s : List.of(this.commandTemplate, this.muteTemplate, this.repeatOffender, this.editCategory)) {
          s.visibleWhen(() -> this.section.is(COMMANDS));
       }
@@ -262,39 +244,15 @@ public final class StaffHelperModule extends Module implements CustomPage {
       }
 
       long now = System.currentTimeMillis();
-      StaffCategory category = null;
-      String word = "";
-      String detail = "";
-      // Spam history is recorded for every message, so it runs even when a word check already hit.
-      String spamHit = this.spam.get()
-         ? this.spamTracker.check(name, body, now, Math.round(this.repeatCount.get()), (long)(this.repeatWindow.get() * 1000.0F),
-            Math.round(this.floodCount.get()), (long)(this.floodWindow.get() * 1000.0F))
-         : null;
       StaffMatcher.Hit hit = this.matcher().first(body);
-      if (hit != null) {
-         category = StaffCategory.byKey(hit.category());
-         word = hit.word();
-         detail = hit.term();
-      } else {
-         String ad = this.advertising.get() ? ChatRules.advert(body, this.allowedHosts()) : null;
-         if (ad != null) {
-            category = StaffCategory.ADVERTISING;
-            word = ad;
-            detail = "advert";
-         } else if (spamHit != null) {
-            category = StaffCategory.SPAM;
-            detail = spamHit;
-         } else if (this.caps.get() && ChatRules.caps(body, Math.round(this.capsMin.get()), this.capsPercent.get())) {
-            category = StaffCategory.CAPS;
-            detail = Math.round(this.capsPercent.get()) + "%+ capitals";
-         }
-      }
-
-      if (category == null) {
+      if (hit == null) {
          return false;
       }
 
-      // The same player tripping the same rule with the same word twice within 5 s (an echo, a double send) is logged once.
+      StaffCategory category = StaffCategory.byKey(hit.category());
+      String word = hit.word();
+      String detail = hit.term();
+      // The same player tripping the same term twice within 5 s (an echo, a double send) is logged once.
       String key = name.toLowerCase(Locale.ROOT) + "|" + category + "|" + word.toLowerCase(Locale.ROOT);
       if (key.equals(this.lastKey) && now - this.lastKeyAt < 5000L) {
          return true;
@@ -348,14 +306,8 @@ public final class StaffHelperModule extends Module implements CustomPage {
             }
          }
 
-         if (this.harassment.get()) {
-            terms.addAll(StaffMatcher.builtIn(StaffMatcher.HARASSMENT));
-         }
-
-         if (this.keywords.get()) {
-            for (String w : this.watchWords.get()) {
-               addTerm(terms, w, StaffCategory.KEYWORD.key);
-            }
+         if (this.threats.get()) {
+            terms.addAll(StaffMatcher.builtIn(StaffMatcher.THREAT));
          }
 
          this.matcher = new StaffMatcher(terms, this.ignoreWords.get());
@@ -379,17 +331,6 @@ public final class StaffHelperModule extends Module implements CustomPage {
       return this.patterns;
    }
 
-   /** The current server's own domain (all its subdomains) and IP, plus the Allowed Domains list. */
-   private List<String> allowedHosts() {
-      List<String> hosts = new ArrayList<>(this.allowedDomains.get());
-      ServerData server = Minecraft.getInstance().getCurrentServer();
-      if (server != null && server.ip != null) {
-         hosts.add(ChatRules.baseDomain(server.ip));
-      }
-
-      return hosts;
-   }
-
    static String serverAddress() {
       Minecraft mc = Minecraft.getInstance();
       ServerData server = mc.getCurrentServer();
@@ -404,6 +345,7 @@ public final class StaffHelperModule extends Module implements CustomPage {
 
    private void alert(Violation v) {
       this.playSound(false);
+      String copied = this.autoCopy.get() ? this.autoCopy(v) : null;
       String masked = StaffMatcher.mask(v.word);
       String what = v.category.label + (masked.isEmpty() ? (v.detail.isEmpty() ? "" : " (" + v.detail + ")") : ": " + masked);
       if (this.chatAlert.get() && Minecraft.getInstance().gui != null) {
@@ -421,11 +363,54 @@ public final class StaffHelperModule extends Module implements CustomPage {
             .append(copyLink("[Copy mute]", this.mute(v), ChatFormatting.DARK_AQUA))
             .append(Component.literal(" "))
             .append(copyLink("[Evidence]", v.evidence(), ChatFormatting.DARK_GRAY));
+         if (copied != null) {
+            line.append(Component.literal(" (" + copied + ")").withStyle(ChatFormatting.GREEN));
+         }
+
          Mc.chatMessage(line);
       }
 
       if (this.toast.get()) {
          SystemToast.addOrUpdate(Mc.toasts(), TOAST, Component.literal("Staff Helper: " + v.category.label), Component.literal(v.player + " · " + (masked.isEmpty() ? v.detail : masked)));
+      }
+   }
+
+   /**
+    * Auto Copy: puts the chosen text for this violation on the clipboard (never sends or types it). At most one copy
+    * per Sound Cooldown window: during a wave the newest violation waits and is copied when the window ends
+    * (see {@link #onTick()}). Returns the note for the chat line.
+    */
+   private String autoCopy(Violation v) {
+      long now = System.currentTimeMillis();
+      String what = this.autoCopyWhat.is(COPY_MUTE) ? "mute" : this.autoCopyWhat.is(COPY_EVIDENCE) ? "evidence" : "command";
+      if (now - this.lastAutoCopy >= this.cooldownMs()) {
+         this.lastAutoCopy = now;
+         this.pendingCopy = null;
+         copy(this.autoCopyText(v));
+         return what + " copied";
+      }
+
+      this.pendingCopy = v;
+      return what + " will be copied in " + Math.max(1L, (this.cooldownMs() - (now - this.lastAutoCopy) + 999L) / 1000L) + "s";
+   }
+
+   private String autoCopyText(Violation v) {
+      return this.autoCopyWhat.is(COPY_MUTE) ? this.mute(v) : this.autoCopyWhat.is(COPY_EVIDENCE) ? v.evidence() : this.command(v);
+   }
+
+   private long cooldownMs() {
+      return (long)(this.soundCooldown.get() * 1000.0F);
+   }
+
+   @Override
+   protected void onTick() {
+      if (this.pendingCopy != null && System.currentTimeMillis() - this.lastAutoCopy >= this.cooldownMs()) {
+         Violation v = this.pendingCopy;
+         this.pendingCopy = null;
+         if (this.autoCopy.get()) {
+            this.lastAutoCopy = System.currentTimeMillis();
+            copy(this.autoCopyText(v));
+         }
       }
    }
 
@@ -534,24 +519,24 @@ public final class StaffHelperModule extends Module implements CustomPage {
       return ChatRules.command(own.isBlank() ? this.muteTemplate.get() : own, this.values(v));
    }
 
+   /** Puts text on the clipboard, on the client thread. */
    static void copy(String text) {
-      Minecraft.getInstance().keyboardHandler.setClipboard(text);
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.isSameThread()) {
+         mc.keyboardHandler.setClipboard(text);
+      } else {
+         mc.execute(() -> mc.keyboardHandler.setClipboard(text));
+      }
    }
 
    /** Marks it a false positive and puts the word on Ignore Words so it isn't flagged again. */
    void ignoreWord(Violation v) {
       v.status = Violation.Status.FALSE_POSITIVE;
       this.store.changed();
-      String norm = StaffMatcher.leet(v.word.contains(" ") ? v.word.replace(" ", "") : v.word);
-      if (!norm.isEmpty() && v.category != StaffCategory.SPAM && v.category != StaffCategory.CAPS) {
-         if (v.category == StaffCategory.ADVERTISING) {
-            this.allowedDomains.get().add(v.word);
-            this.allowedDomains.edited();
-         } else if (!this.ignoreWords.get().contains(norm)) {
-            this.ignoreWords.get().add(norm);
-            this.ignoreWords.edited();
-         }
-
+      String norm = StaffMatcher.leet(v.word.replace(" ", ""));
+      if (!norm.isEmpty() && !this.ignoreWords.get().contains(norm)) {
+         this.ignoreWords.get().add(norm);
+         this.ignoreWords.edited();
          this.settings().save();
       }
    }

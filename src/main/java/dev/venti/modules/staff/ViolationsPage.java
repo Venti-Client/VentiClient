@@ -133,7 +133,8 @@ final class ViolationsPage {
          case StaffHelperModule.DETECTION -> "Word lists: \"word\" matches the whole word (and its plural), \"word*\" any word starting with it, "
             + "\"*word*\" anywhere, and several words a phrase. Ignore Words: \"word\" or \"word*\". Sender Patterns are regexes with "
             + "(?<name>...) and (?<msg>...) groups for servers that send chat as system messages.";
-         case StaffHelperModule.ALERTS -> "Alerts only reach you: the chat line, toast and highlight are local and nothing is sent to the server.";
+         case StaffHelperModule.ALERTS -> "Alerts only reach you: the chat line, toast and highlight are local and nothing is sent to the server. "
+            + "Auto Copy only puts text on your clipboard (at most once per Alert Cooldown, newest violation first); it never sends it.";
          case StaffHelperModule.COMMANDS -> "Placeholders: " + placeholderList() + ". Short aliases: {user} {reason} {word} {message} {count}. "
             + "{player.count} counts this session, {player.total} all history. {duration} steps through the category's Durations "
             + "(first offence, second, third and later). Unknown names stay as written. A blank category Command or Mute uses the main "
@@ -265,7 +266,7 @@ final class ViolationsPage {
             }
          }
 
-         if (!v.detail.isBlank() && !v.detail.equalsIgnoreCase(v.word) && !"advert".equals(v.detail) && !narrow) {
+         if (!v.detail.isBlank() && !v.detail.equalsIgnoreCase(v.word) && !narrow) {
             ImGui.sameLine();
             ImGui.alignTextToFramePadding();
             ImGui.textColored(abgr(TEXT_FAINT), "(" + (reveal ? v.detail : StaffMatcher.mask(v.detail)) + ")");
@@ -279,7 +280,7 @@ final class ViolationsPage {
       // The message itself.
       ImGui.setCursorScreenPos(ix, ImGui.getCursorScreenPosY() + 2.0F * s);
       String message = reveal ? v.message : StaffMatcher.maskIn(v.message, v.word);
-      this.wrapped("“" + message + "”", inner, TEXT);
+      this.wrapped("\"" + message + "\"", inner, TEXT);
       // Command preview, then the actions.
       String command = this.module.command(v);
       ImGui.setCursorScreenPos(ix, ImGui.getCursorScreenPosY() + 2.0F * s);
@@ -330,12 +331,12 @@ final class ViolationsPage {
       }
 
       ImGui.sameLine();
-      boolean canIgnore = !v.word.isBlank() && v.category != StaffCategory.SPAM && v.category != StaffCategory.CAPS;
+      boolean canIgnore = !v.word.isBlank();
       if (!canIgnore) {
          ImGui.beginDisabled();
       }
 
-      if (ImGui.button((narrow ? "Ignore" : v.category == StaffCategory.ADVERTISING ? "Allow domain" : "Ignore word") + "##ignore", bw, 0.0F)) {
+      if (ImGui.button((narrow ? "Ignore" : "Ignore word") + "##ignore", bw, 0.0F)) {
          this.module.ignoreWord(v);
          this.flash("ignore" + v.id);
       }
@@ -343,14 +344,12 @@ final class ViolationsPage {
       if (!canIgnore) {
          ImGui.endDisabled();
       } else if (ImGui.isItemHovered()) {
-         ImGui.setTooltip(v.category == StaffCategory.ADVERTISING
-            ? "False positive: add this domain to Allowed Domains."
-            : "False positive: add this word to Ignore Words so it isn't flagged again.");
+         ImGui.setTooltip("False positive: add this word to Ignore Words so it isn't flagged again.");
       }
 
       if (this.flashing("ignore" + v.id)) {
          ImGui.setCursorScreenPos(ix, ImGui.getCursorScreenPosY());
-         ImGui.textColored(abgr(GOOD), v.category == StaffCategory.ADVERTISING ? "Added to Allowed Domains." : "Added to Ignore Words.");
+         ImGui.textColored(abgr(GOOD), "Added to Ignore Words.");
       }
    }
 

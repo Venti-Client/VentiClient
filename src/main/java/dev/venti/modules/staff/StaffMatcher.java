@@ -22,14 +22,16 @@ import java.util.regex.Pattern;
  *    <li>{@code word} — the whole word, optionally plural ({@code words}, {@code wordz});</li>
  *    <li>{@code word*} — any word that starts with it;</li>
  *    <li>{@code *word*} — anywhere, even inside another word (only for terms no innocent word contains);</li>
- *    <li>{@code two words} — a phrase: consecutive words, the last one matched by the rules above.</li>
+ *    <li>{@code two words} — a phrase: consecutive words, each matched by the rules above (earlier words without
+ *        the plural);</li>
+ *    <li>{@code you|u|ya} — alternative spellings of one word (works inside phrases too).</li>
  * </ul>
  * Words on the allowlist are skipped: built-in entries and {@code word*} user entries match a word's start,
  * other user entries the whole word.
  */
 public final class StaffMatcher {
    public static final String SLUR = "slur";
-   public static final String HARASSMENT = "harassment";
+   public static final String THREAT = "threat";
 
    /*
     * The built-in lists are ROT13-encoded only so that the source code isn't full of slurs; this is not meant as
@@ -41,9 +43,18 @@ public final class StaffMatcher {
       "ubzb", "cbbsgre*", "shqtrcnpxre*", "genaal", "genaavr", "furznyr*", "gebba", "urfur", "ynqlobl*", "ergneq*", "gneq", "fcnm",
       "zbatbybvq*"
    };
-   private static final String[] BUILT_IN_HARASSMENT = {
-      "xlf", "xvyy lbhefrys", "xvyy hefrys", "xvyy lbhe frys", "xvyy he frys", "xvyy lbfrys", "xvyy lb frys", "arpx lbhefrys",
-      "tb unat lbhefrys", "fvrt urvy", "urvy uvgyre", "tnf gur wrjf"
+   private static final String[] BUILT_IN_THREATS = {
+      "xlf", "xvyy lbhefrys|hefrys|lbfrys|lnfrys|hfrys|lbhefryirf", "xvyy lbhe|he|lb frys", "arpx lbhefrys|hefrys|lbfrys",
+      "unat lbhefrys|hefrys|lbfrys", "hanyvir lbhefrys|hefrys|lbfrys", "qevax oyrnpu", "fyvg lbhe|he jevfg", "tb pbzzvg fhvpvqr|fhpvqr",
+      "qvr vey", "qvr va erny yvsr", "xvyy|zheqre|fgno|fubbg|uheg|orng|fgenatyr|encr lbh|h|ln vey",
+      "xvyy|zheqre|fgno|fubbg|uheg|orng lbh|h|ln va erny yvsr",
+      "xvyy|zheqre|fgno|fubbg|uheg lbhe|he snzvyl|zbz|zbgure|qnq|sngure|fvfgre|oebgure|xvqf", "encr lbh|h|ln|lbhe|he", "svaq lbh|h|ln vey",
+      "svaq lbh|h|ln naq xvyy|uheg|zheqre|fgno|encr lbh|h|ln", "fubj hc ng lbhe|he ubhfr|ubzr|qbbe|fpubby",
+      "chyy hc gb|ng lbhe|he ubhfr|ubzr|fpubby", "xabj jurer lbh|h|ln yvir|fgnl", "svaq|sbhaq jurer lbh|h|ln yvir|fgnl",
+      "xabj|tbg|unir lbhe|he nqqerff|nqerff|nqql|vc|ybpngvba", "yrnx* lbhe|he nqqerff|nqerff|nqql|vc|vasb|ybpngvba|snpr|cvpf",
+      "cbfg* lbhe|he nqqerff|nqerff|nqql|vc", "qbk* lbh|h|ln|lbhe|he", "genpx|genpr lbhe|he vc|nqqerff|nqerff|ybpngvba|ubhfr",
+      "fjng* lbh|h|ln|lbhe|he", "trg lbh|h|ln fjnggrq", "qqbf* lbh|h|ln|lbhe|he", "qqbf* gur|guvf freire|argjbex|frei",
+      "obbg* lbh|h|ln bss|bssyvar", "uvg lbh|h|ln bssyvar", "penfu lbhe|he vagrearg|jvsv|ebhgre"
    };
    /** Innocent words that start with, or contain, a listed term (matched as a word start). Also ROT13. */
    private static final String[] BUILT_IN_ALLOW = {
@@ -81,26 +92,30 @@ public final class StaffMatcher {
       final Pattern loose;
       final int letters;
 
-      private Term(String source, String category, Mode mode, List<String> normalized) {
+      /** @param cores per word: the alternatives' regex ("(?:y+o+u+|u+)") and its glob mode; letters = shortest spelling */
+      private Term(String source, String category, List<String> cores, List<Mode> modes, int letters) {
          this.source = source;
          this.category = category;
-         this.mode = mode;
-         int n = normalized.size();
+         int n = cores.size();
+         this.mode = modes.get(n - 1);
          this.parts = new Pattern[n];
-         int count = 0;
          for (int i = 0; i < n; i++) {
-            this.parts[i] = Pattern.compile("^" + core(normalized.get(i)) + "$");
-            count += normalized.get(i).length();
+            // Earlier words of a phrase: the whole word unless that word has its own "*".
+            this.parts[i] = Pattern.compile(switch (modes.get(i)) {
+               case WHOLE -> "^" + cores.get(i) + "$";
+               case START -> "^" + cores.get(i);
+               case ANY -> cores.get(i);
+            });
          }
 
-         String lastCore = core(normalized.get(n - 1));
-         this.last = Pattern.compile(switch (mode) {
+         String lastCore = cores.get(n - 1);
+         this.last = Pattern.compile(switch (this.mode) {
             case WHOLE -> "^" + lastCore + "(?:e?s+|z+)?$";
             case START -> "^" + lastCore;
             case ANY -> lastCore;
          });
          this.loose = Pattern.compile(lastCore);
-         this.letters = count;
+         this.letters = letters;
       }
 
       boolean single() {
@@ -152,9 +167,9 @@ public final class StaffMatcher {
       }
    }
 
-   /** The built-in terms of a category ({@link #SLUR} or {@link #HARASSMENT}), decoded and parsed. */
+   /** The built-in terms of a category ({@link #SLUR} or {@link #THREAT}), decoded and parsed. */
    public static List<Term> builtIn(String category) {
-      String[] source = HARASSMENT.equals(category) ? BUILT_IN_HARASSMENT : BUILT_IN_SLURS;
+      String[] source = THREAT.equals(category) ? BUILT_IN_THREATS : BUILT_IN_SLURS;
       List<Term> out = new ArrayList<>();
       for (String encoded : source) {
          Term t = term(rot13(encoded), category);
@@ -173,23 +188,31 @@ public final class StaffMatcher {
       }
 
       String e = entry.strip();
-      boolean lead = e.startsWith("*");
-      boolean trail = e.endsWith("*");
-      String body = e.replaceAll("^\\*+|\\*+$", "").strip();
-      List<String> parts = new ArrayList<>();
-      for (String word : SPACE.split(body)) {
-         String n = leet(word);
-         if (!n.isEmpty()) {
-            parts.add(n);
+      List<String> cores = new ArrayList<>();
+      List<Mode> modes = new ArrayList<>();
+      int letters = 0;
+      for (String word : SPACE.split(e)) {
+         boolean lead = word.startsWith("*");
+         boolean trail = word.endsWith("*");
+         StringBuilder alt = new StringBuilder();
+         int shortest = Integer.MAX_VALUE;
+         // "you|u|ya": any one of these spellings ("|" is split before leet reads it as an i).
+         for (String option : word.replace("*", "").split("\\|")) {
+            String n = leet(option);
+            if (!n.isEmpty()) {
+               alt.append(alt.length() == 0 ? "" : "|").append(core(n));
+               shortest = Math.min(shortest, n.length());
+            }
+         }
+
+         if (alt.length() > 0) {
+            cores.add("(?:" + alt + ")");
+            modes.add(lead ? Mode.ANY : trail ? Mode.START : Mode.WHOLE);
+            letters += shortest;
          }
       }
 
-      if (parts.isEmpty()) {
-         return null;
-      }
-
-      Mode mode = lead ? Mode.ANY : trail ? Mode.START : Mode.WHOLE;
-      return new Term(e, category, mode, parts);
+      return cores.isEmpty() ? null : new Term(e, category, cores, modes, letters);
    }
 
    /** Every term that matches somewhere in the text, at most one hit per term, in term order. */
