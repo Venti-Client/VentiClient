@@ -266,7 +266,7 @@ final class ViolationsPage {
             }
          }
 
-         if (!v.detail.isBlank() && !v.detail.equalsIgnoreCase(v.word) && !narrow) {
+         if (!v.detail.isBlank() && !v.detail.equalsIgnoreCase(v.word) && !v.detail.contains("|") && !narrow) {
             ImGui.sameLine();
             ImGui.alignTextToFramePadding();
             ImGui.textColored(abgr(TEXT_FAINT), "(" + (reveal ? v.detail : StaffMatcher.mask(v.detail)) + ")");
@@ -321,7 +321,8 @@ final class ViolationsPage {
          ImGui.setCursorScreenPos(ix + bw + ImGui.getStyle().getItemSpacingX(), ImGui.getCursorScreenPosY() - ImGui.getFrameHeight() - ImGui.getStyle().getItemSpacingY());
       }
 
-      if (ImGui.button((v.status == Violation.Status.FALSE_POSITIVE ? "Undo false +" : "False positive") + "##fp", bw, 0.0F)) {
+      String fpLabel = v.status == Violation.Status.FALSE_POSITIVE ? "Undo false +" : narrow ? "False +" : "False positive";
+      if (ImGui.button(fpLabel + "##fp", bw, 0.0F)) {
          v.status = v.status == Violation.Status.FALSE_POSITIVE ? Violation.Status.OPEN : Violation.Status.FALSE_POSITIVE;
          this.module.store.changed();
       }
@@ -416,7 +417,7 @@ final class ViolationsPage {
          ImGui.setCursorScreenPos(left, ImGui.getCursorScreenPosY());
       }
 
-      if (ImGui.checkbox("Hide handled and false positives##staff_hide", this.hideHandled)) {
+      if (ImGui.checkbox((narrow ? "Hide handled" : "Hide handled and false positives") + "##staff_hide", this.hideHandled)) {
          this.hideHandled = !this.hideHandled;
       }
 
