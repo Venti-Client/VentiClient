@@ -20,6 +20,16 @@ public final class PictureFrames {
    }
 
    /** Loads a file from the Venti images folder; a still image is one frame. Never larger than maxSide on either edge. */
+   /** The frame scaled down (box filtered) so its longer side is at most {@code maxSide}; returned as is when it already fits. */
+   public static Frame fit(Frame frame, int maxSide) {
+      int[] size = fit(frame.width(), frame.height(), maxSide);
+      if (size[0] == frame.width() && size[1] == frame.height()) {
+         return frame;
+      }
+
+      return new Frame(GifDecoder.downscale(frame.argb(), frame.width(), frame.height(), size[0], size[1]), size[0], size[1], frame.delayMs());
+   }
+
    public static List<Frame> load(String fileName, int maxSide, int maxFrames) throws IOException {
       Path path = ThemeImages.dir().resolve(fileName);
       byte[] bytes = Files.readAllBytes(path);

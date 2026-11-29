@@ -37,8 +37,10 @@ public final class CustomTotemModule extends Module {
    public static final String PACK_ID = "venti:custom_totem";
    private static final String TEXTURE = "assets/minecraft/textures/item/totem_of_undying.png";
    private static final int MAX_FRAMES = 64;
+   /** Tallest frame strip we hand to the item atlas; 8192 fits every GPU Minecraft supports. */
+   private static final int MAX_STRIP = 8192;
    private final StringSetting image = this.add("image", new StringSetting("Totem Image", "").files(Theme.IMAGE_TYPES));
-   private final NumberSetting resolution = this.add("resolution", new NumberSetting("Resolution", 128.0F, 16.0F, 256.0F).step(16.0F));
+   private final NumberSetting resolution = this.add("texture-size", new NumberSetting("Quality (px)", 512.0F, 64.0F, 1024.0F).step(64.0F));
    private final BooleanSetting animate = this.add("animate", new BooleanSetting("Play GIF", true));
    private int reloadIn = -1;
 
@@ -113,10 +115,19 @@ public final class CustomTotemModule extends Module {
       }
    }
 
-   /** Frames are stacked top to bottom on square cells, the layout vanilla animated sprites use. */
+   /**
+    * Frames are stacked top to bottom on square cells, the layout vanilla animated sprites use. A long GIF at a high
+    * quality would make that strip taller than a texture may be, so the cell size is lowered just enough to fit,
+    * keeping every frame instead of cutting the animation short.
+    */
    private void writeTexture(Path texture, Path animation) throws IOException {
-      int side = Math.round(this.resolution.get());
-      List<PictureFrames.Frame> frames = PictureFrames.load(this.image.get(), side, this.animate.get() ? MAX_FRAMES : 1);
+      int wanted = Math.round(this.resolution.get());
+      List<PictureFrames.Frame> frames = PictureFrames.load(this.image.get(), wanted, this.animate.get() ? MAX_FRAMES : 1);
+      int side = Math.max(16, Math.min(wanted, MAX_STRIP / frames.size()) / 16 * 16);
+      if (side < wanted) {
+         frames = frames.stream().map(frame -> PictureFrames.fit(frame, side)).toList();
+      }
+
       Files.createDirectories(texture.getParent());
       try (NativeImage sheet = new NativeImage(side, side * frames.size(), true)) {
          for (int f = 0; f < frames.size(); f++) {
