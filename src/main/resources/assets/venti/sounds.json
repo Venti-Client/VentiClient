@@ -47,6 +47,12 @@
   "hitfx.meow": {
     "sounds": ["venti:hitfx/meow"]
   },
+  "hitfx.metronome-accent": {
+    "sounds": ["venti:hitfx/metronome/metronome-accent"]
+  },
+  "hitfx.metronome-tick": {
+    "sounds": ["venti:hitfx/metronome/metronome-tick"]
+  },
   "hitfx.moan-1": {
     "sounds": ["venti:hitfx/moan/moan-1"]
   },

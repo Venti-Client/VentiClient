@@ -3,6 +3,6 @@
   "package": "dev.venti.mixin.hitfx",
   "plugin": "dev.venti.compat.VentiMixinPlugin",
   "compatibilityLevel": "JAVA_${java}",
-  "client": ["EntityDamageMixin", "PlaySoundMixin", "SoundSystemMixin"],
+  "client": ["EntityDamageMixin", "PlaySoundMixin", "SoundBufferLibraryMixin", "SoundSystemMixin"],
   "injectors": { "defaultRequire": 1 }
 }
