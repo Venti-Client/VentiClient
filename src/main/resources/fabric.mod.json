@@ -5,7 +5,7 @@
   "name": "Venti",
   "description": "A visual and quality-of-life client: smooth themeable GUI, Spotify HUD with synced lyrics, custom sky and totem images, 3D characters, waypoints and more.",
   "authors": [
-    "mishoassenov10-prog"
+    "Venti Client"
   ],
   "license": "GPL-3.0-only",
   "environment": "client",
@@ -32,7 +32,7 @@
     "java": ">=${java}"
   },
   "contact": {
-    "homepage": "https://github.com/Venti-Client/VentiClient",
+    "homepage": "https://venti-client.github.io",
     "sources": "https://github.com/Venti-Client/VentiClient",
     "issues": "https://github.com/Venti-Client/VentiClient/issues"
   }
