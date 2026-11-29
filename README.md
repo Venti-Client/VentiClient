@@ -78,8 +78,6 @@ The project uses [Stonecutter](https://stonecutter.kikugie.dev/) so one codebase
 
 Useful tasks: `./gradlew :26.2:build` builds a single version, `./gradlew :26.2:runClient` starts that version.
 
-Minecraft 1.21.6 – 1.21.10 are no longer maintained; their last builds are tagged `legacy-1.21.6-1.21.10`.
-
 On 26.2 the menu, HUD widgets and Stream Hider overlay draw with OpenGL, so they need the OpenGL graphics API
 (the default; the experimental Vulkan renderer is not supported).
 
