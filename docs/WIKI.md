@@ -67,6 +67,7 @@ On every settings page:
 | **No Render** | Hide overlays like fire, pumpkin and nausea, and other effects. |
 | **Custom Crosshair** | Choose the crosshair's style, size, gap, color and outline. |
 | **Nametags** | Restyled player nametags with held item, ping and distance. They follow vanilla visibility and never show through walls. |
+| **Hide Armor** | Hides worn armor so you see players' skins, and can show their armor as plain icons in the nametag (no enchantment glint or durability), with a size slider. |
 
 ### Render
 

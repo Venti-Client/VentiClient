@@ -4,7 +4,7 @@
 
 **A clean, performance-minded visual and quality-of-life client for Minecraft.**
 
-![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11%20%7C%2026.2-62B47A?style=flat-square)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11%20%7C%2026.2%20%7C%2026.3-62B47A?style=flat-square)
 ![Loader](https://img.shields.io/badge/Loader-Fabric-DBD0B4?style=flat-square)
 ![Java](https://img.shields.io/badge/Java-21%2B%20%7C%2025%2B-E76F00?style=flat-square)
 ![License](https://img.shields.io/badge/License-GPL--3.0-8B7CF7?style=flat-square)
@@ -29,7 +29,7 @@ Venti is a client-side Fabric mod that adds visual polish, a customizable HUD an
 
 | Category | Modules |
 | --- | --- |
-| **Visuals** | Viewmodel Arm, Hand Glow, Viewmodel, Swing Animation, Swing Speed, Custom Glint, Aurora Sky, Color Grading, Motion Blur, Block Overlay, Jump Circles, Orbit Orbs, Effect Particles, Totem Ghost, Time Changer, Low Health Warning, Zoom, Custom FOV, Freelook, Fullbright, No Render, Custom Crosshair, Nametags |
+| **Visuals** | Viewmodel Arm, Hand Glow, Viewmodel, Swing Animation, Swing Speed, Custom Glint, Aurora Sky, Color Grading, Motion Blur, Block Overlay, Jump Circles, Orbit Orbs, Effect Particles, Totem Ghost, Time Changer, Low Health Warning, Zoom, Custom FOV, Freelook, Fullbright, No Render, Custom Crosshair, Nametags, Hide Armor |
 | **Render** | Avatar, Hit FX, Custom Sky, Custom Totem |
 | **HUD** | HUD (module list, potions, armor, cooldowns), Hotkeys, FPS Counter, Spotify HUD |
 | **Misc** | Discord Presence, Emojis, Stream Hider, Waypoints, Weather Notifier, Sprint, Copy Coords, Name Protect, Skin Change |
@@ -38,9 +38,9 @@ Nametags follow vanilla visibility rules: they show name, held item, ping and di
 
 ## Installation
 
-1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft **1.21.11** or **26.2**.
+1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft **1.21.11**, **26.2** or **26.3**.
 2. Download [Fabric API](https://modrinth.com/mod/fabric-api) for the same version.
-3. Place the Venti `.jar` built for that Minecraft version (`venti-1.0.0+mc1.21.11.jar` or `venti-1.0.0+mc26.2.jar`) and Fabric API in your `.minecraft/mods` folder.
+3. Place the Venti `.jar` built for that Minecraft version (`venti-1.2.0+mc1.21.11.jar`, `venti-1.2.0+mc26.2.jar` or `venti-1.2.0+mc26.3.jar`) and Fabric API in your `.minecraft/mods` folder.
 4. Launch the game and press <kbd>Right Shift</kbd>.
 
 ## Building from source
