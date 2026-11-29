@@ -150,6 +150,40 @@ public final class AlbumArt {
       return this.size;
    }
 
+   private int vivid = -1;
+
+   /**
+    * The cover's main colour as opaque ARGB: an average that weights saturated pixels more, so a red cover gives red
+    * rather than a muddy grey. Computed once.
+    */
+   public int vividArgb() {
+      if (this.vivid != -1) {
+         return this.vivid;
+      }
+
+      double r = 0.0;
+      double g = 0.0;
+      double b = 0.0;
+      double weight = 0.0;
+      for (int i = 0; i + 3 < this.rgba.length; i += 4) {
+         int pr = this.rgba[i] & 0xFF;
+         int pg = this.rgba[i + 1] & 0xFF;
+         int pb = this.rgba[i + 2] & 0xFF;
+         int pa = this.rgba[i + 3] & 0xFF;
+         int max = Math.max(pr, Math.max(pg, pb));
+         int min = Math.min(pr, Math.min(pg, pb));
+         double w = (0.08 + (max - min) / 255.0) * (pa / 255.0) * (0.25 + max / 255.0);
+         r += pr * w;
+         g += pg * w;
+         b += pb * w;
+         weight += w;
+      }
+
+      int out = weight <= 0.0 ? 0xFF808080 : 0xFF000000 | (int)(r / weight) << 16 | (int)(g / weight) << 8 | (int)(b / weight);
+      this.vivid = out == -1 ? 0xFFFEFEFE : out;
+      return this.vivid;
+   }
+
    public int byteSize() {
       return this.rgba.length;
    }

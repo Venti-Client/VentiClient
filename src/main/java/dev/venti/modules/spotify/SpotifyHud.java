@@ -155,6 +155,7 @@ public final class SpotifyHud extends Module {
    private final ColorSetting minimalBackground = this.add("minimal-background", new ColorSetting("Minimal Background", 0xFF2B0F18));
    private final ColorSetting minimalBorder = this.add("minimal-border-color", new ColorSetting("Minimal Border Color", 0x59F0567E));
    private final BooleanSetting minimalBars = this.add("minimal-bars", new BooleanSetting("Minimal Equalizer", true));
+   private final BooleanSetting minimalTint = this.add("minimal-tint", new BooleanSetting("Minimal Colors From Cover", true));
    private final BooleanSetting minimalTime = this.add("minimal-time", new BooleanSetting("Minimal Time", true));
    private final ColorSetting titleColor = this.add("title-color", new ColorSetting("Title Color", -1447442));
    private final ColorSetting artistColor = this.add("artist-color", new ColorSetting("Artist Color", -6052949));
@@ -176,7 +177,7 @@ public final class SpotifyHud extends Module {
    public SpotifyHud() {
       super("spotify-hud", "Spotify HUD", "Shows what Spotify is playing, with synced lyrics and optional media keys.", ModuleCategory.HUD, true);
       this.artistColor.visibleWhen(this.showArtist::get);
-      for (dev.venti.config.Setting<?> minimal : java.util.List.of(this.minimalTitle, this.minimalText, this.minimalAccent, this.minimalBackground, this.minimalBorder, this.minimalBars, this.minimalTime)) {
+      for (dev.venti.config.Setting<?> minimal : java.util.List.of(this.minimalTint, this.minimalTitle, this.minimalText, this.minimalAccent, this.minimalBackground, this.minimalBorder, this.minimalBars, this.minimalTime)) {
          minimal.visibleWhen(() -> this.cardStyle.is("Minimal"));
       }
       this.lyricsColor.visibleWhen(() -> this.showLyrics.get() && !this.lyricHighlight.is("Line"));
@@ -490,6 +491,11 @@ public final class SpotifyHud extends Module {
 
    public int minimalBorderColor() {
       return this.minimalBorder.argb();
+   }
+
+   /** Background, accent, title and border follow the album cover's colour instead of the colour settings. */
+   public boolean minimalTint() {
+      return this.minimalTint.get();
    }
 
    public boolean minimalBars() {

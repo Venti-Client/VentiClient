@@ -480,9 +480,10 @@ public final class SpotifyHudRenderer {
          SpotifyHud module = SpotifyHud.get();
          boolean guard = HudChrome.needsTextGuard(module.backgroundOpacity());
          if (plan.look() == SpotifyHudRenderer.SpotifyLook.MINIMAL) {
-            int minimalFill = GuiPalette.abgr(GuiPalette.withAlpha(module.minimalBackgroundColor(), module.backgroundOpacity()));
+            SpotifyHudRenderer.MinimalTone tone = this.minimalTone(module);
+            int minimalFill = GuiPalette.abgr(GuiPalette.withAlpha(tone.background(), module.backgroundOpacity()));
             HudChrome.card(dl, minimalFill, x, y, w, h, module.cornerRadius() * s, a, shadow, s);
-            int border = module.minimalBorderColor();
+            int border = tone.border();
             if (border >>> 24 != 0) {
                dl.addRect(x + 0.5F, y + 0.5F, x + w - 0.5F, y + h - 0.5F, HudChrome.scaleAlpha(GuiPalette.abgr(border), a), module.cornerRadius() * s, 0, Math.max(1.0F, s));
             }
@@ -645,7 +646,8 @@ public final class SpotifyHudRenderer {
       SpotifyHudRenderer.Type t = plan.type();
       float pad = 8.0F * s;
       float left = x + pad;
-      int accent = GuiPalette.abgr(module.minimalAccentColor());
+      SpotifyHudRenderer.MinimalTone tone = this.minimalTone(module);
+      int accent = GuiPalette.abgr(tone.accent());
       int text = GuiPalette.abgr(module.minimalTextColor());
       boolean playing = card.track().playing() || card.sample();
       float dim = playing ? 1.0F : 0.62F;
@@ -653,12 +655,15 @@ public final class SpotifyHudRenderer {
          float size = card.art();
          float r = Math.min(module.cornerRadius() * 0.5F, 4.0F) * s;
          HudTexture texture = card.sample() ? null : this.spotifyArtTexture(card.track().art());
+         float k = Math.max(1.0F, s);
+         dl.addRectFilled(left - k, y + pad, left + size + k, y + pad + size + 2.0F * k, HudChrome.scaleAlpha(0x40000000, a), r + k);
          if (texture != null) {
             dl.addImageRounded(texture.id(), left, y + pad, left + size, y + pad + size, 0.0F, 0.0F, 1.0F, 1.0F, HudChrome.scaleAlpha(-1, a), r, 240);
          } else {
             dl.addRectFilled(left, y + pad, left + size, y + pad + size, HudChrome.scaleAlpha(accent, a * 0.35F), r);
          }
 
+         dl.addRect(left, y + pad, left + size, y + pad + size, HudChrome.scaleAlpha(accent, a * 0.45F), r, 0, k);
          left += size + 10.0F * s;
       } else {
          this.releaseSpotifyArt();
@@ -669,7 +674,7 @@ public final class SpotifyHudRenderer {
       float top = Math.round(y + pad + (block - lines) * 0.5F);
       marqueeLine(
          dl, t.text(), t.textPx(), left, top, card.column(), plan.titleW(), plan.titleOffset(), plan.loopGap(), plan.scroll(), plan.title(),
-         HudChrome.scaleAlpha(GuiPalette.abgr(module.minimalTitleColor()), a * dim), guard
+         HudChrome.scaleAlpha(GuiPalette.abgr(tone.title()), a * dim), guard
       );
       float second = Math.round(top + t.textPx() + 3.0F * s);
       float artistAvail = card.column() - (card.timeW() > 0.0F ? card.timeW() + 10.0F * s : 0.0F);
@@ -683,7 +688,7 @@ public final class SpotifyHudRenderer {
       }
 
       if (!card.time().isEmpty()) {
-         HudChrome.tabular(dl, t.text(), t.textPx(), Math.round(timeX), second, HudChrome.scaleAlpha(text, a * 0.92F), card.time(), guard);
+         HudChrome.tabular(dl, t.text(), t.textPx(), Math.round(timeX), second, HudChrome.scaleAlpha(text, a * 0.7F), card.time(), guard);
       }
 
       if (module.minimalBars()) {
@@ -702,15 +707,48 @@ public final class SpotifyHudRenderer {
       }
    }
 
+   /** Card colours: the settings, or (with Colors From Cover) shades of the cover's main colour. */
+   private record MinimalTone(int background, int accent, int title, int border) {
+   }
+
+   private AlbumArt toneArt;
+   private SpotifyHudRenderer.MinimalTone toneCache;
+
+   private SpotifyHudRenderer.MinimalTone minimalTone(SpotifyHud module) {
+      SpotifyHudRenderer.MinimalCard card = this.minimal;
+      AlbumArt art = card == null || card.sample() ? null : card.track().art();
+      if (!module.minimalTint() || art == null) {
+         return new SpotifyHudRenderer.MinimalTone(
+            module.minimalBackgroundColor(), module.minimalAccentColor(), module.minimalTitleColor(), module.minimalBorderColor()
+         );
+      }
+
+      if (art != this.toneArt || this.toneCache == null) {
+         float[] hsv = java.awt.Color.RGBtoHSB(art.vividArgb() >> 16 & 0xFF, art.vividArgb() >> 8 & 0xFF, art.vividArgb() & 0xFF, null);
+         float hue = hsv[0];
+         float sat = hsv[1];
+         int background = java.awt.Color.HSBtoRGB(hue, Math.min(0.75F, sat * 0.9F), 0.17F);
+         // A grey or black-and-white cover has no real hue; keep its accents near white instead of tinting them red.
+         boolean grey = sat < 0.12F;
+         int accent = java.awt.Color.HSBtoRGB(hue, grey ? 0.06F : Math.max(0.45F, Math.min(0.8F, sat)), 0.96F);
+         int title = java.awt.Color.HSBtoRGB(hue, grey ? 0.03F : Math.max(0.25F, Math.min(0.45F, sat * 0.6F)), 1.0F);
+         this.toneArt = art;
+         this.toneCache = new SpotifyHudRenderer.MinimalTone(background, accent, title, accent & 0xFFFFFF | 0x59000000);
+      }
+
+      return this.toneCache;
+   }
+
    /** Five rounded bars; they bounce while playing and rest low when paused. */
    private void drawEqualizer(ImDrawList dl, float left, float centerY, float w, float h, int color, boolean playing, float a) {
       int count = 5;
       float barW = w / (count * 2.0F - 1.0F);
       float[] reach = {0.45F, 0.8F, 1.0F, 0.7F, 0.5F};
       for (int i = 0; i < count; i++) {
-         float level = playing
-            ? (0.3F + 0.7F * (0.5F + 0.5F * (float)Math.sin(this.minimalBarsTime * (5.0F + i * 1.7F) + i * 1.3F))) * reach[i]
-            : reach[i] * 0.35F;
+         float t = this.minimalBarsTime;
+         float wave = 0.5F + 0.3F * (float)Math.sin(t * (4.3F + i * 1.3F) + i * 1.9F) + 0.2F * (float)Math.sin(t * (9.1F + i * 2.2F) + i);
+         float eased = wave * wave * (3.0F - 2.0F * wave);
+         float level = playing ? (0.28F + 0.72F * eased) * reach[i] : reach[i] * 0.35F;
          float bh = Math.max(barW, h * level);
          float bx = left + i * barW * 2.0F;
          dl.addRectFilled(bx, centerY - bh * 0.5F, bx + barW, centerY + bh * 0.5F, HudChrome.scaleAlpha(color, a), barW * 0.5F);
