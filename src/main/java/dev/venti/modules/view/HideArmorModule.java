@@ -1,6 +1,7 @@
 package dev.venti.modules.view;
 
 import dev.venti.config.BooleanSetting;
+import dev.venti.config.NumberSetting;
 import dev.venti.module.Module;
 import dev.venti.module.ModuleCategory;
 import dev.venti.module.Modules;
@@ -24,10 +25,18 @@ public final class HideArmorModule extends Module {
    private final BooleanSetting self = this.add("self", new BooleanSetting("Yourself", false));
    private final BooleanSetting keepElytra = this.add("keep-elytra", new BooleanSetting("Keep Elytra", true));
    private final BooleanSetting inNametag = this.add("in-nametag", new BooleanSetting("Armor In Nametag", true));
+   private final NumberSetting iconSize = this.add("icon-size", new NumberSetting("Armor Icon Size", 1.0F, 0.5F, 2.5F).step(0.05F));
 
    public HideArmorModule() {
       super("hide-armor", "Hide Armor", "Hides players' armor so you see their skin, and shows the armor as plain icons in their nametag (no enchants or durability).", ModuleCategory.VISUALS);
       instance = this;
+      this.iconSize.visibleWhen(this.inNametag::get);
+   }
+
+   /** Size of the nametag armor icons, relative to the held-item icon. */
+   public static float iconScale() {
+      HideArmorModule module = instance;
+      return module == null ? 1.0F : Math.max(0.5F, Math.min(2.5F, module.iconSize.get()));
    }
 
    public static HideArmorModule get() {

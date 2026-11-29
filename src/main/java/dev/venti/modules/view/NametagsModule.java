@@ -204,9 +204,10 @@ public final class NametagsModule extends Module {
       int armorCount = tag.armor != null ? tag.armor.size() : 0;
       int row1W = nameW + (tag.pingText != null ? 5 + pingW : 0);
       int row2W = (hasItem ? ICON_SIZE : 0) + (hasItem && distW > 0 ? TEXT_GAP : 0) + distW;
-      int armorW = armorCount > 0 ? armorCount * ICON_SIZE + (armorCount - 1) * ARMOR_GAP : 0;
+      int armorIcon = Math.round(ICON_SIZE * HideArmorModule.iconScale());
+      int armorW = armorCount > 0 ? armorCount * armorIcon + (armorCount - 1) * ARMOR_GAP : 0;
       int panelW = Math.max(Math.max(row1W, row2W), armorW) + PADDING * 2;
-      int panelH = PADDING * 2 + 9 + (secondRow ? ROW_GAP + ICON_SIZE : 0) + (armorCount > 0 ? ROW_GAP + ICON_SIZE : 0);
+      int panelH = PADDING * 2 + 9 + (secondRow ? ROW_GAP + ICON_SIZE : 0) + (armorCount > 0 ? ROW_GAP + armorIcon : 0);
       float fade = state.isDiscrete ? 0.5F : 1.0F;
       float surface = Math.max(0.0F, Math.min(1.0F, module.backgroundAlpha.get())) * fade;
       float chrome = Math.min(1.0F, surface * 2.0F);
@@ -259,7 +260,7 @@ public final class NametagsModule extends Module {
          int rowY = textY + 9 + ROW_GAP;
          int cursor = left;
          if (hasItem) {
-            submitIcon(tag.item, matrices, queue, light, cursor, rowY);
+            submitIcon(tag.item, matrices, queue, light, cursor, rowY, ICON_SIZE);
             cursor += ICON_SIZE + TEXT_GAP;
          }
 
@@ -272,19 +273,19 @@ public final class NametagsModule extends Module {
          int rowY = textY + 9 + ROW_GAP + (secondRow ? ICON_SIZE + ROW_GAP : 0);
          int cursor = -armorW / 2;
          for (ItemStackRenderState icon : tag.armor) {
-            submitIcon(icon, matrices, queue, light, cursor, rowY);
-            cursor += ICON_SIZE + ARMOR_GAP;
+            submitIcon(icon, matrices, queue, light, cursor, rowY, armorIcon);
+            cursor += armorIcon + ARMOR_GAP;
          }
       }
 
       matrices.popPose();
    }
 
-   private static void submitIcon(ItemStackRenderState icon, PoseStack matrices, SubmitNodeCollector queue, int light, int x, int y) {
+   private static void submitIcon(ItemStackRenderState icon, PoseStack matrices, SubmitNodeCollector queue, int light, int x, int y, int size) {
       matrices.pushPose();
-      matrices.translate(x + ICON_SIZE / 2.0F, y + ICON_SIZE / 2.0F, 0.5F);
+      matrices.translate(x + size / 2.0F, y + size / 2.0F, 0.5F);
       // Same orientation as GUI item icons; depth squashed so 3D block models stay in front of the panel.
-      matrices.scale(ICON_SIZE, -ICON_SIZE, 0.5F);
+      matrices.scale(size, -size, 0.5F);
       icon.submit(matrices, queue, light, OverlayTexture.NO_OVERLAY, 0);
       matrices.popPose();
    }
