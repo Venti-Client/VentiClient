@@ -59,6 +59,63 @@ public final class SpotifyHud extends Module {
    private final ColorSetting skyTitleColor = this.add("sky-title-color", new ColorSetting("Sky Title Color", -1447442));
    private final ColorSetting skyGlowColor = this.add("sky-glow-color", new ColorSetting("Sky Glow Color", -7713281));
    private final NumberSetting skyGlow = this.add("sky-glow", new NumberSetting("Sky Glow", 0.8F, 0.0F, 1.0F).step(0.05F));
+   // Sky Lyrics layout and effects: settings, visibility and getters kept together in one block.
+   private final ModeSetting skyLayout = this.add("sky-layout", new ModeSetting("Sky Layout", "Single Line", "Single Line", "Multi Line"));
+   private final NumberSetting skyMaxWords = this.add("sky-max-words", new NumberSetting("Sky Max Words Per Line", 3.0F, 2.0F, 6.0F).step(1.0F));
+   private final NumberSetting skyStagger = this.add("sky-line-stagger", new NumberSetting("Sky Line Stagger", 0.5F, 0.0F, 1.0F).step(0.05F));
+   private final ModeSetting skyEffect = this.add(
+      "sky-effect", new ModeSetting("Sky Effect", "None", "None", "Shake", "Wave", "Pulse", "Glitch", "Bounce")
+   );
+   private final NumberSetting skyEffectStrength = this.add("sky-effect-strength", new NumberSetting("Sky Effect Strength", 1.0F, 0.0F, 2.0F).step(0.05F));
+
+   {
+      this.skyLayout.visibleWhen(this::skyLyrics);
+      this.skyMaxWords.visibleWhen(() -> this.skyLyrics() && this.skyMultiLine());
+      this.skyStagger.visibleWhen(() -> this.skyLyrics() && this.skyMultiLine());
+      this.skyEffect.visibleWhen(this::skyLyrics);
+      this.skyEffectStrength.visibleWhen(() -> this.skyLyrics() && !this.skyEffect.is("None"));
+   }
+
+   /** Wraps the sky lyric onto 2-3 staggered rows instead of one long line. */
+   public boolean skyMultiLine() {
+      return this.skyLayout.is("Multi Line");
+   }
+
+   public int skyMaxWords() {
+      return Math.round(this.skyMaxWords.get());
+   }
+
+   /** How far each sky row shifts sideways from the one above, 0 (none) to 1. */
+   public float skyStagger() {
+      return this.skyStagger.get();
+   }
+
+   public SpotifyHud.SkyEffect skyEffect() {
+      return switch (this.skyEffect.get()) {
+         case "Shake" -> SpotifyHud.SkyEffect.SHAKE;
+         case "Wave" -> SpotifyHud.SkyEffect.WAVE;
+         case "Pulse" -> SpotifyHud.SkyEffect.PULSE;
+         case "Glitch" -> SpotifyHud.SkyEffect.GLITCH;
+         case "Bounce" -> SpotifyHud.SkyEffect.BOUNCE;
+         default -> SpotifyHud.SkyEffect.NONE;
+      };
+   }
+
+   public float skyEffectStrength() {
+      return this.skyEffectStrength.get();
+   }
+
+   /** How the sky lyric letters move; only where they are drawn changes, never the text or its timing. */
+   @Environment(EnvType.CLIENT)
+   public static enum SkyEffect {
+      NONE,
+      SHAKE,
+      WAVE,
+      PULSE,
+      GLITCH,
+      BOUNCE;
+   }
+
    private final BooleanSetting wordHighlight = this.add("word-highlight", new BooleanSetting("Sung Word Highlight", true));
    private final ColorSetting sungWordColor = this.add("sung-word-color", new ColorSetting("Sung Word Color", 0xFFFFF4C2));
    private final ColorSetting sungWordGlow = this.add("sung-word-glow", new ColorSetting("Sung Word Glow", 0xFF1ED760));

@@ -112,6 +112,32 @@ public final class SkyCanvas implements SkyPaint {
    }
 
    /**
+    * Like {@link #bandSlice} but also only the texture rows from t0 to t1: the region s0..s1 by t0..t1 of the
+    * texture, placed where it falls in the band u0..u1 by top..bottom.
+    */
+   public void bandRegion(
+      SkyImage texture, float u0, float u1, float top, float bottom, float s0, float s1, float t0, float t1, int color, boolean additive, int pieces
+   ) {
+      if (s1 <= s0 || t1 <= t0) {
+         return;
+      }
+
+      float y0 = Mth.lerp(t0, top, bottom);
+      float y1 = Mth.lerp(t1, top, bottom);
+      BufferBuilder out = this.open((SkyTexture)texture, additive, pieces);
+      for (int i = 0; i < pieces; i++) {
+         float from = Mth.lerp((float)i / pieces, s0, s1);
+         float to = Mth.lerp((float)(i + 1) / pieces, s0, s1);
+         float left = Mth.lerp(from, u0, u1);
+         float right = Mth.lerp(to, u0, u1);
+         this.onSphere(out, left, y0, from, t0, color);
+         this.onSphere(out, right, y0, to, t0, color);
+         this.onSphere(out, right, y1, to, t1, color);
+         this.onSphere(out, left, y1, from, t1, color);
+      }
+   }
+
+   /**
     * Wraps a picture around the sky: {@code repeat} copies side by side around the horizon, from the zenith
     * down to {@code bottom} (0.72 is the horizon, 2.22 straight down), shifted round by {@code offset}.
     */
