@@ -63,15 +63,17 @@ public final class SpotifyHud extends Module {
    private final ModeSetting skyLayout = this.add("sky-layout", new ModeSetting("Sky Layout", "Single Line", "Single Line", "Multi Line"));
    private final NumberSetting skyMaxWords = this.add("sky-max-words", new NumberSetting("Sky Max Words Per Line", 3.0F, 2.0F, 6.0F).step(1.0F));
    private final NumberSetting skyStagger = this.add("sky-line-stagger", new NumberSetting("Sky Line Stagger", 0.5F, 0.0F, 1.0F).step(0.05F));
+   private final ModeSetting skyAlign = this.add("sky-line-align", new ModeSetting("Sky Line Align", "Staggered", "Staggered", "Center", "Left", "Right"));
    private final ModeSetting skyEffect = this.add(
-      "sky-effect", new ModeSetting("Sky Effect", "None", "None", "Shake", "Wave", "Pulse", "Glitch", "Bounce")
+      "sky-effect", new ModeSetting("Sky Effect", "None", "None", "Shake", "Word Shake", "Wave", "Pulse", "Glitch", "Bounce")
    );
    private final NumberSetting skyEffectStrength = this.add("sky-effect-strength", new NumberSetting("Sky Effect Strength", 1.0F, 0.0F, 2.0F).step(0.05F));
 
    {
       this.skyLayout.visibleWhen(this::skyLyrics);
       this.skyMaxWords.visibleWhen(() -> this.skyLyrics() && this.skyMultiLine());
-      this.skyStagger.visibleWhen(() -> this.skyLyrics() && this.skyMultiLine());
+      this.skyStagger.visibleWhen(() -> this.skyLyrics() && this.skyMultiLine() && this.skyAlign.is("Staggered"));
+      this.skyAlign.visibleWhen(() -> this.skyLyrics() && this.skyMultiLine());
       this.skyEffect.visibleWhen(this::skyLyrics);
       this.skyEffectStrength.visibleWhen(() -> this.skyLyrics() && !this.skyEffect.is("None"));
    }
@@ -90,9 +92,20 @@ public final class SpotifyHud extends Module {
       return this.skyStagger.get();
    }
 
+   /** How the multi-line sky rows line up: staggered poster, or all centred, left- or right-aligned. */
+   public SpotifyHud.SkyLineAlign skyLineAlign() {
+      return switch (this.skyAlign.get()) {
+         case "Center" -> SpotifyHud.SkyLineAlign.CENTER;
+         case "Left" -> SpotifyHud.SkyLineAlign.LEFT;
+         case "Right" -> SpotifyHud.SkyLineAlign.RIGHT;
+         default -> SpotifyHud.SkyLineAlign.STAGGERED;
+      };
+   }
+
    public SpotifyHud.SkyEffect skyEffect() {
       return switch (this.skyEffect.get()) {
          case "Shake" -> SpotifyHud.SkyEffect.SHAKE;
+         case "Word Shake" -> SpotifyHud.SkyEffect.WORD_SHAKE;
          case "Wave" -> SpotifyHud.SkyEffect.WAVE;
          case "Pulse" -> SpotifyHud.SkyEffect.PULSE;
          case "Glitch" -> SpotifyHud.SkyEffect.GLITCH;
@@ -110,10 +123,19 @@ public final class SpotifyHud extends Module {
    public static enum SkyEffect {
       NONE,
       SHAKE,
+      WORD_SHAKE,
       WAVE,
       PULSE,
       GLITCH,
       BOUNCE;
+   }
+
+   @Environment(EnvType.CLIENT)
+   public static enum SkyLineAlign {
+      STAGGERED,
+      CENTER,
+      LEFT,
+      RIGHT;
    }
 
    private final BooleanSetting wordHighlight = this.add("word-highlight", new BooleanSetting("Sung Word Highlight", true));

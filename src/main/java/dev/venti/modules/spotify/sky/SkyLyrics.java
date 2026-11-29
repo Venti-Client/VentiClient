@@ -607,7 +607,7 @@ public final class SkyLyrics {
       int[] glow = glow(fill, w, h);
       float emojiX = replace ? (28 + lead + gap * 0.5F) / w : 0.0F;
       float emojiY = replace ? (baseline - capHeight * 0.5F) / h : 0.0F;
-      SkyLyrics.Row[] rows = new SkyLyrics.Row[]{new SkyLyrics.Row(0, text.length(), edges, 0.0F, w, 0.0F, h)};
+      SkyLyrics.Row[] rows = new SkyLyrics.Row[]{new SkyLyrics.Row(0, text.length(), edges, 0.0F, w, 0.0F, h, 0.5F)};
       return new SkyLyrics.Raster(
          id, w, h, fill, glow, emoji, emojiPixels, emoji != null ? style : null, emojiX, emojiY, replace ? gap / h : 0.0F, text, edges, rows, sized.getSize2D(), 1.0F
       );
@@ -632,7 +632,7 @@ public final class SkyLyrics {
       }
 
       FontMetrics metrics = firstMetrics;
-      float stagger = layout.stagger() * 2.0F * pixels;
+      float stagger = layout.align() == SpotifyHud.SkyLineAlign.STAGGERED ? layout.stagger() * 2.0F * pixels : 0.0F;
       int count = spans.size();
       int widest = rowsWidth(text, spans, metrics, stagger);
       if (widest + 56 > 4096) {
@@ -659,7 +659,13 @@ public final class SkyLyrics {
       for (int r = 0; r < count; r++) {
          SkyLines.Span span = spans.get(r);
          String part = text.substring(span.start(), span.end());
-         float x = 28 + r * stagger;
+         int partWidth = metrics.stringWidth(part);
+         float x = switch (layout.align()) {
+            case CENTER -> 28 + (widest - partWidth) * 0.5F;
+            case LEFT -> 28;
+            case RIGHT -> 28 + widest - partWidth;
+            default -> 28 + r * stagger;
+         };
          int baseline = 28 + ascent + r * pitch;
          g.drawString(part, x, baseline);
          float[] edges = new float[part.length() + 1];
@@ -669,7 +675,7 @@ public final class SkyLyrics {
 
          float rowTop = r == 0 ? 0.0F : baseline - ascent + overlap;
          float rowBottom = r == count - 1 ? h : baseline + descent - overlap;
-         rows[r] = new SkyLyrics.Row(span.start(), span.end(), edges, 0.0F, w, rowTop, rowBottom);
+         rows[r] = new SkyLyrics.Row(span.start(), span.end(), edges, 0.0F, w, rowTop, rowBottom, anchor(layout.align()));
       }
 
       g.dispose();
@@ -687,6 +693,15 @@ public final class SkyLyrics {
       return new SkyLyrics.Raster(
          id, w, h, fill, glow, emoji, emojiPixels, emoji != null ? shownStyle : null, 0.0F, 0.0F, 0.0F, text, rows[0].edges(), rows, sized.getSize2D(), h / single
       );
+   }
+
+   /** Where a row's own growth (Pulse) is anchored: 0 left edge, 0.5 middle, 1 right edge. */
+   private static float anchor(SpotifyHud.SkyLineAlign align) {
+      return switch (align) {
+         case LEFT -> 0.0F;
+         case RIGHT -> 1.0F;
+         default -> 0.5F;
+      };
    }
 
    private static int rowsWidth(String text, List<SkyLines.Span> spans, FontMetrics metrics, float stagger) {
@@ -832,10 +847,11 @@ public final class SkyLyrics {
 
    /**
     * One row of text in a raster: characters {@code start} to {@code end} of the line, the x of each character edge
-    * (image pixels), and the part of the image that belongs to it (left/right/top/bottom, padding and glow included).
+    * (image pixels), the part of the image that belongs to it (left/right/top/bottom, padding and glow included), and
+    * which point of the row stays put when words in it grow (0 left, 0.5 middle, 1 right).
     */
    @Environment(EnvType.CLIENT)
-   record Row(int start, int end, float[] edges, float left, float right, float top, float bottom) {
+   record Row(int start, int end, float[] edges, float left, float right, float top, float bottom, float anchor) {
    }
 
    /**
@@ -852,11 +868,16 @@ public final class SkyLyrics {
 
    /** How the lyric line is laid out; the single-line layout ignores the other values so they don't re-draw it. */
    @Environment(EnvType.CLIENT)
-   record Layout(boolean multi, int maxWords, float stagger) {
-      static final SkyLyrics.Layout SINGLE = new SkyLyrics.Layout(false, 0, 0.0F);
+   record Layout(boolean multi, int maxWords, float stagger, SpotifyHud.SkyLineAlign align) {
+      static final SkyLyrics.Layout SINGLE = new SkyLyrics.Layout(false, 0, 0.0F, SpotifyHud.SkyLineAlign.STAGGERED);
 
       static SkyLyrics.Layout of(SpotifyHud module) {
-         return module.skyMultiLine() ? new SkyLyrics.Layout(true, module.skyMaxWords(), module.skyStagger()) : SINGLE;
+         if (!module.skyMultiLine()) {
+            return SINGLE;
+         }
+
+         SpotifyHud.SkyLineAlign align = module.skyLineAlign();
+         return new SkyLyrics.Layout(true, module.skyMaxWords(), align == SpotifyHud.SkyLineAlign.STAGGERED ? module.skyStagger() : 0.0F, align);
       }
    }
 

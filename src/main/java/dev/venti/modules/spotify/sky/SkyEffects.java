@@ -32,7 +32,7 @@ final class SkyEffects {
       List<SkyLyrics.Piece> out = new ArrayList<>();
       switch (effect) {
          case SHAKE, WAVE -> letters(shown, progress, effect, strength, time, out);
-         case PULSE, BOUNCE -> words(shown, progress, beat, fresh, effect, strength, out);
+         case PULSE, BOUNCE, WORD_SHAKE -> words(shown, progress, beat, fresh, effect, strength, out);
          case GLITCH -> glitch(shown, progress, strength, time, out);
          default -> {
             for (SkyLyrics.Row row : shown.rows) {
@@ -107,6 +107,7 @@ final class SkyEffects {
          int size = units.size();
          float[] scales = new float[size];
          float[] dys = new float[size];
+         float[] dxs = new float[size];
          float[] from = new float[size];
          float[] to = new float[size];
          float grown = 0.0F;
@@ -124,6 +125,11 @@ final class SkyEffects {
             if (age >= 0.0F) {
                if (effect == SpotifyHud.SkyEffect.PULSE) {
                   scales[j] = 1.0F + 0.22F * strength * swell(age);
+               } else if (effect == SpotifyHud.SkyEffect.WORD_SHAKE) {
+                  // a punchy burst: fast smooth noise, strongest when the word is reached, still after 0.35 s
+                  float burst = burst(age) * em * strength;
+                  dxs[j] = noise(age * 30.0F, index * 2 + 101) * 0.05F * burst;
+                  dys[j] = noise(age * 30.0F, index * 2 + 102) * 0.13F * burst;
                } else {
                   dys[j] = -0.4F * em * strength * hop(age);
                }
@@ -132,10 +138,10 @@ final class SkyEffects {
             grown += (scales[j] - 1.0F) * (to[j] - from[j]);
          }
 
-         float before = -grown * 0.5F;
+         float before = -grown * row.anchor();
          for (int j = 0; j < size; j++) {
             float extra = (scales[j] - 1.0F) * (to[j] - from[j]);
-            float dx = before + extra * 0.5F;
+            float dx = before + extra * 0.5F + dxs[j];
             before += extra;
             float x0 = j == 0 ? row.left() : from[j];
             float x1 = j == size - 1 ? row.right() : to[j];
@@ -225,6 +231,16 @@ final class SkyEffects {
       }
 
       return Math.abs(Mth.cos(after * 7.85F)) * (float)Math.exp(-after * 5.0F);
+   }
+
+   /** 1 when a word is reached, easing to 0 (still) by 0.35 s. */
+   private static float burst(float age) {
+      if (age >= 0.35F) {
+         return 0.0F;
+      }
+
+      float rest = 1.0F - age / 0.35F;
+      return rest * rest;
    }
 
    /** Smooth value noise in -1..1: random values at whole steps of {@code t}, eased between. */
