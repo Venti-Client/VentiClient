@@ -75,7 +75,10 @@ public abstract class ChatCommandSuggestionsMixin {
       SuggestionsBuilder builder = new SuggestionsBuilder(typed, prefix.length() + CommandLine.currentWord(body)[0]);
       candidates.forEach(builder::suggest);
       this.pendingSuggestions = CompletableFuture.completedFuture(builder.build());
-      if (this.allowSuggestions && !candidates.isEmpty() && this.minecraft.options.autoSuggestions().get()) {
+      // Chat opened by the "-" key holds suggestions back while the box still shows just the prefix; show the
+      // command list right away there, the way "/" lists commands as soon as it is typed.
+      boolean justPrefix = typed.equals(prefix);
+      if ((this.allowSuggestions || justPrefix) && !candidates.isEmpty() && this.minecraft.options.autoSuggestions().get()) {
          this.showSuggestions(false);
       }
    }
