@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "dev.venti.mixin.killfx",
+  "plugin": "dev.venti.compat.VentiMixinPlugin",
+  "compatibilityLevel": "JAVA_${java}",
+  "client": ["BlockDisplayInvoker", "DisplayInvoker", "TextDisplayInvoker"],
+  "injectors": { "defaultRequire": 1 }
+}

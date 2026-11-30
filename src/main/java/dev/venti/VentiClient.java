@@ -18,6 +18,7 @@ import dev.venti.modules.hand.SwingSpeedModule;
 import dev.venti.modules.hand.ViewmodelArmModule;
 import dev.venti.modules.hand.ViewmodelModule;
 import dev.venti.modules.hitfx.HitFxModule;
+import dev.venti.modules.killfx.KillEffectsModule;
 import dev.venti.modules.hud.FpsCounterModule;
 import dev.venti.modules.hud.HotkeysModule;
 import dev.venti.modules.hud.HudModule;
@@ -82,6 +83,7 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new SpotifyHud());
       Modules.register(new AvatarModule());
       Modules.register(new HitFxModule());
+      Modules.register(new KillEffectsModule());
       Modules.register(new DiscordPresenceModule());
       Modules.register(new CustomSkyModule());
       Modules.register(new CustomTotemModule()).prepare();
