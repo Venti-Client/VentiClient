@@ -49,7 +49,8 @@ import net.minecraft.realms.RealmsScreen;
  */
 public final class DiscordPresenceModule extends Module {
    /** Meteor Client's Discord application ID, the default until you point it at your own "Venti" application. */
-   private static final String DEFAULT_APP_ID = "835240968533049424";
+   /** The "Venti Client" Discord application, so the presence is titled Venti Client. */
+   private static final String DEFAULT_APP_ID = "1568709044779098144";
    private static final String SEQUENTIAL = "Sequential";
    private static final String RANDOM = "Random";
    private static final String SMALL_ALTERNATE = "Alternate";
@@ -101,7 +102,7 @@ public final class DiscordPresenceModule extends Module {
       super("discord_presence", "Discord Presence", "Displays Venti as your presence on Discord.", ModuleCategory.MISC);
       this.applicationId = this.add("application_id", new StringSetting("Application ID", DEFAULT_APP_ID));
       this.applicationId.onChange(() -> this.restartIn = APP_ID_SETTLE_TICKS);
-      this.largeImageKey = this.add("large_image_key", new StringSetting("Large Image Key", "venti"));
+      this.largeImageKey = this.add("large_image_key", new StringSetting("Large Image Key", "https://venti-client.github.io/venti-logo.png"));
       this.largeImageKey.onChange(this::refreshImages);
       this.largeImageText = this.add("large_image_text", new StringSetting("Large Image Text", "Venti Client"));
       this.largeImageText.onChange(this::refreshImages);
@@ -116,14 +117,14 @@ public final class DiscordPresenceModule extends Module {
       this.smallImage2Text = this.add("small_image_2_text", new StringSetting("Small Image 2 Text", ""));
       this.smallImage2Text.visibleWhen(() -> this.smallImageMode.is(SMALL_ALTERNATE)).onChange(this::refreshImages);
 
-      this.line1Strings = this.add("line_1_messages", new StringListSetting("Line 1 Messages", "{player}", "{server}"));
+      this.line1Strings = this.add("line_1_messages", new StringListSetting("Line 1 Messages", "{player} Lt1", "{server} 124/500"));
       this.line1Strings.onChange(this::messagesChanged);
       this.line1UpdateDelay = this.add("line_1_update_delay", new NumberSetting("Line 1 Update Delay", 200.0F, 10.0F, 200.0F).step(1.0F));
       this.line1SelectMode = this.add("line_1_select_mode", new ModeSetting("Line 1 Select Mode", SEQUENTIAL, RANDOM, SEQUENTIAL));
 
       this.line2Strings = this.add(
          "line_2_messages",
-         new StringListSetting("Line 2 Messages", "Venti Client", "Playing on {server.difficulty} difficulty.", "{server.player_count} Players online")
+         new StringListSetting("Line 2 Messages", "Venti Client", "{server.player_count} Players online.")
       );
       this.line2Strings.onChange(this::messagesChanged);
       this.line2UpdateDelay = this.add("line_2_update_delay", new NumberSetting("Line 2 Update Delay", 60.0F, 10.0F, 200.0F).step(1.0F));
