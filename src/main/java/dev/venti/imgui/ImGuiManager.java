@@ -44,8 +44,8 @@ import org.lwjgl.opengl.GL30;
 @Environment(EnvType.CLIENT)
 public final class ImGuiManager {
    private static final ImGuiManager INSTANCE = new ImGuiManager();
-   private static final String MODULE_FONT_RESOURCE = "/assets/venti/fonts/geist-medium.ttf";
-   private static final String MENU_FONT_RESOURCE = "/assets/venti/fonts/rajdhani-bold.ttf";
+   private static final String MODULE_FONT_RESOURCE = "/assets/venti/font/geist-medium.ttf";
+   private static final String MENU_FONT_RESOURCE = "/assets/venti/font/rajdhani-bold.ttf";
    public static final float MENU_FONT_SIZE = 24.0F;
    public static final float MENU_TAG_FONT_SIZE = 15.0F;
    public static final float MENU_BODY_FONT_SIZE = 18.0F;
@@ -661,11 +661,11 @@ public final class ImGuiManager {
       this.mergeCjk(io, hud.size(17.0F * s));
       this.hudLabelFont = this.loadFont(io, hud, false, 14.0F * s);
       this.mergeCjk(io, hud.size(14.0F * s));
-      this.menuFont = loadFont(io, "/assets/venti/fonts/rajdhani-bold.ttf", 24.0F * s, this.glyphRanges);
-      this.menuTagFont = loadFont(io, "/assets/venti/fonts/rajdhani-bold.ttf", 15.0F * s, this.glyphRanges);
-      this.menuBodyFont = loadFont(io, "/assets/venti/fonts/geist-medium.ttf", 18.0F * s, this.glyphRanges);
-      this.menuNameFont = loadFont(io, "/assets/venti/fonts/rajdhani-bold.ttf", 20.0F * s, this.glyphRanges);
-      this.menuItemFont = loadFont(io, "/assets/venti/fonts/rajdhani-bold.ttf", 32.0F * s, this.glyphRanges);
+      this.menuFont = loadFont(io, "/assets/venti/font/rajdhani-bold.ttf", 24.0F * s, this.glyphRanges);
+      this.menuTagFont = loadFont(io, "/assets/venti/font/rajdhani-bold.ttf", 15.0F * s, this.glyphRanges);
+      this.menuBodyFont = loadFont(io, "/assets/venti/font/geist-medium.ttf", 18.0F * s, this.glyphRanges);
+      this.menuNameFont = loadFont(io, "/assets/venti/font/rajdhani-bold.ttf", 20.0F * s, this.glyphRanges);
+      this.menuItemFont = loadFont(io, "/assets/venti/font/rajdhani-bold.ttf", 32.0F * s, this.glyphRanges);
       if (this.moduleFont == null && this.categoryFont == null) {
          io.getFonts().addFontDefault();
       } else if (this.moduleFont != null) {
