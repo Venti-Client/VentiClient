@@ -509,26 +509,40 @@ final class PanelsGui {
       float t = Math.max(1.2F, r * 0.22F);
       switch (icon) {
          case EYE -> {
-            dl.addBezierCubic(cx - r, cy, cx - r * 0.4F, cy - r * 0.9F, cx + r * 0.4F, cy - r * 0.9F, cx + r, cy, color, t, 12);
-            dl.addBezierCubic(cx - r, cy, cx - r * 0.4F, cy + r * 0.9F, cx + r * 0.4F, cy + r * 0.9F, cx + r, cy, color, t, 12);
-            dl.addCircleFilled(cx, cy, r * 0.32F, color, 12);
+            // Visuals: a four-point sparkle with a small companion sparkle.
+            sparkle(dl, cx - r * 0.15F, cy + r * 0.1F, r * 0.9F, color);
+            sparkle(dl, cx + r * 0.72F, cy - r * 0.68F, r * 0.36F, color);
          }
          case CUBE -> {
-            dl.addQuad(cx, cy - r, cx + r, cy - r * 0.5F, cx, cy, cx - r, cy - r * 0.5F, color, t);
-            dl.addLine(cx - r, cy - r * 0.5F, cx - r, cy + r * 0.5F, color, t);
-            dl.addLine(cx + r, cy - r * 0.5F, cx + r, cy + r * 0.5F, color, t);
-            dl.addLine(cx, cy, cx, cy + r, color, t);
-            dl.addLine(cx - r, cy + r * 0.5F, cx, cy + r, color, t);
-            dl.addLine(cx + r, cy + r * 0.5F, cx, cy + r, color, t);
+            // Render: three stacked layers, the top one filled.
+            float w = r;
+            float h = r * 0.5F;
+            dl.addQuadFilled(cx, cy - r, cx + w, cy - r + h, cx, cy - r + h * 2.0F, cx - w, cy - r + h, color);
+            for (int i = 1; i <= 2; i++) {
+               float y = cy - r + h + i * r * 0.55F;
+               dl.addLine(cx - w, y - r * 0.05F, cx, y + h - r * 0.05F, color, t);
+               dl.addLine(cx, y + h - r * 0.05F, cx + w, y - r * 0.05F, color, t);
+            }
          }
          case LAYOUT -> {
-            dl.addRect(cx - r, cy - r, cx + r, cy + r, color, r * 0.2F, 0, t);
-            dl.addLine(cx - r, cy - r * 0.3F, cx + r, cy - r * 0.3F, color, t);
-            dl.addLine(cx - r * 0.2F, cy - r * 0.3F, cx - r * 0.2F, cy + r, color, t);
+            // HUD: a gauge, an arc with a needle.
+            dl.pathArcTo(cx, cy + r * 0.35F, r, (float)Math.PI, (float)(Math.PI * 2.0), 18);
+            dl.pathStroke(color, 0, t);
+            dl.addLine(cx, cy + r * 0.35F, cx + r * 0.5F, cy - r * 0.25F, color, t);
+            dl.addCircleFilled(cx, cy + r * 0.35F, r * 0.2F, color, 10);
          }
          case DOTS -> {
-            for (int i = -1; i <= 1; i++) {
-               dl.addCircleFilled(cx + i * r * 0.75F, cy, r * 0.24F, color, 8);
+            // Misc: a 2x2 grid of rounded tiles.
+            float g = r * 0.16F;
+            float k = r - g;
+            for (int i = 0; i < 4; i++) {
+               float x0 = i % 2 == 0 ? cx - r : cx + g;
+               float y0 = i < 2 ? cy - r : cy + g;
+               if (i == 3) {
+                  dl.addRect(x0, y0, x0 + k, y0 + k, color, r * 0.22F, 0, t);
+               } else {
+                  dl.addRectFilled(x0, y0, x0 + k, y0 + k, color, r * 0.22F);
+               }
             }
          }
          case MENU -> {
@@ -537,12 +551,22 @@ final class PanelsGui {
             }
          }
          case FOLDER -> {
-            dl.addRect(cx - r, cy - r * 0.55F, cx + r, cy + r * 0.8F, color, r * 0.15F, 0, t);
-            dl.addLine(cx - r, cy - r * 0.55F, cx - r * 0.55F, cy - r * 0.95F, color, t);
-            dl.addLine(cx - r * 0.55F, cy - r * 0.95F, cx - r * 0.05F, cy - r * 0.95F, color, t);
-            dl.addLine(cx - r * 0.05F, cy - r * 0.95F, cx + r * 0.2F, cy - r * 0.55F, color, t);
+            // Configs: two sliders with knobs.
+            dl.addLine(cx - r, cy - r * 0.45F, cx + r, cy - r * 0.45F, color, t);
+            dl.addLine(cx - r, cy + r * 0.45F, cx + r, cy + r * 0.45F, color, t);
+            dl.addCircleFilled(cx + r * 0.35F, cy - r * 0.45F, r * 0.3F, color, 12);
+            dl.addCircleFilled(cx - r * 0.4F, cy + r * 0.45F, r * 0.3F, color, 12);
          }
       }
+   }
+
+   /** A four-point star with concave sides. */
+   private static void sparkle(ImDrawList dl, float cx, float cy, float r, int color) {
+      float w = r * 0.28F;
+      dl.addTriangleFilled(cx, cy - r, cx + w, cy, cx - w, cy, color);
+      dl.addTriangleFilled(cx, cy + r, cx - w, cy, cx + w, cy, color);
+      dl.addTriangleFilled(cx - r, cy, cx, cy - w, cx, cy + w, color);
+      dl.addTriangleFilled(cx + r, cy, cx, cy + w, cx, cy - w, color);
    }
 
    // ---- helpers ----
