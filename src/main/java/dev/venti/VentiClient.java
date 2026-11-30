@@ -9,6 +9,7 @@ import dev.venti.gui.Theme;
 import dev.venti.imgui.ImGuiManager;
 import dev.venti.module.Modules;
 import dev.venti.modules.character.AvatarModule;
+import dev.venti.modules.commands.CommandsModule;
 import dev.venti.modules.discord.DiscordPresenceModule;
 import dev.venti.modules.emoji.EmojiModule;
 import dev.venti.modules.hand.CustomGlintModule;
@@ -53,6 +54,7 @@ import dev.venti.modules.world.MotionBlurModule;
 import dev.venti.modules.world.OrbitOrbsModule;
 import dev.venti.modules.world.TimeChangerModule;
 import dev.venti.modules.world.TotemGhostModule;
+import dev.venti.util.VentiChat;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -72,7 +74,7 @@ public final class VentiClient implements ClientModInitializer {
    private KeyMapping playPause;
    private KeyMapping next;
    private KeyMapping previous;
-   private boolean openRequested;
+   private static boolean openRequested;
    /** Dev runs pass -Dventi.openGui=true to open the GUI on the title screen once, for screenshots. */
    private boolean devOpenPending = Boolean.getBoolean("venti.openGui");
 
@@ -121,6 +123,7 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new WaypointsModule());
       Modules.register(new EmojiModule());
       Modules.register(new StaffHelperModule());
+      Modules.register(new CommandsModule());
       // VENTI-MODULES: further modules are registered here.
       this.openGui = register("key.venti.gui", InputConstants.KEY_RSHIFT);
       //? if >=26.3 {
@@ -147,10 +150,18 @@ public final class VentiClient implements ClientModInitializer {
       // Opening a screen from inside a chat command gets undone when chat closes, so the command only asks for it.
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
          Fapi.literal("venti").executes(context -> {
-            this.openRequested = true;
+            openRequested = true;
             return Command.SINGLE_SUCCESS;
          })
       ));
+   }
+
+   /**
+    * Opens the Venti menu on the next tick with no screen open. Chat commands use this: a screen opened while chat is
+    * still closing would be closed with it.
+    */
+   public static void requestMenu() {
+      openRequested = true;
    }
 
    private static KeyMapping register(String name, int key) {
@@ -159,7 +170,7 @@ public final class VentiClient implements ClientModInitializer {
 
    private void tick(Minecraft client) {
       while (this.openGui.consumeClick()) {
-         this.openRequested = true;
+         openRequested = true;
       }
 
       if (this.devOpenPending && Mc.screen() instanceof net.minecraft.client.gui.screens.TitleScreen) {
@@ -168,13 +179,13 @@ public final class VentiClient implements ClientModInitializer {
          Mc.setScreen(new ClickGuiScreen());
       }
 
-      if (this.openRequested && Mc.screen() == null) {
-         this.openRequested = false;
+      if (openRequested && Mc.screen() == null) {
+         openRequested = false;
          if (Mc.openGl()) {
             Mc.setScreen(new ClickGuiScreen());
          } else if (client.player != null) {
             // 26.x on the Vulkan renderer: the ImGui menu needs OpenGL.
-            Mc.chatMessage(net.minecraft.network.chat.Component.literal("[Venti] The menu needs the OpenGL renderer (Video Settings > Graphics API)."));
+            VentiChat.error("The menu needs the OpenGL renderer (Video Settings > Graphics API).");
          }
       }
 

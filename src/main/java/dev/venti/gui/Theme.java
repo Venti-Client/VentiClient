@@ -46,6 +46,16 @@ public final class Theme extends Module {
       return this.guiStyle.is("Panels");
    }
 
+   /** The accent colour as 0xRRGGBB (Venti chat lines use it too). */
+   public int accentRgb() {
+      return this.accent.argb() & 0xFFFFFF;
+   }
+
+   /** A module bind's key as the menu shows it ("RSHIFT", "None"); works on every Minecraft version. */
+   public static String keyName(int key) {
+      return ClickGui.keyName(key);
+   }
+
    public float scale() {
       return this.uiScale.get();
    }

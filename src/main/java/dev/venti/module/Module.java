@@ -1,11 +1,9 @@
 package dev.venti.module;
 
-import dev.venti.compat.Mc;
 import dev.venti.config.BooleanSetting;
 import dev.venti.config.Setting;
 import dev.venti.config.Settings;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
+import dev.venti.util.VentiChat;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -71,10 +69,15 @@ public abstract class Module {
          this.settings.enabled = enabled;
          this.settings.save();
          this.sync();
-         if (this.notifications.get()) {
-            this.chat(Component.literal(enabled ? "enabled" : "disabled").withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.RED));
+         if (this.announcesToggles()) {
+            VentiChat.toggled(this.name, enabled);
          }
       }
+   }
+
+   /** Whether turning this module on or off prints a chat line (its Notifications and Commands > Toggle Messages). */
+   public final boolean announcesToggles() {
+      return this.notifications.get() && VentiChat.toggleMessages();
    }
 
    public final void toggle() {
@@ -123,12 +126,10 @@ public abstract class Module {
    protected void onTick() {
    }
 
+   /** A chat line from this module, with the shared Venti prefix (local only, never sent). */
    protected final void chat(Component message) {
-      Minecraft mc = Minecraft.getInstance();
-      if (this.notifications.get() && mc.gui != null) {
-         Mc.chatMessage(
-            Component.literal("[Venti] ").withStyle(ChatFormatting.LIGHT_PURPLE).append(Component.literal(this.name + " ").withStyle(ChatFormatting.WHITE)).append(message)
-         );
+      if (this.notifications.get()) {
+         VentiChat.module(this.name, message);
       }
    }
 }
