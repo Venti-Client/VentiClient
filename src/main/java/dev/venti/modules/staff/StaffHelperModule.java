@@ -568,9 +568,7 @@ public final class StaffHelperModule extends Module implements CustomPage {
 
    /** A line in your own chat only. */
    static void local(Component message) {
-      if (Minecraft.getInstance().gui != null) {
-         Mc.chatMessage(Component.literal("[Staff Helper] ").withStyle(ChatFormatting.RED).append(message));
-      }
+      dev.venti.util.VentiChat.module("Staff Helper", message);
    }
 
    // ---- GUI page ----

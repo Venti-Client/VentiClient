@@ -216,6 +216,12 @@ public final class CustomSkyModule extends Module {
       }
    }
 
+   /** Loads the picture again from disk on the next frame (the -reload chat command). */
+   public void reloadPicture() {
+      this.release();
+      this.failed = false;
+   }
+
    private void release() {
       this.frames.forEach(SkyTexture::close);
       this.frames.clear();

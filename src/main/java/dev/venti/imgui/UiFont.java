@@ -12,7 +12,7 @@ public enum UiFont {
    SILKSCREEN("Silkscreen", "silkscreen-regular.ttf", "silkscreen-bold.ttf", 0.874F, 8, 2, true, 0.7F, 0.18F),
    JERSEY("Jersey 10", "jersey10-regular.ttf", "jersey10-regular.ttf", 1.09F, 20, 1, false, 0.5F, 0.0F);
 
-   private static final String DIR = "/assets/venti/fonts/";
+   private static final String DIR = "/assets/venti/font/";
    public final String label;
    private final String regular;
    private final String strong;
@@ -50,7 +50,7 @@ public enum UiFont {
    }
 
    String resource(boolean bold) {
-      return "/assets/venti/fonts/" + (bold ? this.strong : this.regular);
+      return "/assets/venti/font/" + (bold ? this.strong : this.regular);
    }
 
    boolean pixel() {

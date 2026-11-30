@@ -93,6 +93,11 @@ public final class CopyCoordsModule extends Module {
       }
    }
 
+   /** Your own block position in this module's format (used by the -coords chat command). */
+   public String ownPosition(LocalPlayer player, ClientLevel level) {
+      return this.formatCoords(player.blockPosition(), level.dimension());
+   }
+
    private BlockPos raycast(LocalPlayer player, ClientLevel level) {
       Vec3 origin = player.getEyePosition(1.0F);
       Vec3 direction = player.getViewVector(1.0F);

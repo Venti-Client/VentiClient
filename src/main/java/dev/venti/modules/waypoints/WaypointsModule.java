@@ -13,6 +13,7 @@ import dev.venti.imgui.ImGuiManager;
 import dev.venti.module.Module;
 import dev.venti.module.ModuleCategory;
 import dev.venti.module.Modules;
+import dev.venti.util.VentiChat;
 import imgui.ImGui;
 import imgui.flag.ImGuiColorEditFlags;
 import imgui.type.ImInt;
@@ -244,43 +245,43 @@ public final class WaypointsModule extends Module implements CustomPage {
 
    private int commandAdd(CommandContext<FabricClientCommandSource> ctx, String name) {
       if (!this.store.loaded()) {
-         ctx.getSource().sendError(Component.literal("[Venti] Not in a world."));
+         ctx.getSource().sendError(VentiChat.line(Component.literal("Not in a world.").withStyle(VentiChat.color(VentiChat.RED))));
          return 0;
       }
 
       Waypoint w = this.addAtPlayer(name);
       if (w == null) {
-         ctx.getSource().sendError(Component.literal("[Venti] Could not add a waypoint here."));
+         ctx.getSource().sendError(VentiChat.line(Component.literal("Could not add a waypoint here.").withStyle(VentiChat.color(VentiChat.RED))));
          return 0;
       }
 
-      ctx.getSource().sendFeedback(prefix().append(Component.literal("Added ").withStyle(ChatFormatting.GRAY))
+      ctx.getSource().sendFeedback(VentiChat.line(Component.empty().append(Component.literal("Added ").withStyle(ChatFormatting.GRAY))
          .append(Component.literal(w.name).withColor(w.color & 0xFFFFFF))
-         .append(Component.literal(" at " + w.coords() + " (" + w.dimensionTag() + ")").withStyle(ChatFormatting.GRAY)));
+         .append(Component.literal(" at " + w.coords() + " (" + w.dimensionTag() + ")").withStyle(ChatFormatting.GRAY))));
       return Command.SINGLE_SUCCESS;
    }
 
    private int commandRemove(CommandContext<FabricClientCommandSource> ctx, String name) {
       Waypoint w = this.findByName(name.trim());
       if (w == null) {
-         ctx.getSource().sendError(Component.literal("[Venti] No waypoint named \"" + name + "\"."));
+         ctx.getSource().sendError(VentiChat.line(Component.literal("No waypoint named \"" + name + "\".").withStyle(VentiChat.color(VentiChat.RED))));
          return 0;
       }
 
       this.store.all().remove(w);
       this.store.changed();
-      ctx.getSource().sendFeedback(prefix().append(Component.literal("Removed " + w.name).withStyle(ChatFormatting.GRAY)));
+      ctx.getSource().sendFeedback(VentiChat.line(Component.empty().append(Component.literal("Removed " + w.name).withStyle(ChatFormatting.GRAY))));
       return Command.SINGLE_SUCCESS;
    }
 
    private int commandList(CommandContext<FabricClientCommandSource> ctx) {
       List<Waypoint> all = this.store.all();
       if (all.isEmpty()) {
-         ctx.getSource().sendFeedback(prefix().append(Component.literal("No waypoints in this world.").withStyle(ChatFormatting.GRAY)));
+         ctx.getSource().sendFeedback(VentiChat.line(Component.empty().append(Component.literal("No waypoints in this world.").withStyle(ChatFormatting.GRAY))));
          return Command.SINGLE_SUCCESS;
       }
 
-      ctx.getSource().sendFeedback(prefix().append(Component.literal(all.size() + " waypoint(s):").withStyle(ChatFormatting.GRAY)));
+      ctx.getSource().sendFeedback(VentiChat.line(Component.empty().append(Component.literal(all.size() + " waypoint(s):").withStyle(ChatFormatting.GRAY))));
       LocalPlayer player = Minecraft.getInstance().player;
       String here = Minecraft.getInstance().level != null ? Minecraft.getInstance().level.dimension().identifier().toString() : "";
       for (Waypoint w : all) {
@@ -298,10 +299,6 @@ public final class WaypointsModule extends Module implements CustomPage {
       }
 
       return Command.SINGLE_SUCCESS;
-   }
-
-   private static net.minecraft.network.chat.MutableComponent prefix() {
-      return Component.literal("[Venti] ").withStyle(ChatFormatting.LIGHT_PURPLE);
    }
 
    // ---- GUI page ----

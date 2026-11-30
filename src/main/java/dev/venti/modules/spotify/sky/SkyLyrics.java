@@ -32,7 +32,7 @@ import org.slf4j.LoggerFactory;
 public final class SkyLyrics {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    private static final SkyLyrics INSTANCE = new SkyLyrics();
-   private static final String FONT = "/assets/venti/fonts/manrope-bold.ttf";
+   private static final String FONT = "/assets/venti/font/manrope-bold.ttf";
    private static final long LEAD_MS = 200L;
    private static final float LINE_DEGREES = 7.0F;
    private static final float TITLE_DEGREES = 4.0F;
@@ -716,7 +716,7 @@ public final class SkyLyrics {
 
    private Font fontFor(String text) {
       if (this.font == null && !this.fontMissing) {
-         try (InputStream in = SkyLyrics.class.getResourceAsStream("/assets/venti/fonts/manrope-bold.ttf")) {
+         try (InputStream in = SkyLyrics.class.getResourceAsStream("/assets/venti/font/manrope-bold.ttf")) {
             if (in != null) {
                this.font = Font.createFont(0, in);
             } else {
