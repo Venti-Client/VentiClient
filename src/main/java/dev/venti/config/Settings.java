@@ -36,7 +36,6 @@ public final class Settings {
       java.util.Map.entry("hand-glow", "hand-aura"),
       java.util.Map.entry("swing-speed", "slow-swing"),
       java.util.Map.entry("aurora-sky", "atmosphere"),
-      java.util.Map.entry("orbit-orbs", "floating-relics"),
       java.util.Map.entry("effect-particles", "particles"),
       java.util.Map.entry("totem-ghost", "totem-spirit"),
       java.util.Map.entry("copy-coords", "coord-snapper"),

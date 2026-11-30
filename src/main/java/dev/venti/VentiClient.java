@@ -25,7 +25,6 @@ import dev.venti.modules.hud.FpsCounterModule;
 import dev.venti.modules.hud.HotkeysModule;
 import dev.venti.modules.hud.HudModule;
 import dev.venti.modules.hud.HudRenderer;
-import dev.venti.modules.hud.LowHealthWarningModule;
 import dev.venti.modules.hud.WeatherNotifierModule;
 import dev.venti.modules.sky.CustomSkyModule;
 import dev.venti.modules.staff.StaffHelperModule;
@@ -51,9 +50,7 @@ import dev.venti.modules.world.AuroraSkyModule;
 import dev.venti.modules.world.BlockOverlayModule;
 import dev.venti.modules.world.ColorGradingModule;
 import dev.venti.modules.world.EffectParticlesModule;
-import dev.venti.modules.world.JumpCirclesModule;
 import dev.venti.modules.world.MotionBlurModule;
-import dev.venti.modules.world.OrbitOrbsModule;
 import dev.venti.modules.world.TimeChangerModule;
 import dev.venti.modules.world.TotemGhostModule;
 import dev.venti.util.VentiChat;
@@ -100,8 +97,6 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new ColorGradingModule());
       Modules.register(new MotionBlurModule());
       Modules.register(new BlockOverlayModule());
-      Modules.register(new JumpCirclesModule());
-      Modules.register(new OrbitOrbsModule());
       Modules.register(new EffectParticlesModule());
       Modules.register(new TotemGhostModule());
       Modules.register(new TimeChangerModule());
@@ -110,7 +105,6 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new HotkeysModule());
       Modules.register(new FpsCounterModule());
       Modules.register(new RivalsModule());
-      Modules.register(new LowHealthWarningModule());
       Modules.register(new WeatherNotifierModule());
       Modules.register(new ZoomModule());
       Modules.register(new CustomFovModule());
@@ -140,7 +134,6 @@ public final class VentiClient implements ClientModInitializer {
       this.previous = register("key.venti.previous", GLFW.GLFW_KEY_UNKNOWN);
       //?}
       SpotifyHudRenderer spotify = SpotifyHudRenderer.getInstance();
-      ImGuiManager.getInstance().addHudRenderer(LowHealthWarningModule::renderOverlay, LowHealthWarningModule::hasOverlayWork);
       ImGuiManager.getInstance().addHudRenderer(HudRenderer.getInstance()::render, HudRenderer.getInstance()::hasWork);
       FpsCounterModule fps = FpsCounterModule.get();
       ImGuiManager.getInstance().addHudRenderer(() -> fps.render(ClickGuiScreen.editingHud()), () -> fps.hasWork(ClickGuiScreen.editingHud()));

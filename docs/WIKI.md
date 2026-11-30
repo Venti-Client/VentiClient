@@ -54,12 +54,9 @@ On every settings page:
 | **Color Grading** | Adjust vibrance, contrast, brightness, warmth and vignette. |
 | **Motion Blur** | Blur when you turn the camera. |
 | **Block Overlay** | A smooth animated outline and fill on the block you look at. |
-| **Jump Circles** | A fading ring where you jump. |
-| **Orbit Orbs** | Glowing orbs that float around you and leave a trail. |
 | **Effect Particles** | Stylized particles for totem pops, projectiles and footsteps. |
 | **Totem Ghost** | A glowing ghost rises when a player pops a totem. |
 | **Time Changer** | Set the time of day on your screen only. |
-| **Low Health Warning** | The screen edges glow when your health is low. |
 | **Zoom** | Hold <kbd>C</kbd> to zoom; scroll to change how far. |
 | **Custom Fov** | Set your field of view beyond the vanilla slider. |
 | **Freelook** | Hold <kbd>Left Alt</kbd> to look around without turning your character. |

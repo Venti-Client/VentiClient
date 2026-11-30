@@ -28,8 +28,6 @@ public final class WorldHooks {
                try {
                   if (module instanceof BlockOverlayModule m) {
                      m.render3D(partialTick);
-                  } else if (module instanceof OrbitOrbsModule m) {
-                     m.render3D(partialTick);
                   } else if (module instanceof EffectParticlesModule m) {
                      m.render3D(partialTick);
                   } else if (module instanceof TotemGhostModule m) {

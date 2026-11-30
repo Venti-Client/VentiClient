@@ -12,7 +12,6 @@
     "MixinAuroraSkyRainFog",
     "MixinAuroraSkySkyRenderer",
     "MixinColorGradingGameRenderer",
-    "MixinJumpCirclesLivingEntity",
     "MixinMotionBlurGameRenderer",
     "MixinTimeChangerClientLevel",
     "MixinWorldTotemPops"
