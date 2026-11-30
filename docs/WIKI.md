@@ -86,9 +86,10 @@ On every settings page:
 | **HUD** | Module list, potions, your armor and item cooldowns. |
 | **Hotkeys** | A panel listing the modules you bound to keys. |
 | **FPS Counter** | Your FPS on a rounded card that matches the Spotify HUD. |
+| **Rivals** | Your head-to-head record against each player you fight (your kills on them / their kills on you), on a HUD card for your current opponent with their face, a "3 – 1" score, K/D and last fight, optionally under their nametag (with Nametags on), and a stats page with search, sorting, per-server records and resets. Saved to `config/venti/rivals.json` (totals only). Uses the same kill detection as Kill Effects; your deaths go to the player named in the death message, else the last player who hit you in the last 10 s. |
 | **Spotify HUD** | What Spotify is playing, with album art, playback buttons and time-synced lyrics. Lyrics can also be shown on screen (Screen Lyrics) or across the sky (Sky Lyrics), with sung words highlighted. Supports Korean, Japanese, Chinese and Cyrillic. |
 
-**Moving HUD elements:** open the HUD, Hotkeys, FPS Counter or Spotify HUD page in the menu, then drag the elements on screen. Scroll over an element to resize it.
+**Moving HUD elements:** open the HUD, Hotkeys, FPS Counter, Rivals or Spotify HUD page in the menu, then drag the elements on screen. Scroll over an element to resize it.
 
 ### Misc
 

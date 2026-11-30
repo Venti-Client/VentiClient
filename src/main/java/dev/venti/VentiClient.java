@@ -19,6 +19,7 @@ import dev.venti.modules.hand.ViewmodelArmModule;
 import dev.venti.modules.hand.ViewmodelModule;
 import dev.venti.modules.hitfx.HitFxModule;
 import dev.venti.modules.killfx.KillEffectsModule;
+import dev.venti.modules.rivals.RivalsModule;
 import dev.venti.modules.hud.FpsCounterModule;
 import dev.venti.modules.hud.HotkeysModule;
 import dev.venti.modules.hud.HudModule;
@@ -106,6 +107,7 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new HudModule());
       Modules.register(new HotkeysModule());
       Modules.register(new FpsCounterModule());
+      Modules.register(new RivalsModule());
       Modules.register(new LowHealthWarningModule());
       Modules.register(new WeatherNotifierModule());
       Modules.register(new ZoomModule());
@@ -139,6 +141,8 @@ public final class VentiClient implements ClientModInitializer {
       ImGuiManager.getInstance().addHudRenderer(HudRenderer.getInstance()::render, HudRenderer.getInstance()::hasWork);
       FpsCounterModule fps = FpsCounterModule.get();
       ImGuiManager.getInstance().addHudRenderer(() -> fps.render(ClickGuiScreen.editingHud()), () -> fps.hasWork(ClickGuiScreen.editingHud()));
+      RivalsModule rivals = RivalsModule.get();
+      ImGuiManager.getInstance().addHudRenderer(() -> rivals.render(ClickGuiScreen.editingHud()), () -> rivals.hasWork(ClickGuiScreen.editingHud()));
       ImGuiManager.getInstance().addHudRenderer(() -> spotify.render(ClickGuiScreen.editingHud()), () -> spotify.hasWork(ClickGuiScreen.editingHud()));
       //? if >=26.2 {
       dev.venti.compat.LevelHooks.register();

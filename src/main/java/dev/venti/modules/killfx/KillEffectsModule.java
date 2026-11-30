@@ -7,34 +7,25 @@ import dev.venti.config.NumberSetting;
 import dev.venti.config.StringSetting;
 import dev.venti.module.Module;
 import dev.venti.module.ModuleCategory;
-import dev.venti.module.Modules;
+import dev.venti.modules.combat.KillTracker;
 import dev.venti.modules.hitfx.HitFxSound;
 import dev.venti.modules.hitfx.LoudSoundInstance;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -44,14 +35,10 @@ import net.minecraft.world.phys.Vec3;
  * Purely client-side: the effects are local particles, local sounds and fake entities added only to your own
  * client world under negative ids, so only you see them and nothing is ever sent to the server.
  *
- * <p>Kill detection is best effort. An entity counts as your kill when it starts dying (health 0, which starts
- * the death animation) within {@link #WINDOW_MS} of you damaging it. "Damaging" means the server's damage
- * event named you as the cause (this also covers your arrows and tridents), or, as a fallback for servers that
- * leave the cause out, that you attacked it. If someone else damages it after you, your claim is dropped.
- * For players, a vanilla death message naming you as the killer also counts.
+ * <p>Kills come from the shared {@link KillTracker} (best effort, see there).
  */
 @Environment(EnvType.CLIENT)
-public final class KillEffectsModule extends Module {
+public final class KillEffectsModule extends Module implements KillTracker.Listener {
    static final String LIGHTNING = "Lightning";
    static final String PIG = "Saddled Pig";
    static final String TEXT = "Kill Text";
@@ -63,12 +50,7 @@ public final class KillEffectsModule extends Module {
    static final String RANDOM = "Random";
    private static final String[] EFFECTS = {LIGHTNING, PIG, TEXT, SOUL, FIREWORK, CRIMSON, TOMBSTONE, CONFETTI};
    private static final String NO_SOUND = "None";
-   /** How long after your last hit a death still counts as yours. */
-   private static final long WINDOW_MS = 3000L;
-   /** How long a counted entity id stays blocked from counting again. */
-   private static final long COUNTED_MS = 60000L;
    private static final int MAX_BURSTS = 32;
-   private static boolean hooked;
 
    private final ModeSetting effect = this.add("effect", new ModeSetting("Effect", LIGHTNING, LIGHTNING, PIG, TEXT, SOUL, FIREWORK, CRIMSON, TOMBSTONE, CONFETTI, RANDOM));
    private final BooleanSetting playersOnly = this.add("players-only", new BooleanSetting("Players Only", true));
@@ -81,13 +63,8 @@ public final class KillEffectsModule extends Module {
    private final ModeSetting killSound = this.add("kill-sound", new ModeSetting("Kill Sound", NO_SOUND, soundModes()));
    private final NumberSetting killSoundVolume = this.add("kill-sound-volume", new NumberSetting("Kill Sound Volume %", 100.0F, 0.0F, 300.0F).step(5.0F));
    private final BooleanSetting chatMessage = this.add("chat-message", new BooleanSetting("Chat Message", false));
-   /** Entity id -> when you last damaged it. */
-   private final Map<Integer, Long> recent = new HashMap<>();
-   /** Entity id -> when it was counted as your kill. */
-   private final Map<Integer, Long> counted = new HashMap<>();
    private final List<ParticleBursts.Burst> bursts = new ArrayList<>();
    private ClientLevel boundLevel;
-   private boolean wasDead;
    private int streak;
 
    public KillEffectsModule() {
@@ -105,7 +82,7 @@ public final class KillEffectsModule extends Module {
       this.hideFlash.visibleWhen(() -> this.effect.is(LIGHTNING) || this.effect.is(RANDOM));
       this.killSoundVolume.visibleWhen(() -> !this.killSound.is(NO_SOUND));
       this.add("preview", new ActionSetting("Preview Effect", this::preview));
-      init();
+      KillTracker.register(this);
    }
 
    private static String[] soundModes() {
@@ -119,121 +96,27 @@ public final class KillEffectsModule extends Module {
       return modes;
    }
 
-   private static KillEffectsModule active() {
-      KillEffectsModule module = Modules.get(KillEffectsModule.class);
-      return module != null && module.isEnabled() ? module : null;
-   }
-
-   private static void init() {
-      if (hooked) {
-         return;
-      }
-
-      hooked = true;
-      AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-         if (world.isClientSide() && player == Minecraft.getInstance().player) {
-            KillEffectsModule module = active();
-            if (module != null) {
-               module.markDamaged(entity);
-            }
-         }
-
-         return InteractionResult.PASS;
-      });
-      ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-         KillEffectsModule module = active();
-         if (module != null && !overlay) {
-            module.onGameMessage(message);
-         }
-      });
-   }
-
-   @Override
-   protected void onEnable() {
-      this.resetTracking();
-   }
-
    @Override
    protected void onDisable() {
-      this.resetTracking();
       this.bursts.clear();
       LocalEntities.clear();
    }
 
-   private void resetTracking() {
-      this.recent.clear();
-      this.counted.clear();
-      this.boundLevel = Minecraft.getInstance().level;
-      this.wasDead = false;
+   @Override
+   public boolean listening() {
+      return this.isEnabled();
    }
 
-   // ---- detection ----
-
-   /** Called on the client thread for every damage packet (EntityDamageMixin). */
-   public static void onEntityDamage(ClientboundDamageEventPacket packet) {
-      KillEffectsModule module = active();
-      if (module != null) {
-         module.handleDamage(packet);
-      }
+   @Override
+   public void onDeath(UUID killer, String killerName) {
+      this.streak = 0;
    }
 
-   private void handleDamage(ClientboundDamageEventPacket packet) {
-      Minecraft mc = Minecraft.getInstance();
-      if (mc.player == null || mc.level == null) {
-         return;
+   @Override
+   public void onKill(LivingEntity victim) {
+      if (victim instanceof Player || !this.playersOnly.get()) {
+         this.celebrate(victim);
       }
-
-      int me = mc.player.getId();
-      if (packet.sourceCauseId() == me || packet.sourceDirectId() == me) {
-         this.markDamaged(mc.level.getEntity(packet.entityId()));
-      } else if (packet.sourceCauseId() >= 0) {
-         // Someone (or something) else hit it after you: the kill is theirs.
-         this.recent.remove(packet.entityId());
-      }
-   }
-
-   private boolean eligible(Entity entity) {
-      Minecraft mc = Minecraft.getInstance();
-      if (!(entity instanceof LivingEntity) || entity == mc.player || entity instanceof ArmorStand) {
-         return false;
-      }
-
-      return entity instanceof Player || !this.playersOnly.get();
-   }
-
-   private void markDamaged(Entity entity) {
-      if (this.eligible(entity) && !this.counted.containsKey(entity.getId())) {
-         this.recent.put(entity.getId(), System.currentTimeMillis());
-      }
-   }
-
-   private void onGameMessage(Component message) {
-      Minecraft mc = Minecraft.getInstance();
-      if (mc.player == null || mc.level == null || !(message.getContents() instanceof TranslatableContents death)) {
-         return;
-      }
-
-      Object[] args = death.getArgs();
-      if (!death.getKey().startsWith("death.") || args.length < 2) {
-         return;
-      }
-
-      String killer = plain(args[1]);
-      if (!killer.equals(mc.player.getName().getString()) && !killer.equals(mc.player.getDisplayName().getString())) {
-         return;
-      }
-
-      String victim = plain(args[0]);
-      for (Player player : mc.level.players()) {
-         if (player != mc.player && (victim.equals(player.getName().getString()) || victim.equals(player.getDisplayName().getString()))) {
-            this.onKill(player);
-            return;
-         }
-      }
-   }
-
-   private static String plain(Object arg) {
-      return arg instanceof Component component ? component.getString() : String.valueOf(arg);
    }
 
    @Override
@@ -241,8 +124,6 @@ public final class KillEffectsModule extends Module {
       Minecraft mc = Minecraft.getInstance();
       ClientLevel level = mc.level;
       if (level != this.boundLevel) {
-         this.recent.clear();
-         this.counted.clear();
          this.bursts.clear();
          if (level == null) {
             this.streak = 0;
@@ -252,43 +133,17 @@ public final class KillEffectsModule extends Module {
       }
 
       LocalEntities.tick(level);
-      if (level == null || mc.player == null) {
-         return;
-      }
-
-      boolean dead = mc.player.isDeadOrDying();
-      if (dead && !this.wasDead) {
-         this.streak = 0;
-      }
-
-      this.wasDead = dead;
-      long now = System.currentTimeMillis();
-      Iterator<Map.Entry<Integer, Long>> it = this.recent.entrySet().iterator();
-      while (it.hasNext()) {
-         Map.Entry<Integer, Long> entry = it.next();
-         Entity entity = level.getEntity(entry.getKey());
-         if (entity instanceof LivingEntity living && living.isDeadOrDying()) {
-            it.remove();
-            this.onKill(living);
-         } else if (now - entry.getValue() > WINDOW_MS) {
-            it.remove();
-         }
-      }
-
-      this.counted.values().removeIf(time -> now - time > COUNTED_MS);
-      if (!mc.isPaused()) {
+      if (level != null && !mc.isPaused()) {
          this.bursts.removeIf(burst -> !burst.tick(level));
       }
    }
 
-   private void onKill(LivingEntity victim) {
+   private void celebrate(LivingEntity victim) {
       Minecraft mc = Minecraft.getInstance();
-      if (mc.player == null || mc.level == null || victim == mc.player || this.counted.containsKey(victim.getId())) {
+      if (mc.player == null || mc.level == null) {
          return;
       }
 
-      this.counted.put(victim.getId(), System.currentTimeMillis());
-      this.recent.remove(victim.getId());
       this.streak++;
       String name = victim.getName().getString();
       this.play(mc.level, victim.position(), victim.getBbHeight(), name, this.streak);
