@@ -70,6 +70,8 @@ import org.lwjgl.glfw.GLFW;
 public final class VentiClient implements ClientModInitializer {
    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("venti", "keys"));
    private KeyMapping openGui;
+   /** Opens chat with the Venti command prefix typed, like vanilla's / key. Only while the Commands module is on. */
+   private KeyMapping openCommand;
    private KeyMapping playPause;
    private KeyMapping next;
    private KeyMapping previous;
@@ -124,6 +126,7 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new CommandsModule());
       // VENTI-MODULES: further modules are registered here.
       this.openGui = register("key.venti.gui", InputConstants.KEY_RSHIFT);
+      this.openCommand = register("key.venti.command", InputConstants.KEY_MINUS);
       //? if >=26.3 {
       /*this.playPause = register("key.venti.play_pause", InputConstants.UNKNOWN.getValue());
       this.next = register("key.venti.next", InputConstants.UNKNOWN.getValue());
@@ -170,6 +173,13 @@ public final class VentiClient implements ClientModInitializer {
    private void tick(Minecraft client) {
       while (this.openGui.consumeClick()) {
          openRequested = true;
+      }
+
+      while (this.openCommand.consumeClick()) {
+         dev.venti.modules.commands.CommandsModule commands = dev.venti.modules.commands.CommandsModule.get();
+         if (commands != null && commands.isEnabled() && Mc.screen() == null && client.player != null) {
+            Mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen(commands.prefix(), false));
+         }
       }
 
       if (this.devOpenPending && Mc.screen() instanceof net.minecraft.client.gui.screens.TitleScreen) {

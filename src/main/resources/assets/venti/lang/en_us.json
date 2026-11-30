@@ -1,6 +1,7 @@
 {
   "key.category.venti.keys": "Venti",
   "key.venti.gui": "Open Venti GUI",
+  "key.venti.command": "Open Venti Command (-)",
   "key.venti.play_pause": "Spotify: Play / Pause",
   "key.venti.next": "Spotify: Next Track",
   "key.venti.previous": "Spotify: Previous Track",
