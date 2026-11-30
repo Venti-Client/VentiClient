@@ -72,7 +72,8 @@ final class ClickGui {
 
    /** HUD layout editing: the Spotify, HUD or Hotkeys page is open. */
    boolean editingHud() {
-      return this.open instanceof SpotifyHud || this.open instanceof HudModule || this.open instanceof HotkeysModule || this.open instanceof dev.venti.modules.hud.FpsCounterModule;
+      return this.open instanceof SpotifyHud || this.open instanceof HudModule || this.open instanceof HotkeysModule || this.open instanceof dev.venti.modules.hud.FpsCounterModule
+         || this.open instanceof dev.venti.modules.rivals.RivalsModule;
    }
 
    void saveAll() {

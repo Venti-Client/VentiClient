@@ -87,6 +87,8 @@ public final class NametagsModule extends Module {
       ItemStackRenderState item;
       /** Worn armor from Hide Armor, head to feet, empty slots left out. Null when that row is off. */
       List<ItemStackRenderState> armor;
+      /** Your head-to-head record with this player from Rivals ("3–1"), or null. */
+      Component rival;
 
       /** False when blocks hide the player from the camera; the tag is then not drawn at all. */
       public boolean visible() {
@@ -135,6 +137,8 @@ public final class NametagsModule extends Module {
       if (!module.isEnabled()) {
          return tag;
       }
+
+      tag.rival = dev.venti.modules.rivals.RivalsModule.nametagLine(player.getUUID(), player.getGameProfile().name());
 
       if (module.ping.get() && mc.getConnection() != null) {
          PlayerInfo info = mc.getConnection().getPlayerInfo(player.getUUID());
@@ -202,12 +206,14 @@ public final class NametagsModule extends Module {
       boolean hasItem = tag.item != null;
       boolean secondRow = hasItem || tag.distanceText != null;
       int armorCount = tag.armor != null ? tag.armor.size() : 0;
+      int rivalW = tag.rival != null ? font.width(tag.rival) : 0;
+      int rivalShift = tag.rival != null ? 9 + ROW_GAP : 0;
       int row1W = nameW + (tag.pingText != null ? 5 + pingW : 0);
       int row2W = (hasItem ? ICON_SIZE : 0) + (hasItem && distW > 0 ? TEXT_GAP : 0) + distW;
       int armorIcon = Math.round(ICON_SIZE * HideArmorModule.iconScale());
       int armorW = armorCount > 0 ? armorCount * armorIcon + (armorCount - 1) * ARMOR_GAP : 0;
-      int panelW = Math.max(Math.max(row1W, row2W), armorW) + PADDING * 2;
-      int panelH = PADDING * 2 + 9 + (secondRow ? ROW_GAP + ICON_SIZE : 0) + (armorCount > 0 ? ROW_GAP + armorIcon : 0);
+      int panelW = Math.max(Math.max(Math.max(row1W, row2W), armorW), rivalW) + PADDING * 2;
+      int panelH = PADDING * 2 + 9 + rivalShift + (secondRow ? ROW_GAP + ICON_SIZE : 0) + (armorCount > 0 ? ROW_GAP + armorIcon : 0);
       float fade = state.isDiscrete ? 0.5F : 1.0F;
       float surface = Math.max(0.0F, Math.min(1.0F, module.backgroundAlpha.get())) * fade;
       float chrome = Math.min(1.0F, surface * 2.0F);
@@ -256,8 +262,12 @@ public final class NametagsModule extends Module {
          queue.submitText(matrices, left + nameW + 5, textY, Component.literal(tag.pingText).getVisualOrderText(), shadow, DisplayMode.NORMAL, light, scaleAlpha(tag.pingColor, fade), 0, 0);
       }
 
+      if (tag.rival != null) {
+         queue.submitText(matrices, left, textY + 9 + ROW_GAP, tag.rival.getVisualOrderText(), shadow, DisplayMode.NORMAL, light, scaleAlpha(TEXT_NAME, fade), 0, 0);
+      }
+
       if (secondRow) {
-         int rowY = textY + 9 + ROW_GAP;
+         int rowY = textY + 9 + ROW_GAP + rivalShift;
          int cursor = left;
          if (hasItem) {
             submitIcon(tag.item, matrices, queue, light, cursor, rowY, ICON_SIZE);
@@ -270,7 +280,7 @@ public final class NametagsModule extends Module {
       }
 
       if (armorCount > 0) {
-         int rowY = textY + 9 + ROW_GAP + (secondRow ? ICON_SIZE + ROW_GAP : 0);
+         int rowY = textY + 9 + ROW_GAP + rivalShift + (secondRow ? ICON_SIZE + ROW_GAP : 0);
          int cursor = -armorW / 2;
          for (ItemStackRenderState icon : tag.armor) {
             submitIcon(icon, matrices, queue, light, cursor, rowY, armorIcon);
