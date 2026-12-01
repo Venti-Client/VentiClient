@@ -1,9 +1,15 @@
 package dev.venti.modules.character;
 
 import dev.venti.modules.character.designs.Aoi;
+import dev.venti.modules.character.designs.Bruno;
+import dev.venti.modules.character.designs.Kiko;
 import dev.venti.modules.character.designs.Luna;
 import dev.venti.modules.character.designs.Mika;
+import dev.venti.modules.character.designs.Nova;
+import dev.venti.modules.character.designs.Puffpaw;
 import dev.venti.modules.character.designs.Sakura;
+import dev.venti.modules.character.designs.Tango;
+import dev.venti.modules.character.designs.Thump;
 import dev.venti.modules.character.kit.BakedDesign;
 import dev.venti.modules.character.kit.CharacterDesign;
 import java.util.ArrayList;
@@ -17,7 +23,13 @@ public final class CharacterCatalog {
       new Sakura(),
       new Luna(),
       new Mika(),
-      new Aoi()
+      new Aoi(),
+      new Tango(),
+      new Bruno(),
+      new Nova(),
+      new Kiko(),
+      new Thump(),
+      new Puffpaw()
    );
    private static volatile List<CharacterDesign> designs = BUILT_IN;
 

@@ -227,6 +227,7 @@ public final class CharacterBuilder {
                maxY,
                hip,
                rig.firstPersonArms,
+               rig.fourLegs,
                total
             );
          }

@@ -32,6 +32,34 @@ public final class Motion {
    float damping;
    float bend;
    float limit = 80.0F;
+   float wagPitch;
+   float wagYaw;
+   float wagRoll;
+   float wagRate;
+   float wagPhase;
+   float twitchPitch;
+   float twitchYaw;
+   float twitchRoll;
+   float twitchEvery;
+   float twitchLength;
+   float twitchSeed;
+   float jumpPitch;
+   float jumpYaw;
+   float jumpRoll;
+   float scaleRest = 1.0F;
+   float scaleTwitch;
+   float scaleJump;
+   float scaleIdle;
+   float scaleStep;
+   float scaleSprint;
+   float flapPitch;
+   float flapRoll;
+   float flapRate;
+   float scaleX = 1.0F;
+   float scaleY = 1.0F;
+   float scaleZ = 1.0F;
+   /** Values per motion slot written by {@link #target}: pitch, yaw, roll (radians) and the {@link #scale} factor. */
+   public static final int CHANNELS = 4;
 
    public static Motion none() {
       return new Motion();
@@ -129,10 +157,139 @@ public final class Motion {
       return this;
    }
 
+   // Secondary motion. These layer on top of the rest/idle/walk terms above and are driven by the extra inputs in
+   // Motion.Input: the activity clock (beat), sprinting and the jump envelope. All angles are in degrees.
+
+   /**
+    * A continuous swish (tail wag) on the activity clock: about {@code cyclesPerBeat} cycles a second when standing,
+    * roughly 2.5x that while walking and 4x while sprinting, without phase jumps when the pace changes.
+    */
+   public Motion wag(float pitch, float yaw, float roll, float cyclesPerBeat) {
+      this.wagPitch = pitch;
+      this.wagYaw = yaw;
+      this.wagRoll = roll;
+      this.wagRate = cyclesPerBeat;
+      return this;
+   }
+
+   public Motion wagPhase(float degrees) {
+      this.wagPhase = degrees * (float) (Math.PI / 180.0);
+      return this;
+   }
+
+   /**
+    * An occasional short flick (ear twitch, blink): roughly once every {@code everySeconds} seconds, at a pseudo-random
+    * moment within each window, the part swings to the given angles and back over {@code lengthSeconds}. Parts with a
+    * different {@code seed} twitch at different moments.
+    */
+   public Motion twitch(float pitch, float yaw, float roll, float everySeconds, float lengthSeconds, int seed) {
+      this.twitchPitch = pitch;
+      this.twitchYaw = yaw;
+      this.twitchRoll = roll;
+      this.twitchEvery = Math.max(0.5F, everySeconds);
+      this.twitchLength = Math.max(0.02F, Math.min(this.twitchEvery * 0.5F, lengthSeconds));
+      this.twitchSeed = seed;
+      return this;
+   }
+
+   /** Angles added while the wearer is jumping (scaled by the 0..1 jump envelope). */
+   public Motion jump(float pitch, float yaw, float roll) {
+      this.jumpPitch = pitch;
+      this.jumpYaw = yaw;
+      this.jumpRoll = roll;
+      return this;
+   }
+
+   /**
+    * Scales a rigid part (one without {@link #bend}) about its pivot: {@code rest} normally, plus {@code onTwitch} at the
+    * peak of a {@link #twitch} and {@code onJump} at the peak of a jump. A rest of 0 hides the part until it is needed
+    * (a blinking eyelid, a jetpack puff). The axes say which local axes scale (1) or stay (0).
+    */
+   public Motion scale(float rest, float onTwitch, float onJump) {
+      this.scaleRest = rest;
+      this.scaleTwitch = onTwitch;
+      this.scaleJump = onJump;
+      return this;
+   }
+
+   /** Adds a gentle idle pulse to the scale, on the {@link #idle} clock: a breathing belly or an idle bounce. */
+   public Motion breathe(float amount) {
+      this.scaleIdle = amount;
+      return this;
+   }
+
+   /**
+    * Adds a pulse to the scale on every step while walking (twice per stride, peaking where {@link #walk} with the same
+    * walkPhase peaks either way): a squash on each drum tap, a bob on each long stride.
+    */
+   public Motion step(float amount) {
+      this.scaleStep = amount;
+      return this;
+   }
+
+   /** Adds to the scale while sprinting (eased in and out with the sprint amount): a puffed-up body. */
+   public Motion sprint(float amount) {
+      this.scaleSprint = amount;
+      return this;
+   }
+
+   /** Flaps back and forth at {@code cyclesPerSecond} while airborne after a jump (scaled by the jump envelope). */
+   public Motion flap(float pitch, float roll, float cyclesPerSecond) {
+      this.flapPitch = pitch;
+      this.flapRoll = roll;
+      this.flapRate = cyclesPerSecond;
+      return this;
+   }
+
+   public Motion scaleAxes(float x, float y, float z) {
+      this.scaleX = x;
+      this.scaleY = y;
+      this.scaleZ = z;
+      return this;
+   }
+
+   public float scaleRest() {
+      return this.scaleRest;
+   }
+
+   public float scaleX(float k) {
+      return 1.0F + (k - 1.0F) * this.scaleX;
+   }
+
+   public float scaleY(float k) {
+      return 1.0F + (k - 1.0F) * this.scaleY;
+   }
+
+   public float scaleZ(float k) {
+      return 1.0F + (k - 1.0F) * this.scaleZ;
+   }
+
+   /** 0..1 pulse of the occasional twitch at {@code time} seconds. */
+   float twitchPulse(float time) {
+      if (this.twitchEvery <= 0.0F) {
+         return 0.0F;
+      } else {
+         float t = time + this.twitchSeed * 1.37F;
+         float window = (float)Math.floor(t / this.twitchEvery);
+         float h = (float)Math.sin((window + this.twitchSeed * 7.13F) * 12.9898F) * 43758.547F;
+         h -= (float)Math.floor(h);
+         float start = window * this.twitchEvery + h * (this.twitchEvery - this.twitchLength);
+         float local = (t - start) / this.twitchLength;
+         return local > 0.0F && local < 1.0F ? (float)Math.sin(local * Math.PI) : 0.0F;
+      }
+   }
+
    public Motion mirrored() {
       Motion m = this.copy();
       m.restYaw = -this.restYaw;
       m.restRoll = -this.restRoll;
+      m.flapRoll = -this.flapRoll;
+      m.wagYaw = -this.wagYaw;
+      m.wagRoll = -this.wagRoll;
+      m.twitchYaw = -this.twitchYaw;
+      m.twitchRoll = -this.twitchRoll;
+      m.jumpYaw = -this.jumpYaw;
+      m.jumpRoll = -this.jumpRoll;
       m.follow = this.follow == null ? null : this.follow.opposite();
       return m;
    }
@@ -163,6 +320,32 @@ public final class Motion {
       m.damping = this.damping;
       m.bend = this.bend;
       m.limit = this.limit;
+      m.wagPitch = this.wagPitch;
+      m.wagYaw = this.wagYaw;
+      m.wagRoll = this.wagRoll;
+      m.wagRate = this.wagRate;
+      m.wagPhase = this.wagPhase;
+      m.twitchPitch = this.twitchPitch;
+      m.twitchYaw = this.twitchYaw;
+      m.twitchRoll = this.twitchRoll;
+      m.twitchEvery = this.twitchEvery;
+      m.twitchLength = this.twitchLength;
+      m.twitchSeed = this.twitchSeed;
+      m.jumpPitch = this.jumpPitch;
+      m.jumpYaw = this.jumpYaw;
+      m.jumpRoll = this.jumpRoll;
+      m.scaleRest = this.scaleRest;
+      m.scaleTwitch = this.scaleTwitch;
+      m.scaleJump = this.scaleJump;
+      m.scaleIdle = this.scaleIdle;
+      m.scaleStep = this.scaleStep;
+      m.scaleSprint = this.scaleSprint;
+      m.flapPitch = this.flapPitch;
+      m.flapRoll = this.flapRoll;
+      m.flapRate = this.flapRate;
+      m.scaleX = this.scaleX;
+      m.scaleY = this.scaleY;
+      m.scaleZ = this.scaleZ;
       return m;
    }
 
@@ -173,12 +356,25 @@ public final class Motion {
    public void target(Motion.Input in, Bone parent, float[] out) {
       float speed = Math.min(1.0F, Math.max(0.0F, in.walkSpeed));
       float idle = (float)Math.sin(in.time * this.idleRate * (float) (Math.PI * 2) + this.idlePhase);
-      float walk = (float)Math.sin(in.walkPos * 0.6662F * this.walkRate + this.walkPhase) * speed;
+      float walkWave = (float)Math.sin(in.walkPos * 0.6662F * this.walkRate + this.walkPhase);
+      float walk = walkWave * speed;
+      float step = speed * walkWave * walkWave * walkWave * walkWave;
       float turn = Math.max(-1.5F, Math.min(1.5F, in.turnRate / 180.0F));
+      float wag = this.wagRate == 0.0F ? 0.0F : (float)Math.sin(in.beat * this.wagRate * (float) (Math.PI * 2) + this.wagPhase);
+      float twitch = this.twitchPulse(in.time);
+      float jump = in.jump;
+      float flap = this.flapRate == 0.0F ? 0.0F : jump * (float)Math.sin(in.time * this.flapRate * (float) (Math.PI * 2));
       int p = parent.ordinal();
-      float pitch = (this.restPitch + this.idlePitch * idle + this.walkPitch * walk + this.drag * speed) * (float) (Math.PI / 180.0) - this.hang * in.pitch[p];
-      float yaw = (this.restYaw + this.idleYaw * idle + this.walkYaw * walk + this.turnYaw * turn) * (float) (Math.PI / 180.0);
-      float roll = (this.restRoll + this.idleRoll * idle + this.walkRoll * walk + this.turnRoll * turn) * (float) (Math.PI / 180.0);
+      float pitch = (this.restPitch + this.idlePitch * idle + this.walkPitch * walk + this.drag * speed
+            + this.wagPitch * wag + this.twitchPitch * twitch + this.jumpPitch * jump + this.flapPitch * flap)
+         * (float) (Math.PI / 180.0)
+         - this.hang * in.pitch[p];
+      float yaw = (this.restYaw + this.idleYaw * idle + this.walkYaw * walk + this.turnYaw * turn
+            + this.wagYaw * wag + this.twitchYaw * twitch + this.jumpYaw * jump)
+         * (float) (Math.PI / 180.0);
+      float roll = (this.restRoll + this.idleRoll * idle + this.walkRoll * walk + this.turnRoll * turn
+            + this.wagRoll * wag + this.twitchRoll * twitch + this.jumpRoll * jump + this.flapRoll * flap)
+         * (float) (Math.PI / 180.0);
       if (this.follow != null) {
          int f = this.follow.ordinal();
          pitch += soft(this.followAmount * (in.pitch[f] - in.pitch[p]), this.followLimit);
@@ -190,6 +386,10 @@ public final class Motion {
       out[0] = Math.max(-lim, Math.min(lim, pitch));
       out[1] = Math.max(-lim, Math.min(lim, yaw));
       out[2] = Math.max(-lim, Math.min(lim, roll));
+      if (out.length > 3) {
+         out[3] = Math.max(0.0F, this.scaleRest + this.scaleTwitch * twitch + this.scaleJump * jump + this.scaleIdle * idle
+               + this.scaleStep * step + this.scaleSprint * in.sprint);
+      }
    }
 
    static float soft(float radians, float limitDegrees) {
@@ -229,6 +429,12 @@ public final class Motion {
       public float walkPos;
       public float walkSpeed;
       public float turnRate;
+      /** Activity clock in seconds: runs at 1x standing, faster while walking and sprinting (drives wag). */
+      public float beat;
+      /** 0..1, how much the wearer is sprinting. */
+      public float sprint;
+      /** 0..1 envelope that rises quickly on a jump and fades out after it. */
+      public float jump;
       public final float[] pitch = new float[6];
       public final float[] yaw = new float[6];
       public final float[] roll = new float[6];

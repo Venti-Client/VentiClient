@@ -48,6 +48,21 @@ final class CharacterJoints {
       }
    }
 
+   /** 0..1 arc of an attack swing by the given arm (0 when that arm isn't swinging). */
+   static float swipe(AvatarRenderState state, HumanoidArm arm) {
+      //? if >=26.3 {
+      /*net.minecraft.world.entity.LivingEntity.SwingDescription current = state.currentSwing;
+      if (current == null || state.swingAnimation <= 0.0F) {
+         return 0.0F;
+      }
+
+      HumanoidArm swingArm = current.hand() == net.minecraft.world.InteractionHand.MAIN_HAND ? state.mainArm : state.mainArm.getOpposite();
+      return swingArm == arm ? Mth.sin(state.swingAnimation * (float) Math.PI) : 0.0F;
+      *///?} else {
+      return state.attackTime > 0.0F && state.attackArm == arm ? Mth.sin(state.attackTime * (float) Math.PI) : 0.0F;
+      //?}
+   }
+
    private static float elbow(AvatarRenderState state, Bone bone, float swing) {
       boolean right = bone == Bone.RIGHT_ARM;
       ArmPose pose = right ? state.rightArmPose : state.leftArmPose;

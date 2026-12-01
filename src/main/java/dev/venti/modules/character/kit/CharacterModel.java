@@ -20,6 +20,8 @@ public final class CharacterModel {
    public final float maxY;
    public final float hipY;
    public final boolean firstPersonArms;
+   /** Four-legged character (Rig.fourLegs): arm bones are front legs, leg bones hind legs. */
+   public final boolean fourLegs;
    public final long buildMillis;
 
    CharacterModel(
@@ -40,6 +42,29 @@ public final class CharacterModel {
       boolean firstPersonArms,
       long buildMillis
    ) {
+      this(id, name, detail, scale, parts, motionSlots, atlasWidth, atlasHeight, atlasMips, whiteU, whiteV, minY, maxY, hipY, firstPersonArms, false, buildMillis);
+   }
+
+   CharacterModel(
+      String id,
+      String name,
+      Detail detail,
+      float scale,
+      PartMesh[] parts,
+      int motionSlots,
+      int atlasWidth,
+      int atlasHeight,
+      int[][] atlasMips,
+      float whiteU,
+      float whiteV,
+      float minY,
+      float maxY,
+      float hipY,
+      boolean firstPersonArms,
+      boolean fourLegs,
+      long buildMillis
+   ) {
+      this.fourLegs = fourLegs;
       this.id = id;
       this.name = name;
       this.detail = detail;

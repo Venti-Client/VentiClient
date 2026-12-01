@@ -17,7 +17,7 @@ final class CharacterMotion {
    private static final long FORGET_NANOS = 20000000000L;
    private static final Int2ObjectOpenHashMap<CharacterMotion.State> STATES = new Int2ObjectOpenHashMap();
    private static final Motion.Input INPUT = new Motion.Input();
-   private static final float[] TARGET = new float[3];
+   private static final float[] TARGET = new float[Motion.CHANNELS];
    private static long prunedAt;
 
    private CharacterMotion() {
@@ -49,8 +49,12 @@ final class CharacterMotion {
                st.turnRate = 0.0F;
             }
 
+            st.secondary(state, dt);
             Motion.Input in = INPUT;
             in.time = state.ageInTicks / 20.0F;
+            in.beat = st.beat;
+            in.sprint = st.sprint;
+            in.jump = st.jump;
             in.walkPos = state.walkAnimationPos;
             in.walkSpeed = state.walkAnimationSpeed;
             in.turnRate = st.turnRate;
@@ -65,7 +69,9 @@ final class CharacterMotion {
                if (part.motionSlot >= 0 && part.motion != null) {
                   part.motion.target(in, part.bone, TARGET);
                   part.motion.step(st.spring, part.motionSlot * 6, TARGET, dt);
-                  System.arraycopy(st.spring, part.motionSlot * 6, st.angles, part.motionSlot * 3, 3);
+                  int o = part.motionSlot * Motion.CHANNELS;
+                  System.arraycopy(st.spring, part.motionSlot * 6, st.angles, o, 3);
+                  st.angles[o + 3] = TARGET[3];
                }
             }
 
@@ -88,6 +94,16 @@ final class CharacterMotion {
       }
    }
 
+   /** Writes the wearer's sprint, jump, airborne and landing envelopes (0..1, as of the last frame) to {@code out}. */
+   static float[] secondary(int id, float[] out) {
+      CharacterMotion.State st = (CharacterMotion.State)STATES.get(id);
+      out[0] = st == null ? 0.0F : st.sprint;
+      out[1] = st == null ? 0.0F : st.jump;
+      out[2] = st == null ? 0.0F : st.air;
+      out[3] = st == null ? 0.0F : st.land;
+      return out;
+   }
+
    static void clear() {
       STATES.clear();
    }
@@ -100,15 +116,65 @@ final class CharacterMotion {
       float bodyRot;
       float turnRate;
       long nanos;
+      double x = Double.NaN;
+      double y;
+      double z;
+      float beat;
+      float sprint;
+      float jump;
+      float air;
+      float land;
+      boolean falling;
 
       State(CharacterModel model) {
          this.model = model;
          this.spring = new float[model.motionSlots * 6];
-         this.angles = new float[model.motionSlots * 3];
+         this.angles = new float[model.motionSlots * Motion.CHANNELS];
 
          for (int i = 0; i < model.motionSlots; i++) {
             this.spring[i * 6] = Float.NaN;
+            this.angles[i * Motion.CHANNELS + 3] = 1.0F;
          }
+      }
+
+      // Secondary-motion inputs: the activity clock, sprint amount and jump envelope, from the wearer's movement.
+      void secondary(AvatarRenderState state, float dt) {
+         boolean first = Double.isNaN(this.x);
+         double dx = state.x - this.x;
+         double dy = state.y - this.y;
+         double dz = state.z - this.z;
+         this.x = state.x;
+         this.y = state.y;
+         this.z = state.z;
+         if (first || dt <= 0.0F || dt > 0.25F) {
+            return;
+         }
+
+         float flat = (float)Math.sqrt(dx * dx + dz * dz) / dt;
+         float rise = (float)dy / dt;
+         if (flat > 40.0F || Math.abs(rise) > 40.0F) {
+            return;
+         }
+
+         float speed = Math.min(1.0F, state.walkAnimationSpeed);
+         float sprinting = state.isCrouching || state.isVisuallySwimming ? 0.0F : Mth.clamp((flat - 4.6F) / 0.8F, 0.0F, 1.0F) * speed;
+         this.sprint += (sprinting - this.sprint) * Math.min(1.0F, dt * 6.0F);
+         this.beat += dt * (1.0F + 1.5F * speed + 1.5F * this.sprint);
+         if (this.beat > 3600.0F) {
+            this.beat -= 3600.0F;
+         }
+
+         float lift = state.isFallFlying || state.isPassenger ? 0.0F : Mth.clamp((rise - 1.5F) / 4.0F, 0.0F, 1.0F);
+         this.jump = lift > this.jump ? this.jump + (lift - this.jump) * Math.min(1.0F, dt * 25.0F) : Math.max(0.0F, this.jump - dt * 2.2F);
+         boolean flying = state.isFallFlying || state.isPassenger || state.isVisuallySwimming || state.isInWater;
+         float airborne = !flying && Math.abs(rise) > 1.2F ? 1.0F : 0.0F;
+         this.air += (airborne - this.air) * Math.min(1.0F, dt * 12.0F);
+         if (this.falling && rise > -0.5F && !flying) {
+            this.land = 1.0F;
+         }
+
+         this.falling = rise < -2.5F;
+         this.land = Math.max(0.0F, this.land - dt * 4.0F);
       }
    }
 }
