@@ -23,8 +23,13 @@ public final class HudModule extends Module {
    private final ModeSetting armorLayout = this.add("armor-layout", new ModeSetting("Armor Layout", "Row", "Row", "Column"));
    private final ModeSetting armorWear = this.add("armor-wear", new ModeSetting("Wear As", "Gauge", "Gauge", "Percent", "Gauge + Percent"));
    private final BooleanSetting armorHands = this.add("armor-hands", new BooleanSetting("Include Hands", false));
-   private final BooleanSetting itemCooldowns = this.add("item-cooldowns", new BooleanSetting("Cooldown", true));
-   private final ModeSetting cooldownDial = this.add("cooldown-dial", new ModeSetting("Cooldown Dial", "Halo", "Halo", "Sandbar"));
+   private final BooleanSetting itemCooldowns = this.add("item-cooldowns", new BooleanSetting("Item Cooldowns", true));
+   // Key kept from the old "Cooldown Dial" setting so saved configs keep their style.
+   private final ModeSetting cooldownStyle = this.add(
+      "cooldown-dial", new ModeSetting("Cooldown Style", "Radial", "Radial", "Bars", "Chips", "Halo", "Sandbar")
+   );
+   private final BooleanSetting cooldownNames = this.add("cooldown-names", new BooleanSetting("Show Names", true));
+   private final NumberSetting cooldownMax = this.add("cooldown-max", new NumberSetting("Max Entries", 6.0F, 1.0F, 12.0F).step(1.0F));
    private final BooleanSetting shadow = this.add("shadow", new BooleanSetting("Shadow", true));
    private final ColorSetting background = this.add("background", new ColorSetting("Background Color", 0xFF16181D));
    private final NumberSetting rowOpacity = this.add("row-opacity", new NumberSetting("List Opacity", 0.6F, 0.2F, 1.0F).step(0.01F));
@@ -39,7 +44,9 @@ public final class HudModule extends Module {
       this.armorLayout.visibleWhen(this.armorStatus::get);
       this.armorWear.visibleWhen(this.armorStatus::get);
       this.armorHands.visibleWhen(this.armorStatus::get);
-      this.cooldownDial.visibleWhen(this.itemCooldowns::get);
+      this.cooldownStyle.visibleWhen(this.itemCooldowns::get);
+      this.cooldownNames.visibleWhen(() -> this.itemCooldowns.get() && this.cooldownStyle.is("Radial"));
+      this.cooldownMax.visibleWhen(this.itemCooldowns::get);
    }
 
    public static HudModule get() {
@@ -70,8 +77,22 @@ public final class HudModule extends Module {
       return this.itemCooldowns.get();
    }
 
-   boolean cooldownSandbar() {
-      return this.cooldownDial.is("Sandbar");
+   CooldownTray.Style cooldownStyle() {
+      return switch (this.cooldownStyle.get()) {
+         case "Bars" -> CooldownTray.Style.BARS;
+         case "Chips" -> CooldownTray.Style.CHIPS;
+         case "Halo" -> CooldownTray.Style.HALO;
+         case "Sandbar" -> CooldownTray.Style.SANDBAR;
+         default -> CooldownTray.Style.RADIAL;
+      };
+   }
+
+   boolean cooldownNames() {
+      return this.cooldownNames.get();
+   }
+
+   int cooldownMaxEntries() {
+      return Math.max(1, Math.round(this.cooldownMax.get()));
    }
 
    boolean shadow() {
