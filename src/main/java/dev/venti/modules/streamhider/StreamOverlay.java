@@ -249,8 +249,15 @@ public final class StreamOverlay {
 
                fakeMask = frame & 2199023255551L;
                fakeScale = scale;
-               layers(mc, win, frame, scale, windowX, windowY, opaque, selection, hover);
-               TextPanels.update(win, scale, windowX, windowY);
+               // Tabbed out, or the screen is being resized: the stream keeps its fake items, but the overlay pauses.
+               // Reading textures back and repainting the overlay while the game's swapchain is torn down on focus loss
+               // crashed some drivers (seen on AMD), and nothing on the overlay is visible behind other windows anyway.
+               if (!mc.isWindowActive() || Mc.mainTarget().width <= 0 || Mc.mainTarget().height <= 0) {
+                  hideAll();
+               } else {
+                  layers(mc, win, frame, scale, windowX, windowY, opaque, selection, hover);
+                  TextPanels.update(win, scale, windowX, windowY);
+               }
             }
          } catch (LinkageError | RuntimeException var11) {
             fakeMask = 0L;
