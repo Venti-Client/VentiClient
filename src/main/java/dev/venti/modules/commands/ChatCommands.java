@@ -398,7 +398,7 @@ public final class ChatCommands {
 
    private static int mix() {
       Theme theme = Theme.get();
-      return theme == null ? VentiChat.VIOLET : theme.accentRgb();
+      return theme == null ? VentiChat.BLUE : theme.accentRgb();
    }
 
    /** Clickable text that puts {@code command} in the chat box. */

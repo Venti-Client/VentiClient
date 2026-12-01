@@ -15,7 +15,7 @@ public final class Theme extends Module {
    final ModeSetting guiStyle = this.add("gui-style", new ModeSetting("GUI Style", "Venti", "Venti", "Panels"));
    final ModeSetting moduleView = this.add("module-view", new ModeSetting("Module View", "List", "List", "Grid"));
    final ModeSetting descriptions = this.add("descriptions", new ModeSetting("Descriptions", "Mouse", "Mouse", "Off"));
-   final ColorSetting accent = this.add("accent", new ColorSetting("Accent Color", 0xFF8B7CF7));
+   final ColorSetting accent = this.add("accent", new ColorSetting("Accent Color", 0xFF3D6FE8));
    final ColorSetting panel = this.add("panel", new ColorSetting("Panel Color", 0xFF111026));
    final NumberSetting panelOpacity = this.add("panel-opacity", new NumberSetting("Panel Opacity", 0.94F, 0.3F, 1.0F).step(0.01F));
    final StringSetting headerImage = this.add("header-image", new StringSetting("Header Image", "").files(IMAGE_TYPES));

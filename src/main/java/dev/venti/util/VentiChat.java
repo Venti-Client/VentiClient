@@ -17,8 +17,8 @@ import net.minecraft.resources.Identifier;
  * The look is set on the Commands module page and applies even while commands are off.
  */
 public final class VentiChat {
-   public static final int VIOLET = 0x8B7CF7;
-   public static final int LAVENDER = 0xD9CFFF;
+   public static final int BLUE = 0x3D6FE8;
+   public static final int ICE = 0xA9C4FF;
    public static final int GREEN = 0x6EE7A0;
    public static final int RED = 0xFF6B7A;
    public static final int MUTED = 0x8C88A3;
@@ -104,8 +104,8 @@ public final class VentiChat {
       boolean bold = c == null || c.boldPrefix();
       int font = c == null ? 0 : c.fontIndex();
       int bracketColor = c == null ? MUTED : c.bracketColor();
-      int from = c == null ? VIOLET : c.colorFrom();
-      int to = c == null ? LAVENDER : c.colorTo();
+      int from = c == null ? BLUE : c.colorFrom();
+      int to = c == null ? ICE : c.colorTo();
       if ("Theme Accent".equals(mode)) {
          from = accent();
          to = mix(from, 0xFFFFFF, 0.55F);
@@ -198,7 +198,7 @@ public final class VentiChat {
 
    private static int accent() {
       Theme theme = Theme.get();
-      return theme == null ? VIOLET : theme.accentRgb();
+      return theme == null ? BLUE : theme.accentRgb();
    }
 
    static int mix(int a, int b, float t) {
