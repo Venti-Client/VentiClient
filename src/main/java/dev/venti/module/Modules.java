@@ -3,6 +3,7 @@ package dev.venti.module;
 import dev.venti.compat.Mc;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 //? if >=26.3 {
@@ -28,6 +29,17 @@ public final class Modules {
 
    public static List<Module> all() {
       return Collections.unmodifiableList(ALL);
+   }
+
+   /** How menus and lists show modules: by category (in {@link ModuleCategory} order), then A to Z by display name. */
+   public static final Comparator<Module> DISPLAY_ORDER = Comparator.<Module>comparingInt(module -> module.category().ordinal())
+      .thenComparing(Module::name, String.CASE_INSENSITIVE_ORDER);
+
+   /** Every module in {@link #DISPLAY_ORDER}, independent of registration order. */
+   public static List<Module> sorted() {
+      List<Module> out = new ArrayList<>(ALL);
+      out.sort(DISPLAY_ORDER);
+      return out;
    }
 
    @SuppressWarnings("unchecked")

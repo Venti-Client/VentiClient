@@ -74,7 +74,7 @@ final class PanelsGui {
       if (this.begin(category.label, x, y, s)) {
          this.header(category.label, iconFor(category), s, accent);
 
-         for (Module module : Modules.all()) {
+         for (Module module : theme.ordered()) {
             if (module.category() == category && !(module instanceof Theme)) {
                this.moduleRow(module, theme, s, accent);
             }
@@ -525,25 +525,27 @@ final class PanelsGui {
             }
          }
          case LAYOUT -> {
-            // HUD: a gauge, an arc with a needle.
-            dl.pathArcTo(cx, cy + r * 0.35F, r, (float)Math.PI, (float)(Math.PI * 2.0), 18);
-            dl.pathStroke(color, 0, t);
-            dl.addLine(cx, cy + r * 0.35F, cx + r * 0.5F, cy - r * 0.25F, color, t);
-            dl.addCircleFilled(cx, cy + r * 0.35F, r * 0.2F, color, 10);
+            // HUD: a small monitor on a stand, with a widget bar top-left and a dot bottom-right on its screen.
+            float top = cy - r * 0.9F;
+            float bottom = cy + r * 0.5F;
+            dl.addRect(cx - r, top, cx + r, bottom, color, r * 0.25F, 0, t);
+            dl.addRectFilled(cx - r * 0.62F, top + r * 0.32F, cx - r * 0.05F, top + r * 0.58F, color, r * 0.08F);
+            dl.addCircleFilled(cx + r * 0.52F, bottom - r * 0.38F, r * 0.15F, color, 8);
+            dl.addLine(cx, bottom, cx, cy + r * 0.82F, color, t);
+            dl.addLine(cx - r * 0.45F, cy + r * 0.9F, cx + r * 0.45F, cy + r * 0.9F, color, t);
          }
          case DOTS -> {
-            // Misc: a 2x2 grid of rounded tiles.
-            float g = r * 0.16F;
-            float k = r - g;
-            for (int i = 0; i < 4; i++) {
-               float x0 = i % 2 == 0 ? cx - r : cx + g;
-               float y0 = i < 2 ? cy - r : cy + g;
-               if (i == 3) {
-                  dl.addRect(x0, y0, x0 + k, y0 + k, color, r * 0.22F, 0, t);
-               } else {
-                  dl.addRectFilled(x0, y0, x0 + k, y0 + k, color, r * 0.22F);
-               }
-            }
+            // Misc: four little shapes, a filled circle, a triangle, a square and a plus.
+            float k = r * 0.4F;
+            float lx = cx - r * 0.52F;
+            float rx = cx + r * 0.52F;
+            float ty = cy - r * 0.52F;
+            float by = cy + r * 0.52F;
+            dl.addCircleFilled(lx, ty, k, color, 12);
+            dl.addTriangle(rx, ty - k, rx + k, ty + k * 0.8F, rx - k, ty + k * 0.8F, color, t * 0.85F);
+            dl.addRect(lx - k * 0.85F, by - k * 0.85F, lx + k * 0.85F, by + k * 0.85F, color, r * 0.06F, 0, t * 0.85F);
+            dl.addLine(rx - k, by, rx + k, by, color, t);
+            dl.addLine(rx, by - k, rx, by + k, color, t);
          }
          case MENU -> {
             for (int i = -1; i <= 1; i++) {

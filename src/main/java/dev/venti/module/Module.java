@@ -84,6 +84,12 @@ public abstract class Module {
       this.setEnabled(!this.settings.enabled);
    }
 
+   /** Re-reads this module's settings file (after it was edited on the Configs page) and starts or stops to match it. */
+   public final void reloadSettings() {
+      this.settings.load();
+      this.sync();
+   }
+
    /** Starts or stops the module to match the saved enabled flag. */
    final void sync() {
       if (this.settings.enabled && !this.running) {

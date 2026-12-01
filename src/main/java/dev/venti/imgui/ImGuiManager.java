@@ -141,6 +141,7 @@ public final class ImGuiManager {
    private ImFont menuBodyFont;
    private ImFont menuNameFont;
    private ImFont menuItemFont;
+   private ImFont monoFont;
    private short[] glyphRanges;
    /** CJK characters the HUD has asked for; only these are rasterized, keeping the atlas small. */
    private final it.unimi.dsi.fastutil.ints.IntOpenHashSet cjkGlyphs = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
@@ -218,6 +219,11 @@ public final class ImGuiManager {
 
    public ImFont moduleFont() {
       return this.moduleFont;
+   }
+
+   /** ImGui's built-in monospaced font (ProggyClean), used by the Configs page's file editor. */
+   public ImFont monoFont() {
+      return this.monoFont;
    }
 
    public ImFont titleFont() {
@@ -532,6 +538,7 @@ public final class ImGuiManager {
          this.menuBodyFont = null;
          this.menuNameFont = null;
          this.menuItemFont = null;
+         this.monoFont = null;
          this.initialized = false;
       }
    }
@@ -666,6 +673,10 @@ public final class ImGuiManager {
       this.menuBodyFont = loadFont(io, "/assets/venti/font/geist-medium.ttf", 18.0F * s, this.glyphRanges);
       this.menuNameFont = loadFont(io, "/assets/venti/font/rajdhani-bold.ttf", 20.0F * s, this.glyphRanges);
       this.menuItemFont = loadFont(io, "/assets/venti/font/rajdhani-bold.ttf", 32.0F * s, this.glyphRanges);
+      imgui.ImFontConfig monoConfig = new imgui.ImFontConfig();
+      monoConfig.setSizePixels(Math.round(13.0F * s));
+      this.monoFont = io.getFonts().addFontDefault(monoConfig);
+      monoConfig.destroy();
       if (this.moduleFont == null && this.categoryFont == null) {
          io.getFonts().addFontDefault();
       } else if (this.moduleFont != null) {

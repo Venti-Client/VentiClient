@@ -34,10 +34,10 @@ public final class ChatCommands {
       return sendingRaw;
    }
 
-   /** Every module a command can name (the Theme page isn't a module you toggle). */
+   /** Every module a command can name, A to Z within each category (the Theme page isn't a module you toggle). */
    public static List<Module> modules() {
       List<Module> out = new ArrayList<>();
-      for (Module module : Modules.all()) {
+      for (Module module : Modules.sorted()) {
          if (!(module instanceof Theme)) {
             out.add(module);
          }

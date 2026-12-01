@@ -29,6 +29,7 @@ import imgui.flag.ImGuiStyleVar;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
@@ -39,16 +40,21 @@ import org.lwjgl.glfw.GLFW;
 //?}
 
 /**
- * Anubis-style click GUI: a category sidebar, module cards, and per-module pages with a picture banner
- * (Theme > Header Image) and the label-left / control-right settings rows.
+ * The Venti click GUI: a top bar (brand, category tabs, Theme and Configs), a page header with search and the
+ * list/grid switch, module tiles with a status edge, a pin star and a key chip, and per-module pages whose settings
+ * sit in grouped cards under a header with the switch and the key bind.
  */
 final class ClickGui {
-   private static final int ROW_HOVER = 0x14FFFFFF;
-   private static final int CONTROL = 0xFF2C282E;
-   private static final int CONTROL_HOVER = 0xFF39343C;
-   private static final int TEXT = 0xFFEDEDED;
-   private static final int TEXT_DIM = 0xFF9C979E;
-   private static final int DIVIDER = 0x1AFFFFFF;
+   static final int ROW_HOVER = 0x14FFFFFF;
+   static final int CONTROL = 0xFF2C282E;
+   static final int CONTROL_HOVER = 0xFF39343C;
+   static final int TEXT = 0xFFEDEDED;
+   static final int TEXT_DIM = 0xFF9C979E;
+   static final int TEXT_FAINT = 0xFF6E6A82;
+   static final int DIVIDER = 0x1AFFFFFF;
+   static final int DANGER = 0xFFF0707A;
+   /** Height of the top bar; the brand block sits in its left end exactly where the old sidebar had it. */
+   private static final float TOP_BAR = 58.0F;
    private final float[] number = new float[1];
    private final float[] color = new float[4];
    private final ImString text = new ImString(512);
@@ -57,14 +63,19 @@ final class ClickGui {
    private boolean focusSearch = true;
    private boolean searchActive;
    private static final int PAGE_FADE = "venti.page.fade".hashCode();
+   private static final int TAB_X = "venti.tab.x".hashCode();
+   private static final int TAB_W = "venti.tab.w".hashCode();
+   private static final int TAB_A = "venti.tab.a".hashCode();
    private String lastView = "";
    private ModuleCategory category = ModuleCategory.RENDER;
    private Module open;
+   private boolean configs;
    private StringSetting picking;
    private Module binding;
    private boolean[] keysAtBindStart;
    private boolean closeRequested;
    private final PanelsGui panels = new PanelsGui(this);
+   private final ConfigsPage configsPage = new ConfigsPage();
 
    boolean closeRequested() {
       return this.closeRequested;
@@ -88,12 +99,12 @@ final class ClickGui {
       int accent = abgr(theme.accent.argb());
       this.takePickedFile();
       ImGui.setNextWindowPos(ImGui.getIO().getDisplaySizeX() * 0.5F, ImGui.getIO().getDisplaySizeY() * 0.5F, ImGuiCond.FirstUseEver, 0.5F, 0.5F);
-      ImGui.setNextWindowSize(780.0F * s, 540.0F * s, ImGuiCond.FirstUseEver);
-      ImGui.setNextWindowSizeConstraints(560.0F * s, 360.0F * s, 4000.0F, 4000.0F);
+      ImGui.setNextWindowSize(820.0F * s, 560.0F * s, ImGuiCond.FirstUseEver);
+      ImGui.setNextWindowSizeConstraints(580.0F * s, 380.0F * s, 4000.0F, 4000.0F);
       float r = theme.rounding.get() * s;
       ImGui.pushStyleVar(ImGuiStyleVar.WindowRounding, r);
       ImGui.pushStyleVar(ImGuiStyleVar.ChildRounding, r);
-      ImGui.pushStyleVar(ImGuiStyleVar.FrameRounding, 6.0F * s);
+      ImGui.pushStyleVar(ImGuiStyleVar.FrameRounding, Math.min(r, 7.0F * s));
       ImGui.pushStyleVar(ImGuiStyleVar.PopupRounding, 6.0F * s);
       ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding, 0.0F, 0.0F);
       ImGui.pushStyleVar(ImGuiStyleVar.ItemSpacing, 8.0F * s, 0.0F);
@@ -124,19 +135,21 @@ final class ClickGui {
       } else {
          if (ImGui.begin("Venti##venti_gui", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar)) {
             this.backgroundImage(theme, r);
-            this.sidebar(theme, s, accent);
-            ImGui.sameLine(0.0F, 0.0F);
-            String view = this.open != null ? "m:" + this.open.id() : this.search.get().isBlank() ? "c:" + this.category.name() : "s";
+            this.topBar(theme, s, accent);
+            String view = this.configs ? "cfg" : this.open != null ? "m:" + this.open.id() : this.search.get().isBlank() ? "c:" + this.category.name() : "s";
             if (!view.equals(this.lastView)) {
                this.lastView = view;
                GuiAnim.set(PAGE_FADE, 0.0F);
             }
 
             float page = GuiAnim.ease(GuiAnim.approach(PAGE_FADE, 1.0F, 9.0F));
-            ImGui.setCursorPosX(ImGui.getCursorPosX() + (1.0F - page) * 18.0F * s);
+            ImGui.setCursorPos(0.0F, TOP_BAR * s + (1.0F - page) * 10.0F * s);
             ImGui.pushStyleVar(ImGuiStyleVar.Alpha, Math.max(0.02F, page));
             ImGui.beginChild("##content", 0.0F, 0.0F, false);
-            if (this.open == null) {
+            this.watermark(s, accent);
+            if (this.configs) {
+               this.configsPage.render(this, s, accent);
+            } else if (this.open == null) {
                this.moduleList(theme, s, accent);
             } else {
                this.modulePage(this.open, theme, s, accent);
@@ -154,7 +167,11 @@ final class ClickGui {
       // An empty, focused search box doesn't hold Escape back, so one press still closes the menu.
       boolean typing = ImGui.getIO().getWantTextInput() && !(this.searchActive && this.search.get().isEmpty());
       if (this.binding == null && ImGui.isKeyPressed(ImGuiKey.Escape) && !typing && !ImGui.isPopupOpen("", 384)) {
-         if (this.open != null && !theme.panelsStyle()) {
+         if (this.configs && !theme.panelsStyle()) {
+            if (!this.configsPage.back()) {
+               this.configs = false;
+            }
+         } else if (this.open != null && !theme.panelsStyle()) {
             this.open = null;
          } else {
             this.closeRequested = true;
@@ -175,16 +192,23 @@ final class ClickGui {
       }
    }
 
-   private void sidebar(Theme theme, float s, int accent) {
-      float width = 196.0F * s;
-      ImGui.beginChild("##sidebar", width, 0.0F, false);
-      float x = ImGui.getCursorScreenPosX();
-      float y = ImGui.getCursorScreenPosY();
-      float h = ImGui.getWindowHeight();
+   // ---- top bar ----
+
+   private void topBar(Theme theme, float s, int accent) {
+      float x = ImGui.getWindowPosX();
+      float y = ImGui.getWindowPosY();
+      float w = ImGui.getWindowWidth();
+      float h = TOP_BAR * s;
       ImDrawList dl = ImGui.getWindowDrawList();
-      dl.addRectFilled(x, y, x + width, y + h, abgr(0x38000000), theme.rounding.get() * s, ImDrawFlags.RoundCornersLeft);
-      dl.addLine(x + width - 0.5F, y, x + width - 0.5F, y + h, abgr(DIVIDER));
-      // Brand: a small mark, the name, and a dim subtitle.
+      dl.addRectFilled(x, y, x + w, y + h, abgr(0x38000000), theme.rounding.get() * s, ImDrawFlags.RoundCornersTop);
+      // A soft accent strip along the bottom edge, brightest in the middle.
+      float mid = x + w * 0.5F;
+      int clear = withAlphaAbgr(accent, 0.0F);
+      int glow = withAlphaAbgr(accent, 0.55F);
+      dl.addRectFilledMultiColor(x, y + h - 1.5F * s, mid, y + h, clear, glow, glow, clear);
+      dl.addRectFilledMultiColor(mid, y + h - 1.5F * s, x + w, y + h, glow, clear, clear, glow);
+      dl.addLine(x, y + h - 0.5F, x + w, y + h - 0.5F, abgr(DIVIDER));
+      // Brand: the same mark, name and subtitle as always, in the same top-left spot.
       float markX = x + 22.0F * s;
       float markY = y + 26.0F * s;
       dl.addCircleFilled(markX, markY, 9.0F * s, withAlphaAbgr(accent, 0.25F), 20);
@@ -193,77 +217,160 @@ final class ClickGui {
       dl.addLine(markX, markY + 4.0F * s, markX + 4.0F * s, markY - 3.0F * s, accent, 1.8F * s);
       dl.addText(ImGuiManager.getInstance().categoryFont(), Math.round(18.0F * s), x + 38.0F * s, y + 14.0F * s, abgr(TEXT), "Venti");
       dl.addText(ImGuiManager.getInstance().smallFont(), Math.round(12.0F * s), x + 38.0F * s, y + 33.0F * s, abgr(TEXT_DIM), "Client");
-      ImGui.setCursorScreenPos(x, y + 64.0F * s);
-      this.sectionLabel("MODULES", s);
+      float brandEnd = x + 108.0F * s;
+      dl.addLine(brandEnd, y + 16.0F * s, brandEnd, y + h - 16.0F * s, abgr(DIVIDER));
+      // Category tabs; a single highlight pill slides to the selected one.
+      ImFont font = ImGuiManager.getInstance().categoryFont();
+      float fontPx = 14.5F * s;
+      ModuleCategory[] cats = ModuleCategory.values();
+      float iconsW = 2.0F * 34.0F * s + 8.0F * s + 16.0F * s;
+      float room = x + w - iconsW - (brandEnd + 14.0F * s);
+      float full = 0.0F;
+      for (ModuleCategory each : cats) {
+         full += tabWidth(font, fontPx, each.label, true, s) + 4.0F * s;
+      }
 
-      for (ModuleCategory each : ModuleCategory.values()) {
-         boolean selected = this.search.get().isBlank()
-            && (this.open == null && this.category == each || this.open != null && this.open.category() == each && !(this.open instanceof Theme));
-         if (this.sideButton(each.label, PanelsGui.iconFor(each), selected, s, accent, width)) {
+      boolean labels = full <= room;
+      ModuleCategory selectedCat = null;
+      if (!this.configs && this.search.get().isBlank()) {
+         if (this.open == null) {
+            selectedCat = this.category;
+         } else if (!(this.open instanceof Theme)) {
+            selectedCat = this.open.category();
+         }
+      }
+
+      float tx = brandEnd + 14.0F * s;
+      float tabH = 32.0F * s;
+      float ty = y + (h - tabH) * 0.5F;
+      float selX = Float.NaN;
+      float selW = 0.0F;
+      float[] xs = new float[cats.length];
+      float[] ws = new float[cats.length];
+      for (int i = 0; i < cats.length; i++) {
+         ModuleCategory each = cats[i];
+         boolean selected = each == selectedCat;
+         float tw = tabWidth(font, fontPx, each.label, labels || selected, s);
+         xs[i] = tx;
+         ws[i] = tw;
+         if (selected) {
+            selX = tx;
+            selW = tw;
+         }
+
+         tx += tw + 4.0F * s;
+      }
+
+      float pillA = GuiAnim.approach(TAB_A, Float.isNaN(selX) ? 0.0F : 1.0F, 12.0F);
+      if (!Float.isNaN(selX)) {
+         float px = GuiAnim.approach(TAB_X, selX - x, 14.0F) + x;
+         float pw = GuiAnim.approach(TAB_W, selW, 14.0F);
+         dl.addRectFilled(px, ty, px + pw, ty + tabH, withAlphaAbgr(accent, 0.18F * pillA), 9.0F * s);
+         dl.addRect(px, ty, px + pw, ty + tabH, withAlphaAbgr(accent, 0.35F * pillA), 9.0F * s, 0, 1.0F);
+      } else if (pillA > 0.01F) {
+         float px = GuiAnim.approach(TAB_X, 0.0F, 0.0F) + x;
+         float pw = GuiAnim.approach(TAB_W, 0.0F, 0.0F);
+         dl.addRectFilled(px, ty, px + pw, ty + tabH, withAlphaAbgr(accent, 0.18F * pillA), 9.0F * s);
+      }
+
+      for (int i = 0; i < cats.length; i++) {
+         ModuleCategory each = cats[i];
+         boolean selected = each == selectedCat;
+         ImGui.setCursorScreenPos(xs[i], ty);
+         String id = "##tab_" + each.name();
+         if (ImGui.invisibleButton(id, ws[i], tabH)) {
             this.category = each;
             this.open = null;
+            this.configs = false;
             this.search.set("");
          }
-      }
 
-      ImGui.dummy(0.0F, 10.0F * s);
-      this.sectionLabel("OPTIONS", s);
-      if (this.sideButton("Theme", PanelsGui.Icon.MENU, this.open instanceof Theme, s, accent, width)) {
-         this.open = theme;
-      }
+         boolean hovered = ImGui.isItemHovered();
+         if (hovered && !(labels || selected)) {
+            ImGui.setTooltip(each.label);
+         }
 
-      if (this.sideButton("Configs", PanelsGui.Icon.FOLDER, false, s, accent, width)) {
-         try {
-            java.nio.file.Path dir = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("venti");
-            java.nio.file.Files.createDirectories(dir);
-            //? if >=26.3 {
-            /*com.mojang.blaze3d.Blaze3D.openPath(dir);
-            *///?} else {
-            net.minecraft.util.Util.getPlatform().openFile(dir.toFile());
-            //?}
-         } catch (java.io.IOException | RuntimeException ignored) {
+         float hover = GuiAnim.approach(id + "#hover", hovered && !selected ? 1.0F : 0.0F, 16.0F);
+         if (hover > 0.01F) {
+            dl.addRectFilled(xs[i], ty, xs[i] + ws[i], ty + tabH, withAlphaAbgr(abgr(0xFFFFFFFF), 0.05F * hover), 9.0F * s);
+         }
+
+         float pick = GuiAnim.approach(id + "#sel", selected ? 1.0F : 0.0F, 12.0F);
+         int ink = GuiAnim.mix(abgr(TEXT_DIM), abgr(TEXT), Math.max(pick, hover * 0.7F));
+         PanelsGui.drawIcon(dl, PanelsGui.iconFor(each), xs[i] + 17.0F * s, ty + tabH * 0.5F, 6.0F * s, GuiAnim.mix(ink, accent, pick));
+         if (labels || selected) {
+            dl.addText(font, Math.round(fontPx), xs[i] + 31.0F * s, ty + (tabH - fontPx) * 0.5F, ink, each.label);
          }
       }
 
-      ImGui.endChild();
-   }
-
-   private void sectionLabel(String label, float s) {
-      float x = ImGui.getCursorScreenPosX();
-      float y = ImGui.getCursorScreenPosY();
-      ImGui.getWindowDrawList().addText(ImGuiManager.getInstance().smallFont(), Math.round(11.0F * s), x + 22.0F * s, y + 4.0F * s, abgr(0xFF6E6A82), label);
-      ImGui.dummy(0.0F, 22.0F * s);
-   }
-
-   private boolean sideButton(String label, PanelsGui.Icon icon, boolean selected, float s, int accent, float width) {
-      float x = ImGui.getCursorScreenPosX();
-      float y = ImGui.getCursorScreenPosY();
-      float h = 34.0F * s;
-      boolean clicked = ImGui.invisibleButton("##side_" + label, width, h);
-      boolean hovered = ImGui.isItemHovered();
-      ImDrawList dl = ImGui.getWindowDrawList();
-      float pick = GuiAnim.approach("##side_" + label + "#sel", selected ? 1.0F : 0.0F, 12.0F);
-      float hover = GuiAnim.approach("##side_" + label + "#hover", hovered ? 1.0F : 0.0F, 16.0F);
-      if (pick > 0.01F || hover > 0.01F) {
-         int fill = GuiAnim.mix(withAlphaAbgr(abgr(ROW_HOVER), hover * ((abgr(ROW_HOVER) >>> 24) / 255.0F)), withAlphaAbgr(accent, 0.20F), pick);
-         dl.addRectFilled(x + 10.0F * s, y + 2.0F * s, x + width - 10.0F * s, y + h - 2.0F * s, fill, 7.0F * s);
+      // Theme and Configs as round icon buttons on the right.
+      float bx = x + w - 16.0F * s - 34.0F * s;
+      if (this.barIcon("##bar_configs", PanelsGui.Icon.FOLDER, "Configs", this.configs, bx, ty - 1.0F * s, s, accent)) {
+         this.configs = true;
+         this.open = null;
       }
 
-      int ink = GuiAnim.mix(abgr(TEXT_DIM), abgr(TEXT), Math.max(pick, hover * 0.6F));
-      PanelsGui.drawIcon(dl, icon, x + 31.0F * s, y + h * 0.5F, 6.0F * s, GuiAnim.mix(ink, accent, pick));
-      dl.addText(ImGuiManager.getInstance().categoryFont(), Math.round(15.0F * s), x + 48.0F * s, y + (h - 15.0F * s) * 0.5F, ink, label);
+      bx -= 34.0F * s + 8.0F * s;
+      if (this.barIcon("##bar_theme", PanelsGui.Icon.MENU, "Theme", this.open instanceof Theme && !this.configs, bx, ty - 1.0F * s, s, accent)) {
+         this.open = theme;
+         this.configs = false;
+      }
+
+      ImGui.setCursorPos(0.0F, h);
+   }
+
+   private static float tabWidth(ImFont font, float px, String label, boolean withLabel, float s) {
+      return withLabel ? 31.0F * s + font.calcTextSizeAX(px, Float.MAX_VALUE, 0.0F, label) + 14.0F * s : 34.0F * s;
+   }
+
+   private boolean barIcon(String id, PanelsGui.Icon icon, String tip, boolean selected, float x, float y, float s, int accent) {
+      float size = 34.0F * s;
+      ImGui.setCursorScreenPos(x, y);
+      boolean clicked = ImGui.invisibleButton(id, size, size);
+      boolean hovered = ImGui.isItemHovered();
+      if (hovered) {
+         ImGui.setTooltip(tip);
+      }
+
+      ImDrawList dl = ImGui.getWindowDrawList();
+      float hover = GuiAnim.approach(id + "#hover", hovered ? 1.0F : 0.0F, 16.0F);
+      float pick = GuiAnim.approach(id + "#sel", selected ? 1.0F : 0.0F, 12.0F);
+      int fill = GuiAnim.mix(withAlphaAbgr(abgr(0xFFFFFFFF), 0.04F + 0.05F * hover), withAlphaAbgr(accent, 0.22F), pick);
+      dl.addRectFilled(x, y, x + size, y + size, fill, size * 0.5F);
+      if (pick > 0.01F) {
+         dl.addRect(x, y, x + size, y + size, withAlphaAbgr(accent, 0.4F * pick), size * 0.5F, 0, 1.0F);
+      }
+
+      int ink = GuiAnim.mix(GuiAnim.mix(abgr(TEXT_DIM), abgr(TEXT), hover), accent, pick);
+      PanelsGui.drawIcon(dl, icon, x + size * 0.5F, y + size * 0.5F, 6.0F * s, ink);
       return clicked;
    }
 
+   /** A faint "V" in the lower right of the content area (stays put while the page scrolls). */
+   private void watermark(float s, int accent) {
+      float wx = ImGui.getWindowPosX() + ImGui.getWindowWidth();
+      float wy = ImGui.getWindowPosY() + ImGui.getWindowHeight();
+      float size = 120.0F * s;
+      float cx = wx - size * 0.75F;
+      float top = wy - size * 1.05F;
+      int ink = withAlphaAbgr(accent, 0.045F);
+      ImDrawList dl = ImGui.getWindowDrawList();
+      float t = 16.0F * s;
+      dl.addLine(cx - size * 0.42F, top, cx, top + size * 0.82F, ink, t);
+      dl.addLine(cx, top + size * 0.82F, cx + size * 0.42F, top, ink, t);
+   }
+
+   // ---- module list ----
+
    private void moduleList(Theme theme, float s, int accent) {
       float pad = 24.0F * s;
-      String query = this.search.get().strip().toLowerCase(java.util.Locale.ROOT);
+      String query = this.search.get().strip().toLowerCase(Locale.ROOT);
       boolean searching = !query.isEmpty();
-      java.util.List<Module> shown = new java.util.ArrayList<>();
+      List<Module> shown = new ArrayList<>();
       int enabled = 0;
-      for (Module module : Modules.all()) {
+      for (Module module : theme.ordered()) {
          boolean match = searching
-            ? module.name().toLowerCase(java.util.Locale.ROOT).contains(query) || module.description().toLowerCase(java.util.Locale.ROOT).contains(query)
+            ? module.name().toLowerCase(Locale.ROOT).contains(query) || module.description().toLowerCase(Locale.ROOT).contains(query)
             : module.category() == this.category;
          if (match && !(module instanceof Theme)) {
             shown.add(module);
@@ -271,61 +378,88 @@ final class ClickGui {
          }
       }
 
-      // Header: "<Category> Modules", the count line, then search and the list/grid switch on the right.
-      ImGui.setCursorPos(pad, pad);
+      // Header: a glyph tile, the page title over a count line; search and the view switch on the right.
+      ImGui.setCursorPos(pad, 20.0F * s);
       float hx = ImGui.getCursorScreenPosX();
       float hy = ImGui.getCursorScreenPosY();
       float avail = ImGui.getContentRegionAvailX() - pad;
       ImDrawList dl = ImGui.getWindowDrawList();
+      float tile = 40.0F * s;
+      dl.addRectFilled(hx, hy, hx + tile, hy + tile, withAlphaAbgr(accent, 0.16F), 11.0F * s);
+      dl.addRect(hx, hy, hx + tile, hy + tile, withAlphaAbgr(accent, 0.30F), 11.0F * s, 0, 1.0F);
+      if (searching) {
+         drawMagnifier(dl, hx + tile * 0.5F, hy + tile * 0.5F, 7.0F * s, accent, s);
+      } else {
+         PanelsGui.drawIcon(dl, PanelsGui.iconFor(this.category), hx + tile * 0.5F, hy + tile * 0.5F, 8.0F * s, accent);
+      }
+
       ImFont title = ImGuiManager.getInstance().titleFont();
-      int titlePx = Math.round(22.0F * s);
-      String first = searching ? "Search" : this.category.label;
-      dl.addText(title, titlePx, hx, hy, accent, first);
-      float firstW = title.calcTextSizeA(titlePx, Float.MAX_VALUE, 0.0F, first + " ").x;
-      dl.addText(title, titlePx, hx + firstW, hy, abgr(TEXT), searching ? "Results" : "Modules");
-      String count = shown.size() + (shown.size() == 1 ? " module" : " modules") + "  \u00b7  " + enabled + " enabled";
-      dl.addText(ImGuiManager.getInstance().smallFont(), Math.round(12.5F * s), hx, hy + 30.0F * s, abgr(TEXT_DIM), count);
-      float searchW = Math.min(220.0F * s, avail * 0.4F);
-      float viewW = 64.0F * s;
-      ImGui.setCursorScreenPos(hx + avail - searchW - viewW - 8.0F * s, hy + 2.0F * s);
-      ImGui.setNextItemWidth(searchW);
-      ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, 10.0F * s, 6.0F * s);
-      if (this.focusSearch) {
-         ImGui.setKeyboardFocusHere();
-         this.focusSearch = false;
-      }
-
-      ImGui.inputTextWithHint("##search", "Search modules", this.search);
-      this.searchActive = ImGui.isItemActive();
-      ImGui.popStyleVar();
+      String heading = searching ? "Search" : this.category.label;
+      dl.addText(title, Math.round(22.0F * s), hx + tile + 14.0F * s, hy - 1.0F * s, abgr(TEXT), heading);
+      ImFont small = ImGuiManager.getInstance().smallFont();
+      float lineY = hy + 25.0F * s;
+      float lx = hx + tile + 14.0F * s;
+      String count = shown.size() + (shown.size() == 1 ? " module" : " modules");
+      lx = this.chip(dl, lx, lineY, count, abgr(TEXT_DIM), abgr(0x12FFFFFF), s);
+      this.chip(dl, lx + 6.0F * s, lineY, enabled + " on", enabled > 0 ? accent : abgr(TEXT_DIM), enabled > 0 ? withAlphaAbgr(accent, 0.16F) : abgr(0x12FFFFFF), s);
+      float viewW = 62.0F * s;
+      float searchW = Math.min(240.0F * s, avail * 0.42F);
+      float controlsY = hy + (tile - 32.0F * s) * 0.5F;
+      ImGui.setCursorScreenPos(hx + avail - viewW - 10.0F * s - searchW, controlsY);
+      this.searchBox(searchW, s, accent);
       boolean grid = theme.moduleView.is("Grid");
-      ImGui.setCursorScreenPos(hx + avail - viewW, hy + 2.0F * s);
-      if (this.viewButton("##list", false, !grid, s, accent)) {
-         theme.moduleView.set("List");
+      String picked = this.viewSwitch(hx + avail - viewW, controlsY, viewW, grid, s, accent);
+      if (picked != null) {
+         theme.moduleView.set(picked);
+         grid = picked.equals("Grid");
       }
 
-      ImGui.sameLine(0.0F, 4.0F * s);
-      if (this.viewButton("##grid", true, grid, s, accent)) {
-         theme.moduleView.set("Grid");
-      }
-
-      ImGui.setCursorScreenPos(hx, hy + 58.0F * s);
+      ImGui.setCursorScreenPos(hx, hy + tile + 22.0F * s);
       ImGui.dummy(0.0F, 0.0F);
       if (shown.isEmpty()) {
-         ImGui.setCursorPosX(pad);
-         ImGui.textColored(abgr(TEXT_DIM), searching ? "No modules match \"" + this.search.get().strip() + "\"." : "No modules here yet.");
+         this.emptyState(searching, s, accent);
          return;
       }
 
-      float width = ImGui.getContentRegionAvailX() - pad;
+      float width = ImGui.getContentRegionAvailX() - pad * 2.0F;
+      // Sections: pinned modules first; while searching, one section per category.
+      List<String> labels = new ArrayList<>();
+      List<List<Module>> groups = new ArrayList<>();
+      for (Module module : shown) {
+         String label = searching ? module.category().label : theme.isFavorite(module) ? "Pinned" : "All modules";
+         if (labels.isEmpty() || !labels.get(labels.size() - 1).equals(label)) {
+            labels.add(label);
+            groups.add(new ArrayList<>());
+         }
+
+         groups.get(groups.size() - 1).add(module);
+      }
+
+      boolean showLabels = searching || labels.contains("Pinned");
+      for (int g = 0; g < groups.size(); g++) {
+         if (showLabels) {
+            ImGui.setCursorPosX(pad);
+            this.sectionLabel(labels.get(g), groups.get(g).size(), s, labels.get(g).equals("Pinned") ? abgr(theme.starArgb(true, 0.0F)) : abgr(TEXT_FAINT));
+         }
+
+         this.cards(groups.get(g), theme, s, accent, pad, width, grid);
+         ImGui.dummy(0.0F, 6.0F * s);
+      }
+
+      ImGui.dummy(0.0F, 12.0F * s);
+   }
+
+   private void cards(List<Module> shown, Theme theme, float s, int accent, float pad, float width, boolean grid) {
       if (grid) {
          float gap = 10.0F * s;
-         float cardW = (width - gap) * 0.5F;
+         int columns = width >= 3.0F * 200.0F * s + 2.0F * gap ? 3 : 2;
+         float cardW = (width - gap * (columns - 1)) / columns;
          for (int i = 0; i < shown.size(); i++) {
-            ImGui.setCursorPosX(pad + (i % 2) * (cardW + gap));
+            int col = i % columns;
+            ImGui.setCursorPosX(pad + col * (cardW + gap));
             float rowY = ImGui.getCursorPosY();
-            this.moduleCard(shown.get(i), s, accent, cardW, true);
-            if (i % 2 == 0 && i + 1 < shown.size()) {
+            this.gridCard(shown.get(i), theme, s, accent, cardW);
+            if (col < columns - 1 && i + 1 < shown.size()) {
                ImGui.setCursorPosY(rowY);
             } else {
                ImGui.dummy(0.0F, gap);
@@ -334,70 +468,222 @@ final class ClickGui {
       } else {
          for (Module module : shown) {
             ImGui.setCursorPosX(pad);
-            this.moduleCard(module, s, accent, width, false);
-            ImGui.dummy(0.0F, 8.0F * s);
+            this.listCard(module, theme, s, accent, width);
+            ImGui.dummy(0.0F, 7.0F * s);
          }
       }
-
-      ImGui.dummy(0.0F, 12.0F * s);
    }
 
-   /** The two little view buttons: three lines for List, four squares for Grid. */
-   private boolean viewButton(String id, boolean gridIcon, boolean selected, float s, int accent) {
-      float size = 30.0F * s;
+   private void sectionLabel(String label, int count, float s, int ink) {
       float x = ImGui.getCursorScreenPosX();
       float y = ImGui.getCursorScreenPosY();
-      boolean clicked = ImGui.invisibleButton(id, size, size);
       ImDrawList dl = ImGui.getWindowDrawList();
-      dl.addRectFilled(x, y, x + size, y + size, selected ? withAlphaAbgr(accent, 0.22F) : abgr(ImGui.isItemHovered() ? CONTROL_HOVER : CONTROL), 6.0F * s);
-      int ink = selected ? accent : abgr(TEXT_DIM);
-      float cx = x + size * 0.5F;
-      float cy = y + size * 0.5F;
-      float r = 6.0F * s;
-      if (gridIcon) {
-         float c = 2.5F * s;
-         for (int gx = -1; gx <= 1; gx += 2) {
-            for (int gy = -1; gy <= 1; gy += 2) {
-               dl.addRectFilled(cx + gx * c - c * 0.9F, cy + gy * c - c * 0.9F, cx + gx * c + c * 0.9F, cy + gy * c + c * 0.9F, ink, 1.0F * s);
-            }
-         }
-      } else {
-         for (int i = -1; i <= 1; i++) {
-            dl.addLine(cx - r, cy + i * r * 0.6F, cx + r, cy + i * r * 0.6F, ink, 1.6F * s);
-         }
+      ImFont small = ImGuiManager.getInstance().smallFont();
+      String upper = label.toUpperCase(Locale.ROOT);
+      float px = 11.0F * s;
+      dl.addText(small, Math.round(px), x + 2.0F * s, y + 4.0F * s, ink, upper);
+      float tw = small.calcTextSizeAX(px, Float.MAX_VALUE, 0.0F, upper);
+      dl.addText(small, Math.round(px), x + tw + 10.0F * s, y + 4.0F * s, abgr(TEXT_FAINT), String.valueOf(count));
+      ImGui.dummy(0.0F, 22.0F * s);
+   }
+
+   /** A small rounded label; returns its right edge. */
+   private float chip(ImDrawList dl, float x, float y, String label, int ink, int fill, float s) {
+      ImFont small = ImGuiManager.getInstance().smallFont();
+      float px = 11.5F * s;
+      float tw = small.calcTextSizeAX(px, Float.MAX_VALUE, 0.0F, label);
+      float h = 18.0F * s;
+      dl.addRectFilled(x, y, x + tw + 14.0F * s, y + h, fill, h * 0.5F);
+      dl.addText(small, Math.round(px), x + 7.0F * s, y + (h - px) * 0.5F - 0.5F * s, ink, label);
+      return x + tw + 14.0F * s;
+   }
+
+   private void searchBox(float width, float s, int accent) {
+      float x = ImGui.getCursorScreenPosX();
+      float y = ImGui.getCursorScreenPosY();
+      ImGui.setNextItemWidth(width);
+      ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, 30.0F * s, 8.0F * s);
+      ImGui.pushStyleVar(ImGuiStyleVar.FrameRounding, 16.0F * s);
+      ImGui.pushStyleColor(ImGuiCol.FrameBg, abgr(0x14FFFFFF));
+      ImGui.pushStyleColor(ImGuiCol.FrameBgHovered, abgr(0x1EFFFFFF));
+      ImGui.pushStyleColor(ImGuiCol.FrameBgActive, abgr(0x1EFFFFFF));
+      if (this.focusSearch) {
+         ImGui.setKeyboardFocusHere();
+         this.focusSearch = false;
       }
 
-      return clicked;
+      ImGui.inputTextWithHint("##search", "Search modules", this.search);
+      this.searchActive = ImGui.isItemActive();
+      float h = ImGui.getItemRectSizeY();
+      ImGui.popStyleColor(3);
+      ImGui.popStyleVar(2);
+      ImDrawList dl = ImGui.getWindowDrawList();
+      float focus = GuiAnim.approach("##search#focus", this.searchActive ? 1.0F : 0.0F, 14.0F);
+      if (focus > 0.01F) {
+         dl.addRect(x, y, x + width, y + h, withAlphaAbgr(accent, 0.55F * focus), 16.0F * s, 0, 1.2F * s);
+      }
+
+      drawMagnifier(dl, x + 15.0F * s, y + h * 0.5F, 4.5F * s, GuiAnim.mix(abgr(TEXT_DIM), accent, focus), s);
    }
 
-   private void moduleCard(Module module, float s, int accent, float width, boolean compact) {
-      float x = ImGui.getCursorScreenPosX();
-      float y = ImGui.getCursorScreenPosY();
-      float h = (compact ? 70.0F : 60.0F) * s;
+   static void drawMagnifier(ImDrawList dl, float cx, float cy, float r, int color, float s) {
+      float ox = cx - r * 0.25F;
+      float oy = cy - r * 0.25F;
+      dl.addCircle(ox, oy, r, color, 16, 1.6F * s);
+      dl.addLine(ox + r * 0.72F, oy + r * 0.72F, ox + r * 1.6F, oy + r * 1.6F, color, 1.8F * s);
+   }
+
+   /** One rounded track with List and Grid halves and a highlight that slides between them; returns the picked view. */
+   private String viewSwitch(float x, float y, float w, boolean grid, float s, int accent) {
+      float h = 32.0F * s;
       ImDrawList dl = ImGui.getWindowDrawList();
-      boolean hovered = ImGui.isMouseHoveringRect(x, y, x + width, y + h) && ImGui.isWindowHovered();
-      boolean on = module.isEnabled();
-      float hover = GuiAnim.approach("##card_" + module.id() + "#hover", hovered ? 1.0F : 0.0F, 14.0F);
-      float lit = GuiAnim.approach("##card_" + module.id() + "#on", on ? 1.0F : 0.0F, 10.0F);
-      dl.addRectFilled(x, y, x + width, y + h, GuiAnim.mix(abgr(0x10FFFFFF), abgr(0x1FFFFFFF), hover), 10.0F * s);
-      dl.addRect(x, y, x + width, y + h, GuiAnim.mix(abgr(0x14FFFFFF), withAlphaAbgr(accent, 0.6F), lit), 10.0F * s, 0, 1.0F);
-      ImFont name = ImGuiManager.getInstance().categoryFont();
-      float textRoom = width - 112.0F * s;
-      dl.addText(name, Math.round(16.0F * s), x + 18.0F * s, y + (compact ? 13.0F : 12.0F) * s, abgr(TEXT), module.name());
-      String description = ellipsize(module.description(), textRoom, 13.0F * s);
-      dl.addText(ImGuiManager.getInstance().smallFont(), Math.round(12.5F * s), x + 18.0F * s, y + (compact ? 38.0F : 34.0F) * s, abgr(TEXT_DIM), description);
-      // Arrow to the settings page, then the switch, like the reference layout.
-      float cx = x + width - 82.0F * s;
+      dl.addRectFilled(x, y, x + w, y + h, abgr(0x14FFFFFF), h * 0.5F);
+      float t = GuiAnim.ease(GuiAnim.approach("##view#pos", grid ? 1.0F : 0.0F, 14.0F));
+      float half = w * 0.5F;
+      float kx = x + 2.0F * s + t * (half - 0.0F);
+      dl.addRectFilled(kx, y + 2.0F * s, kx + half - 4.0F * s, y + h - 2.0F * s, withAlphaAbgr(accent, 0.28F), (h - 4.0F * s) * 0.5F);
+      String picked = null;
+      ImGui.setCursorScreenPos(x, y);
+      if (ImGui.invisibleButton("##view_list", half, h)) {
+         picked = "List";
+      }
+
+      if (ImGui.isItemHovered()) {
+         ImGui.setTooltip("List");
+      }
+
+      ImGui.setCursorScreenPos(x + half, y);
+      if (ImGui.invisibleButton("##view_grid", half, h)) {
+         picked = "Grid";
+      }
+
+      if (ImGui.isItemHovered()) {
+         ImGui.setTooltip("Grid");
+      }
+
+      int listInk = GuiAnim.mix(accent, abgr(TEXT_DIM), t);
+      int gridInk = GuiAnim.mix(abgr(TEXT_DIM), accent, t);
+      float cx = x + half * 0.5F;
       float cy = y + h * 0.5F;
-      dl.addLine(cx - 2.5F * s, cy - 5.0F * s, cx + 2.5F * s, cy, abgr(TEXT_DIM), 1.6F * s);
-      dl.addLine(cx + 2.5F * s, cy, cx - 2.5F * s, cy + 5.0F * s, abgr(TEXT_DIM), 1.6F * s);
-      ImGui.setCursorScreenPos(x + width - 60.0F * s, y + (h - 22.0F * s) * 0.5F);
-      if (this.toggle("##on_" + module.id(), on, s, accent)) {
+      float r = 5.5F * s;
+      for (int i = -1; i <= 1; i++) {
+         dl.addLine(cx - r, cy + i * r * 0.62F, cx + r, cy + i * r * 0.62F, listInk, 1.6F * s);
+      }
+
+      cx = x + half * 1.5F;
+      float c = 2.4F * s;
+      for (int gx = -1; gx <= 1; gx += 2) {
+         for (int gy = -1; gy <= 1; gy += 2) {
+            dl.addRectFilled(cx + gx * c - c * 0.9F, cy + gy * c - c * 0.9F, cx + gx * c + c * 0.9F, cy + gy * c + c * 0.9F, gridInk, 1.0F * s);
+         }
+      }
+
+      return picked;
+   }
+
+   private void emptyState(boolean searching, float s, int accent) {
+      float w = ImGui.getContentRegionAvailX();
+      float x = ImGui.getCursorScreenPosX();
+      float y = ImGui.getCursorScreenPosY() + 40.0F * s;
+      float cx = x + w * 0.5F;
+      ImDrawList dl = ImGui.getWindowDrawList();
+      dl.addCircleFilled(cx, y + 30.0F * s, 30.0F * s, withAlphaAbgr(accent, 0.10F), 32);
+      dl.addCircle(cx, y + 30.0F * s, 30.0F * s, withAlphaAbgr(accent, 0.25F), 32, 1.0F);
+      drawMagnifier(dl, cx, y + 30.0F * s, 10.0F * s, accent, s * 1.3F);
+      ImFont name = ImGuiManager.getInstance().categoryFont();
+      ImFont small = ImGuiManager.getInstance().smallFont();
+      String headline = searching ? "Nothing matches \"" + ellipsize(this.search.get().strip(), 220.0F * s, 15.0F * s) + "\"" : "No modules here yet";
+      float hw = name.calcTextSizeAX(16.0F * s, Float.MAX_VALUE, 0.0F, headline);
+      dl.addText(name, Math.round(16.0F * s), cx - hw * 0.5F, y + 76.0F * s, abgr(TEXT), headline);
+      String hint = searching ? "Try part of a name, or a word from a description." : "Modules in this category will show up here.";
+      float sw = small.calcTextSizeAX(12.5F * s, Float.MAX_VALUE, 0.0F, hint);
+      dl.addText(small, Math.round(12.5F * s), cx - sw * 0.5F, y + 100.0F * s, abgr(TEXT_DIM), hint);
+      if (searching) {
+         float bw = 110.0F * s;
+         ImGui.setCursorScreenPos(cx - bw * 0.5F, y + 128.0F * s);
+         ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, 10.0F * s, 6.0F * s);
+         if (ImGui.button("Clear search", bw, 0.0F)) {
+            this.search.set("");
+         }
+
+         ImGui.popStyleVar();
+      }
+
+      ImGui.setCursorScreenPos(x, y + 180.0F * s);
+      ImGui.dummy(0.0F, 0.0F);
+   }
+
+   /** Card background, the status edge and the enabled glow; returns the hover amount. */
+   private float cardFrame(Module module, float x, float y, float w, float h, float s, int accent, float rounding) {
+      ImDrawList dl = ImGui.getWindowDrawList();
+      boolean hovered = ImGui.isMouseHoveringRect(x, y, x + w, y + h) && ImGui.isWindowHovered();
+      float hover = GuiAnim.approach("##card_" + module.id() + "#hover", hovered ? 1.0F : 0.0F, 14.0F);
+      float press = GuiAnim.approach("##card_" + module.id() + "#press", hovered && ImGui.isMouseDown(0) ? 1.0F : 0.0F, 22.0F);
+      float lit = GuiAnim.approach("##card_" + module.id() + "#on", module.isEnabled() ? 1.0F : 0.0F, 10.0F);
+      float inset = press * 1.5F * s;
+      float x0 = x + inset;
+      float y0 = y + inset;
+      float x1 = x + w - inset;
+      float y1 = y + h - inset;
+      int base = GuiAnim.mix(abgr(0x0CFFFFFF), abgr(0x17FFFFFF), hover);
+      dl.addRectFilled(x0, y0, x1, y1, GuiAnim.mix(base, withAlphaAbgr(accent, 0.11F + 0.05F * hover), lit), rounding);
+      if (lit > 0.01F) {
+         float gw = Math.min(w * 0.45F, 220.0F * s);
+         int glow = withAlphaAbgr(accent, 0.16F * lit);
+         int clear = withAlphaAbgr(accent, 0.0F);
+         dl.addRectFilledMultiColor(x0 + 3.0F * s, y0 + 1.0F, x0 + gw, y1 - 1.0F, glow, clear, clear, glow);
+      }
+
+      dl.addRect(x0, y0, x1, y1, GuiAnim.mix(abgr(0x12FFFFFF), withAlphaAbgr(accent, 0.45F), lit), rounding, 0, 1.0F);
+      // Status edge: a short bar on the left that lights up in the accent colour.
+      float edgeH = (h - 20.0F * s) * (0.55F + 0.45F * lit);
+      float ey = y + (h - edgeH) * 0.5F;
+      dl.addRectFilled(x0 + 1.0F, ey, x0 + 4.0F * s, ey + edgeH, GuiAnim.mix(abgr(0x30FFFFFF), accent, lit), 2.0F * s, ImDrawFlags.RoundCornersRight);
+      return hover;
+   }
+
+   private void glyphTile(Module module, float x, float y, float size, float s, int accent) {
+      float lit = GuiAnim.approach("##card_" + module.id() + "#on", module.isEnabled() ? 1.0F : 0.0F, 10.0F);
+      ImDrawList dl = ImGui.getWindowDrawList();
+      dl.addRectFilled(x, y, x + size, y + size, GuiAnim.mix(abgr(0x10FFFFFF), withAlphaAbgr(accent, 0.22F), lit), Math.min(9.0F * s, size * 0.3F));
+      PanelsGui.drawIcon(dl, PanelsGui.iconFor(module.category()), x + size * 0.5F, y + size * 0.5F, size * 0.22F, GuiAnim.mix(abgr(TEXT_DIM), accent, lit));
+   }
+
+   private void listCard(Module module, Theme theme, float s, int accent, float width) {
+      float x = ImGui.getCursorScreenPosX();
+      float y = ImGui.getCursorScreenPosY();
+      float h = 60.0F * s;
+      float rounding = Math.max(4.0F * s, theme.rounding.get() * s);
+      this.cardFrame(module, x, y, width, h, s, accent, rounding);
+      ImDrawList dl = ImGui.getWindowDrawList();
+      float tile = 34.0F * s;
+      this.glyphTile(module, x + 16.0F * s, y + (h - tile) * 0.5F, tile, s, accent);
+      float textX = x + 16.0F * s + tile + 14.0F * s;
+      float right = x + width - 16.0F * s;
+      // Right side, from the edge inwards: switch, star, key chip.
+      float toggleW = 38.0F * s;
+      float toggleH = 20.0F * s;
+      ImGui.setCursorScreenPos(right - toggleW, y + (h - toggleH) * 0.5F);
+      if (this.toggle("##on_" + module.id(), module.isEnabled(), toggleW, toggleH, accent)) {
          module.toggle();
       }
 
+      float starSize = 22.0F * s;
+      float starX = right - toggleW - 12.0F * s - starSize;
+      this.starButton(module, theme, starX, y + (h - starSize) * 0.5F, starSize, s);
+      float chipRight = starX - 8.0F * s;
+      String key = module.settings().bind > 0 ? keyName(module.settings().bind) : null;
+      float chipLeft = chipRight;
+      if (key != null) {
+         chipLeft = this.keyChip(dl, chipRight, y + h * 0.5F, key, s, accent);
+      }
+
+      ImFont name = ImGuiManager.getInstance().categoryFont();
+      float textRoom = chipLeft - textX - 12.0F * s;
+      dl.addText(name, Math.round(15.5F * s), textX, y + 12.0F * s, abgr(TEXT), ellipsizeWith(name, module.name(), textRoom, 15.5F * s));
+      dl.addText(ImGuiManager.getInstance().smallFont(), Math.round(12.5F * s), textX, y + 33.0F * s, abgr(TEXT_DIM), ellipsize(module.description(), textRoom, 12.5F * s));
       ImGui.setCursorScreenPos(x, y);
-      ImGui.invisibleButton("##open_" + module.id(), width - 66.0F * s, h);
+      ImGui.invisibleButton("##open_" + module.id(), Math.max(1.0F, chipLeft - x - 4.0F * s), h);
       if (ImGui.isItemClicked()) {
          this.open = module;
       }
@@ -406,27 +692,128 @@ final class ClickGui {
       ImGui.dummy(0.0F, 0.0F);
    }
 
-   private void modulePage(Module module, Theme theme, float s, int accent) {
-      this.banner(module, theme, s, accent);
-      float pad = 22.0F * s;
-      ImGui.setCursorPosX(pad);
-      ImGui.pushStyleColor(ImGuiCol.Text, abgr(TEXT_DIM));
-      ImGui.pushTextWrapPos(ImGui.getWindowWidth() - pad);
-      ImGui.textWrapped(module.description());
-      if (module instanceof SpotifyHud) {
-         ImGui.setCursorPosX(pad);
-         ImGui.textWrapped("While this page is open you can drag the card to move it and scroll over it to resize.");
+   private void gridCard(Module module, Theme theme, float s, int accent, float width) {
+      float x = ImGui.getCursorScreenPosX();
+      float y = ImGui.getCursorScreenPosY();
+      float h = 104.0F * s;
+      float rounding = Math.max(4.0F * s, theme.rounding.get() * s);
+      this.cardFrame(module, x, y, width, h, s, accent, rounding);
+      ImDrawList dl = ImGui.getWindowDrawList();
+      float tile = 32.0F * s;
+      this.glyphTile(module, x + 14.0F * s, y + 14.0F * s, tile, s, accent);
+      float right = x + width - 14.0F * s;
+      float toggleW = 36.0F * s;
+      float toggleH = 19.0F * s;
+      ImGui.setCursorScreenPos(right - toggleW, y + 14.0F * s + (tile - toggleH) * 0.5F);
+      if (this.toggle("##on_" + module.id(), module.isEnabled(), toggleW, toggleH, accent)) {
+         module.toggle();
       }
 
-      ImGui.popTextWrapPos();
-      ImGui.popStyleColor();
-      ImGui.dummy(0.0F, 12.0F * s);
+      float starSize = 22.0F * s;
+      this.starButton(module, theme, right - toggleW - 8.0F * s - starSize, y + 14.0F * s + (tile - starSize) * 0.5F, starSize, s);
+      ImFont name = ImGuiManager.getInstance().categoryFont();
+      float room = width - 28.0F * s;
+      String key = module.settings().bind > 0 ? keyName(module.settings().bind) : null;
+      float nameRoom = room;
+      if (key != null) {
+         float chipLeft = this.keyChip(dl, right, y + 61.0F * s, key, s, accent);
+         nameRoom = chipLeft - (x + 14.0F * s) - 8.0F * s;
+      }
+
+      dl.addText(name, Math.round(15.0F * s), x + 14.0F * s, y + 53.0F * s, abgr(TEXT), ellipsizeWith(name, module.name(), nameRoom, 15.0F * s));
+      dl.addText(ImGuiManager.getInstance().smallFont(), Math.round(12.0F * s), x + 14.0F * s, y + 76.0F * s, abgr(TEXT_DIM), ellipsize(module.description(), room, 12.0F * s));
+      ImGui.setCursorScreenPos(x, y + 50.0F * s);
+      ImGui.invisibleButton("##open_" + module.id(), width, h - 50.0F * s);
+      if (ImGui.isItemClicked()) {
+         this.open = module;
+      }
+
+      ImGui.setCursorScreenPos(x + 14.0F * s + tile, y);
+      ImGui.invisibleButton("##open2_" + module.id(), Math.max(1.0F, right - toggleW - 8.0F * s - starSize - (x + 14.0F * s + tile) - 4.0F * s), 50.0F * s);
+      if (ImGui.isItemClicked()) {
+         this.open = module;
+      }
+
+      ImGui.setCursorScreenPos(x, y + h);
+      ImGui.dummy(0.0F, 0.0F);
+   }
+
+   /** The bound key as a small keycap, right-aligned at {@code right}; returns its left edge. */
+   private float keyChip(ImDrawList dl, float right, float cy, String key, float s, int accent) {
+      ImFont small = ImGuiManager.getInstance().smallFont();
+      float px = 11.0F * s;
+      String label = ellipsizeWith(small, key, 80.0F * s, px);
+      float tw = small.calcTextSizeAX(px, Float.MAX_VALUE, 0.0F, label);
+      float w = tw + 14.0F * s;
+      float h = 19.0F * s;
+      float x = right - w;
+      float y = cy - h * 0.5F;
+      dl.addRectFilled(x, y, right, y + h, abgr(0x14FFFFFF), 5.0F * s);
+      dl.addLine(x + 3.0F * s, y + h - 0.5F, right - 3.0F * s, y + h - 0.5F, abgr(0x26FFFFFF), 1.0F);
+      dl.addText(small, Math.round(px), x + 7.0F * s, y + (h - px) * 0.5F - 0.5F * s, abgr(TEXT_DIM), label);
+      return x;
+   }
+
+   /** The pin star: filled in the favourite colour when pinned, an outline otherwise. */
+   private void starButton(Module module, Theme theme, float x, float y, float size, float s) {
+      ImGui.setCursorScreenPos(x, y);
+      if (ImGui.invisibleButton("##star_" + module.id(), size, size)) {
+         theme.toggleFavorite(module);
+      }
+
+      boolean hovered = ImGui.isItemHovered();
+      boolean pinned = theme.isFavorite(module);
+      if (hovered) {
+         ImGui.setTooltip(pinned ? "Unpin" : "Pin to top");
+      }
+
+      float hover = GuiAnim.approach("##star_" + module.id() + "#hover", hovered ? 1.0F : 0.0F, 16.0F);
+      float pop = GuiAnim.approach("##star_" + module.id() + "#pin", pinned ? 1.0F : 0.0F, 12.0F);
+      int ink = abgr(theme.starArgb(pinned, hover));
+      drawStar(ImGui.getWindowDrawList(), x + size * 0.5F, y + size * 0.5F, size * (0.34F + 0.03F * hover + 0.02F * pop), ink, pinned, s);
+   }
+
+   static void drawStar(ImDrawList dl, float cx, float cy, float r, int color, boolean filled, float s) {
+      float inner = r * 0.45F;
+      float[] px = new float[10];
+      float[] py = new float[10];
+      for (int i = 0; i < 10; i++) {
+         double a = -Math.PI / 2.0 + i * Math.PI / 5.0;
+         float rr = i % 2 == 0 ? r : inner;
+         px[i] = cx + (float)Math.cos(a) * rr;
+         py[i] = cy + (float)Math.sin(a) * rr;
+      }
+
+      if (filled) {
+         for (int i = 0; i < 10; i++) {
+            int j = (i + 1) % 10;
+            dl.addTriangleFilled(cx, cy, px[i], py[i], px[j], py[j], color);
+         }
+      } else {
+         for (int i = 0; i < 10; i++) {
+            dl.pathLineTo(px[i], py[i]);
+         }
+
+         dl.pathStroke(color, ImDrawFlags.Closed, 1.4F * s);
+      }
+   }
+
+   // ---- module page ----
+
+   private void modulePage(Module module, Theme theme, float s, int accent) {
+      float pad = 24.0F * s;
+      this.pageHeader(module, theme, s, accent);
       float width = ImGui.getContentRegionAvailX() - pad * 2.0F;
+      if (module instanceof SpotifyHud) {
+         ImGui.setCursorPosX(pad);
+         this.note("While this page is open you can drag the card to move it and scroll over it to resize.", width, s, accent);
+      }
+
       CustomPage custom = module instanceof CustomPage page ? page : null;
       if (custom != null && custom.pageFirst()) {
          ImGui.setCursorPosX(pad);
          custom.renderPage(width, s, accent);
-         ImGui.dummy(0.0F, 6.0F * s);
+         ImGui.dummy(0.0F, 10.0F * s);
       }
 
       boolean settingsShown = custom == null || custom.showSettings();
@@ -435,14 +822,23 @@ final class ClickGui {
          return;
       }
 
+      // "Settings" title with Reset all on the right, then the settings in grouped cards.
       ImGui.setCursorPosX(pad);
-      ImGui.pushStyleColor(ImGuiCol.Text, abgr(TEXT_DIM));
-      ImGui.text("Settings");
-      ImGui.popStyleColor();
-      ImGui.sameLine(pad + width - 64.0F * s);
-      ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, 8.0F * s, 3.0F * s);
-      if (ImGui.button("Reset all")) {
+      float sx = ImGui.getCursorScreenPosX();
+      float sy = ImGui.getCursorScreenPosY();
+      ImDrawList dl = ImGui.getWindowDrawList();
+      ImFont small = ImGuiManager.getInstance().smallFont();
+      dl.addText(small, Math.round(11.0F * s), sx + 2.0F * s, sy + 8.0F * s, abgr(TEXT_FAINT), "SETTINGS");
+      ImGui.setCursorScreenPos(sx + width - 78.0F * s, sy);
+      ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, 8.0F * s, 4.0F * s);
+      ImGui.pushStyleColor(ImGuiCol.Button, abgr(0x10FFFFFF));
+      if (ImGui.button("Reset all", 78.0F * s, 0.0F)) {
+         String pins = theme.favorites.get();
          module.settings().resetAll();
+         if (module instanceof Theme) {
+            theme.favorites.set(pins);
+         }
+
          if (module instanceof SpotifyHud) {
             module.settings().hudX = Float.NaN;
             module.settings().hudY = Float.NaN;
@@ -452,76 +848,218 @@ final class ClickGui {
          module.settings().save();
       }
 
+      ImGui.popStyleColor();
       ImGui.popStyleVar();
-      ImGui.dummy(0.0F, 6.0F * s);
-
+      ImGui.setCursorScreenPos(sx, sy + 30.0F * s);
+      ImGui.dummy(0.0F, 0.0F);
+      List<Setting<?>> visible = new ArrayList<>();
       for (Setting<?> setting : module.settings().all()) {
          if (setting.visible()) {
-            ImGui.setCursorPosX(pad);
-            this.row(module, setting, s, accent, width);
+            visible.add(setting);
          }
       }
 
+      int i = 0;
+      while (i < visible.size()) {
+         String group = groupOf(module, visible.get(i));
+         int end = i;
+         while (end < visible.size() && groupOf(module, visible.get(end)).equals(group)) {
+            end++;
+         }
+
+         ImGui.setCursorPosX(pad);
+         this.settingsGroup(module, group, visible.subList(i, end), theme, s, accent, width);
+         i = end;
+      }
+
       if (custom != null && !custom.pageFirst()) {
-         ImGui.dummy(0.0F, 8.0F * s);
+         ImGui.dummy(0.0F, 4.0F * s);
          ImGui.setCursorPosX(pad);
          custom.renderPage(width, s, accent);
       }
 
-      if (!(module instanceof Theme)) {
-         ImGui.setCursorPosX(pad);
-         this.bindRow(module, s, accent, width);
-      }
-
-      ImGui.dummy(0.0F, 16.0F * s);
+      ImGui.dummy(0.0F, 18.0F * s);
    }
 
-   /** The picture header from the Anubis module page: image, fade into the panel, back arrow, name and toggle. */
-   private void banner(Module module, Theme theme, float s, int accent) {
+   /** Groups settings by a "Group: Name" prefix (e.g. "Particle: Blood"); the Theme page has fixed groups. */
+   private static String groupOf(Module module, Setting<?> setting) {
+      if (module instanceof Theme) {
+         return Theme.groupOf(setting.key());
+      }
+
+      if (setting instanceof StringListSetting) {
+         return setting.name();
+      }
+
+      String name = setting.name();
+      int colon = name.indexOf(": ");
+      return colon > 0 ? name.substring(0, colon) : "General";
+   }
+
+   private void settingsGroup(Module module, String group, List<Setting<?>> settings, Theme theme, float s, int accent, float width) {
+      float x = ImGui.getCursorScreenPosX();
+      float y = ImGui.getCursorScreenPosY();
+      ImDrawList dl = ImGui.getWindowDrawList();
+      ImFont small = ImGuiManager.getInstance().smallFont();
+      dl.addCircleFilled(x + 4.0F * s, y + 10.0F * s, 2.5F * s, accent);
+      dl.addText(small, Math.round(12.5F * s), x + 13.0F * s, y + 2.5F * s, abgr(TEXT), group);
+      ImGui.setCursorScreenPos(x, y + 24.0F * s);
+      float top = ImGui.getCursorScreenPosY();
+      float rounding = Math.max(4.0F * s, theme.rounding.get() * s);
+      dl.channelsSplit(2);
+      dl.channelsSetCurrent(1);
+      float inner = width - 24.0F * s;
+      for (int i = 0; i < settings.size(); i++) {
+         ImGui.setCursorScreenPos(x + 12.0F * s, ImGui.getCursorScreenPosY());
+         this.row(module, settings.get(i), s, accent, inner, i < settings.size() - 1);
+      }
+
+      float bottom = ImGui.getCursorScreenPosY();
+      dl.channelsSetCurrent(0);
+      dl.addRectFilled(x, top, x + width, bottom, abgr(0x0BFFFFFF), rounding);
+      dl.addRect(x, top, x + width, bottom, abgr(0x12FFFFFF), rounding, 0, 1.0F);
+      dl.channelsMerge();
+      ImGui.setCursorScreenPos(x, bottom + 14.0F * s);
+      ImGui.dummy(0.0F, 0.0F);
+   }
+
+   private void note(String message, float width, float s, int accent) {
+      float x = ImGui.getCursorScreenPosX();
+      float y = ImGui.getCursorScreenPosY();
+      ImDrawList dl = ImGui.getWindowDrawList();
+      ImFont small = ImGuiManager.getInstance().smallFont();
+      float h = 30.0F * s;
+      dl.addRectFilled(x, y, x + width, y + h, withAlphaAbgr(accent, 0.10F), 8.0F * s);
+      dl.addRectFilled(x, y, x + 3.0F * s, y + h, accent, 2.0F * s, ImDrawFlags.RoundCornersLeft);
+      dl.addText(small, Math.round(12.5F * s), x + 14.0F * s, y + (h - 12.5F * s) * 0.5F, abgr(TEXT), ellipsize(message, width - 24.0F * s, 12.5F * s));
+      ImGui.setCursorScreenPos(x, y + h + 12.0F * s);
+      ImGui.dummy(0.0F, 0.0F);
+   }
+
+   /**
+    * The page header: the picture banner (Theme > Header Image) if one is set, then back, the module's glyph, name and
+    * category, with the key chip, pin star and switch on the right and the description underneath.
+    */
+   private void pageHeader(Module module, Theme theme, float s, int accent) {
       float x = ImGui.getCursorScreenPosX();
       float y = ImGui.getCursorScreenPosY();
       float w = ImGui.getContentRegionAvailX();
+      float pad = 24.0F * s;
       ThemeImages.Texture texture = ThemeImages.get().texture(theme.headerImage.get());
-      float h = texture != null ? theme.headerHeight.get() * s : 72.0F * s;
       ImDrawList dl = ImGui.getWindowDrawList();
+      float headTop = y + 20.0F * s;
       if (texture != null) {
-         float[] uv = cover(texture, w, h, theme.headerX.get(), theme.headerY.get());
-         dl.addImageRounded(texture.id(), x, y, x + w, y + h, uv[0], uv[1], uv[2], uv[3], 0xFFFFFFFF, theme.rounding.get() * s, ImDrawFlags.RoundCornersTop);
+         float bh = theme.headerHeight.get() * s;
+         float[] uv = cover(texture, w, bh, theme.headerX.get(), theme.headerY.get());
+         dl.addImage(texture.id(), x, y, x + w, y + bh, uv[0], uv[1], uv[2], uv[3]);
          int panel = abgr(withAlpha(theme.panel.argb(), theme.panelOpacity.get()));
          int clear = panel & 0x00FFFFFF;
-         float fadeTop = y + h * 0.35F;
-         dl.addRectFilledMultiColor(x, fadeTop, x + w, y + h + 1.0F, clear, clear, panel, panel);
+         dl.addRectFilledMultiColor(x, y + bh * 0.3F, x + w, y + bh + 1.0F, clear, clear, panel, panel);
+         headTop = y + bh - 46.0F * s;
       }
 
-      float rowY = y + h - 46.0F * s;
-      float backX = x + 22.0F * s;
-      ImGui.setCursorScreenPos(backX, rowY);
-      boolean back = ImGui.invisibleButton("##back", 32.0F * s, 32.0F * s);
-      boolean backHover = ImGui.isItemHovered();
-      float cx = backX + 16.0F * s;
-      float cy = rowY + 16.0F * s;
-      dl.addCircleFilled(cx, cy, 16.0F * s, abgr(backHover ? 0xCC3A353D : 0xAA25212A));
-      dl.addLine(cx + 2.5F * s, cy - 5.5F * s, cx - 3.0F * s, cy, abgr(TEXT), 1.8F * s);
-      dl.addLine(cx - 3.0F * s, cy, cx + 2.5F * s, cy + 5.5F * s, abgr(TEXT), 1.8F * s);
+      boolean toggleable = !(module instanceof Theme);
+      // Back button.
+      float backX = x + pad;
+      float bs = 30.0F * s;
+      ImGui.setCursorScreenPos(backX, headTop + 5.0F * s);
+      boolean back = ImGui.invisibleButton("##back", bs, bs);
+      float backHover = GuiAnim.approach("##back#hover", ImGui.isItemHovered() ? 1.0F : 0.0F, 16.0F);
+      float cx = backX + bs * 0.5F;
+      float cy = headTop + 5.0F * s + bs * 0.5F;
+      dl.addRectFilled(backX, headTop + 5.0F * s, backX + bs, headTop + 5.0F * s + bs, GuiAnim.mix(abgr(0x18FFFFFF), withAlphaAbgr(accent, 0.3F), backHover), 9.0F * s);
+      dl.addLine(cx + 2.5F * s, cy - 5.0F * s, cx - 2.5F * s, cy, abgr(TEXT), 1.8F * s);
+      dl.addLine(cx - 2.5F * s, cy, cx + 2.5F * s, cy + 5.0F * s, abgr(TEXT), 1.8F * s);
       if (back) {
          this.open = null;
       }
 
-      ImFont title = ImGuiManager.getInstance().titleFont();
-      dl.addText(title, Math.round(24.0F * s), backX + 46.0F * s, rowY + 4.0F * s, abgr(TEXT), module.name());
-      if (!(module instanceof Theme)) {
-         ImGui.setCursorScreenPos(x + w - 70.0F * s, rowY + 5.0F * s);
-         if (this.toggle("##page_on", module.isEnabled(), s, accent)) {
-            module.toggle();
-         }
+      // Glyph tile, name and category chip.
+      float tile = 40.0F * s;
+      float tileX = backX + bs + 12.0F * s;
+      if (toggleable) {
+         this.glyphTile(module, tileX, headTop, tile, s, accent);
+      } else {
+         dl.addRectFilled(tileX, headTop, tileX + tile, headTop + tile, withAlphaAbgr(accent, 0.22F), 9.0F * s);
+         PanelsGui.drawIcon(dl, PanelsGui.Icon.MENU, tileX + tile * 0.5F, headTop + tile * 0.5F, 8.0F * s, accent);
       }
 
-      ImGui.setCursorScreenPos(x, y + h + 6.0F * s);
+      ImFont title = ImGuiManager.getInstance().titleFont();
+      float nameX = tileX + tile + 12.0F * s;
+      dl.addText(title, Math.round(22.0F * s), nameX, headTop - 2.0F * s, abgr(TEXT), module.name());
+      String tag = toggleable ? module.category().label : "Appearance";
+      float chipEnd = this.chip(dl, nameX, headTop + 24.0F * s, tag, accent, withAlphaAbgr(accent, 0.16F), s);
+      if (toggleable) {
+         String state = module.isEnabled() ? "Enabled" : "Disabled";
+         this.chip(dl, chipEnd + 6.0F * s, headTop + 24.0F * s, state, module.isEnabled() ? abgr(TEXT) : abgr(TEXT_DIM), abgr(0x12FFFFFF), s);
+      }
+
+      // Right side: switch, star, key bind.
+      float right = x + w - pad;
+      if (toggleable) {
+         float tw = 44.0F * s;
+         float th = 24.0F * s;
+         ImGui.setCursorScreenPos(right - tw, headTop + (tile - th) * 0.5F);
+         if (this.toggle("##page_on", module.isEnabled(), tw, th, accent)) {
+            module.toggle();
+         }
+
+         float star = 26.0F * s;
+         float starX = right - tw - 10.0F * s - star;
+         this.starButton(module, theme, starX, headTop + (tile - star) * 0.5F, star, s);
+         this.bindButton(module, starX - 10.0F * s, headTop + tile * 0.5F, s, accent);
+      }
+
+      // Description and a divider that fades out to the right.
+      float descY = headTop + tile + 14.0F * s;
+      ImGui.setCursorScreenPos(x + pad, descY);
+      ImGui.pushStyleColor(ImGuiCol.Text, abgr(TEXT_DIM));
+      ImGui.pushTextWrapPos(ImGui.getCursorPosX() + w - pad * 2.0F);
+      ImGui.textWrapped(module.description());
+      ImGui.popTextWrapPos();
+      ImGui.popStyleColor();
+      float lineY = ImGui.getCursorScreenPosY() + 14.0F * s;
+      dl.addRectFilledMultiColor(x + pad, lineY, x + w - pad, lineY + 1.0F, withAlphaAbgr(accent, 0.5F), withAlphaAbgr(accent, 0.0F), withAlphaAbgr(accent, 0.0F), withAlphaAbgr(accent, 0.5F));
+      ImGui.setCursorScreenPos(x, lineY + 16.0F * s);
       ImGui.dummy(0.0F, 0.0F);
    }
 
-   private void row(Module module, Setting<?> setting, float s, int accent, float width) {
-      float rowH = 44.0F * s;
+   /** The key bind as a keycap button ("Key  R"), right-aligned at {@code right}; click, then press a key. */
+   private void bindButton(Module module, float right, float cy, float s, int accent) {
+      ImFont small = ImGuiManager.getInstance().smallFont();
+      boolean listening = this.binding == module;
+      String key = listening ? "Press a key..." : keyName(module.settings().bind);
+      float px = 12.0F * s;
+      float labelW = small.calcTextSizeAX(px, Float.MAX_VALUE, 0.0F, "Key");
+      float keyW = small.calcTextSizeAX(px, Float.MAX_VALUE, 0.0F, key);
+      float h = 26.0F * s;
+      float w = labelW + keyW + 34.0F * s;
+      float x = right - w;
+      float y = cy - h * 0.5F;
+      ImGui.setCursorScreenPos(x, y);
+      if (ImGui.invisibleButton("##bind_" + module.id(), w, h)) {
+         this.binding = module;
+         this.keysAtBindStart = keysDown();
+      }
+
+      boolean hovered = ImGui.isItemHovered();
+      if (hovered && !listening) {
+         ImGui.setTooltip("Click, then press a key. Escape or Backspace clears it.");
+      }
+
+      ImDrawList dl = ImGui.getWindowDrawList();
+      float hover = GuiAnim.approach("##bind#hover", hovered ? 1.0F : 0.0F, 16.0F);
+      float pulse = listening ? 0.5F + 0.5F * (float)Math.sin(ImGui.getTime() * 6.0) : 0.0F;
+      dl.addRectFilled(x, y, x + w, y + h, listening ? withAlphaAbgr(accent, 0.18F + 0.12F * pulse) : GuiAnim.mix(abgr(0x12FFFFFF), abgr(0x1EFFFFFF), hover), 7.0F * s);
+      dl.addRect(x, y, x + w, y + h, listening ? accent : abgr(0x1AFFFFFF), 7.0F * s, 0, 1.0F);
+      dl.addText(small, Math.round(px), x + 10.0F * s, y + (h - px) * 0.5F - 0.5F * s, abgr(TEXT_FAINT), "Key");
+      float kx = x + 10.0F * s + labelW + 8.0F * s;
+      dl.addRectFilled(kx - 4.0F * s, y + 4.0F * s, x + w - 5.0F * s, y + h - 4.0F * s, abgr(0x1CFFFFFF), 4.0F * s);
+      dl.addText(small, Math.round(px), kx + 1.0F * s, y + (h - px) * 0.5F - 0.5F * s, listening ? accent : abgr(TEXT), key);
+   }
+
+   private void row(Module module, Setting<?> setting, float s, int accent, float width, boolean divider) {
+      float rowH = 40.0F * s;
       float x = ImGui.getCursorScreenPosX();
       float y = ImGui.getCursorScreenPosY();
       ImDrawList dl = ImGui.getWindowDrawList();
@@ -530,25 +1068,33 @@ final class ClickGui {
          return;
       }
 
-      boolean hovered = ImGui.isMouseHoveringRect(x, y, x + width, y + rowH) && ImGui.isWindowHovered();
-      if (hovered) {
-         dl.addRectFilled(x - 6.0F * s, y + 2.0F * s, x + width + 6.0F * s, y + rowH - 2.0F * s, abgr(ROW_HOVER), 8.0F * s);
-      }
-
-      if (!setting.isDefault()) {
-         dl.addCircleFilled(x - 11.0F * s, y + rowH * 0.5F, 2.5F * s, accent);
+      boolean hovered = ImGui.isMouseHoveringRect(x - 12.0F * s, y, x + width + 12.0F * s, y + rowH) && ImGui.isWindowHovered();
+      float hover = GuiAnim.approach("##row_" + module.id() + "/" + setting.key(), hovered ? 1.0F : 0.0F, 16.0F);
+      if (hover > 0.01F) {
+         dl.addRectFilled(x - 6.0F * s, y + 3.0F * s, x + width + 6.0F * s, y + rowH - 3.0F * s, withAlphaAbgr(abgr(0xFFFFFFFF), 0.05F * hover), 7.0F * s);
       }
 
       ImGui.pushID(module.id() + "/" + setting.key());
       float textY = y + (rowH - ImGui.getTextLineHeight()) * 0.5F;
-      dl.addText(x + 4.0F * s, textY, abgr(TEXT), setting.name());
+      String label = setting.name();
+      int colon = label.indexOf(": ");
+      if (colon > 0 && !(module instanceof Theme)) {
+         label = label.substring(colon + 2);
+      }
+
+      dl.addText(x + 4.0F * s, textY, abgr(TEXT), label);
+      if (!setting.isDefault()) {
+         float lw = ImGui.calcTextSize(label).x;
+         dl.addCircleFilled(x + 4.0F * s + lw + 8.0F * s, y + rowH * 0.5F, 2.5F * s, accent);
+      }
+
       if (setting instanceof BooleanSetting toggle) {
-         ImGui.setCursorScreenPos(x + width - 42.0F * s, y + (rowH - 22.0F * s) * 0.5F);
-         if (this.toggle("##v", toggle.get(), s, accent)) {
+         ImGui.setCursorScreenPos(x + width - 40.0F * s, y + (rowH - 21.0F * s) * 0.5F);
+         if (this.toggle("##v", toggle.get(), 40.0F * s, 21.0F * s, accent)) {
             toggle.set(!toggle.get());
          }
       } else if (setting instanceof ModeSetting mode) {
-         this.placeControl(x, y, width, rowH, 140.0F * s);
+         this.placeControl(x, y, width, rowH, 150.0F * s);
          if (ImGui.beginCombo("##v", mode.get())) {
             for (String option : mode.modes()) {
                if (ImGui.selectable(option, option.equals(mode.get()))) {
@@ -559,7 +1105,7 @@ final class ClickGui {
             ImGui.endCombo();
          }
       } else if (setting instanceof NumberSetting slider) {
-         this.placeControl(x, y, width, rowH, 190.0F * s);
+         this.placeControl(x, y, width, rowH, 200.0F * s);
          this.number[0] = slider.get();
          String format = slider.stepSize() >= 1.0F ? "%.0f" : "%.2f";
          if (ImGui.sliderFloat("##v", this.number, slider.min(), slider.max(), format)) {
@@ -571,7 +1117,7 @@ final class ClickGui {
          this.color[1] = (argb >> 8 & 0xFF) / 255.0F;
          this.color[2] = (argb & 0xFF) / 255.0F;
          this.color[3] = (argb >>> 24) / 255.0F;
-         ImGui.setCursorScreenPos(x + width - 28.0F * s, y + (rowH - 22.0F * s) * 0.5F);
+         ImGui.setCursorScreenPos(x + width - 26.0F * s, y + (rowH - 22.0F * s) * 0.5F);
          float swatchPad = Math.max(0.0F, (22.0F * s - ImGui.getFontSize()) * 0.5F);
          ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, swatchPad, swatchPad);
          if (ImGui.colorEdit4("##v", this.color, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel | ImGuiColorEditFlags.AlphaBar)) {
@@ -581,6 +1127,9 @@ final class ClickGui {
          }
 
          ImGui.popStyleVar();
+         String hex = String.format(Locale.ROOT, "#%06X", argb & 0xFFFFFF);
+         float hw = ImGui.calcTextSize(hex).x;
+         dl.addText(x + width - 34.0F * s - hw, textY, abgr(TEXT_FAINT), hex);
       } else if (setting instanceof StringSetting field && field.isFile()) {
          this.fileControl(field, x, y, width, rowH, s);
       } else if (setting instanceof StringSetting field) {
@@ -598,7 +1147,10 @@ final class ClickGui {
 
       ImGui.popID();
       ImGui.setCursorScreenPos(x, y + rowH);
-      dl.addLine(x, y + rowH - 0.5F, x + width, y + rowH - 0.5F, abgr(DIVIDER));
+      if (divider) {
+         dl.addLine(x, y + rowH - 0.5F, x + width, y + rowH - 0.5F, abgr(0x0FFFFFFF));
+      }
+
       ImGui.dummy(0.0F, 0.0F);
    }
 
@@ -609,7 +1161,7 @@ final class ClickGui {
       float controlW = 250.0F * s;
       float left = x + width - controlW;
       ImDrawList dl = ImGui.getWindowDrawList();
-      float thumb = 30.0F * s;
+      float thumb = 28.0F * s;
       float ty = y + (rowH - thumb) * 0.5F;
       if (preview != null) {
          float[] uv = cover(preview, thumb, thumb, 0.5F, 0.5F);
@@ -638,11 +1190,8 @@ final class ClickGui {
       ImGui.pushID(list.key());
       float x = ImGui.getCursorScreenPosX();
       ImGui.dummy(0.0F, 10.0F * s);
-      ImGui.setCursorScreenPos(x + 4.0F * s, ImGui.getCursorScreenPosY());
-      ImGui.text(list.name());
-      ImGui.dummy(0.0F, 6.0F * s);
-      float fieldX = x + width * 0.35F;
-      float fieldW = width * 0.65F - 40.0F * s;
+      float fieldX = x + 4.0F * s;
+      float fieldW = width - 44.0F * s;
       int remove = -1;
 
       for (int i = 0; i < lines.size(); i++) {
@@ -676,26 +1225,7 @@ final class ClickGui {
       }
 
       ImGui.dummy(0.0F, 10.0F * s);
-      float y = ImGui.getCursorScreenPosY();
-      ImGui.getWindowDrawList().addLine(x, y - 0.5F, x + width, y - 0.5F, abgr(DIVIDER));
       ImGui.popID();
-   }
-
-   private void bindRow(Module module, float s, int accent, float width) {
-      float rowH = 44.0F * s;
-      float x = ImGui.getCursorScreenPosX();
-      float y = ImGui.getCursorScreenPosY();
-      ImDrawList dl = ImGui.getWindowDrawList();
-      dl.addText(x + 4.0F * s, y + (rowH - ImGui.getTextLineHeight()) * 0.5F, abgr(TEXT), "Bind");
-      this.placeControl(x, y, width, rowH, 140.0F * s);
-      String label = this.binding == module ? "Press a key..." : keyName(module.settings().bind);
-      if (ImGui.button(label + "##bind", 140.0F * s, 0.0F)) {
-         this.binding = module;
-         this.keysAtBindStart = keysDown();
-      }
-
-      ImGui.setCursorScreenPos(x, y + rowH);
-      ImGui.dummy(0.0F, 0.0F);
    }
 
    /** Takes the next fresh key press as the module's toggle key; Escape or Backspace clears it. */
@@ -743,6 +1273,19 @@ final class ClickGui {
       return this.binding == module;
    }
 
+   /** Opens a folder in the system file manager. */
+   static void openFolder(Path dir) {
+      try {
+         java.nio.file.Files.createDirectories(dir);
+         //? if >=26.3 {
+         /*com.mojang.blaze3d.Blaze3D.openPath(dir);
+         *///?} else {
+         net.minecraft.util.Util.getPlatform().openFile(dir.toFile());
+         //?}
+      } catch (java.io.IOException | RuntimeException ignored) {
+      }
+   }
+
    private static boolean[] keysDown() {
       //? if >=26.3 {
       /*return Keys.glfwKeysDown();
@@ -784,10 +1327,8 @@ final class ClickGui {
       ImGui.setNextItemWidth(controlW);
    }
 
-   /** The pill switch from the Anubis GUI; returns true when clicked. */
-   private boolean toggle(String id, boolean on, float s, int accent) {
-      float w = 42.0F * s;
-      float h = 22.0F * s;
+   /** A pill switch with a sliding knob; returns true when clicked. */
+   private boolean toggle(String id, boolean on, float w, float h, int accent) {
       float x = ImGui.getCursorScreenPosX();
       float y = ImGui.getCursorScreenPosY();
       boolean clicked = ImGui.invisibleButton(id, w, h);
@@ -795,11 +1336,16 @@ final class ClickGui {
       ImDrawList dl = ImGui.getWindowDrawList();
       float t = GuiAnim.ease(GuiAnim.approach(id, on ? 1.0F : 0.0F, 14.0F));
       float hover = GuiAnim.approach(id + "#hover", hovered ? 1.0F : 0.0F, 16.0F);
-      int off = GuiAnim.mix(abgr(CONTROL), abgr(CONTROL_HOVER), hover);
+      int off = GuiAnim.mix(abgr(0xFF2A2840), abgr(0xFF35324E), hover);
       dl.addRectFilled(x, y, x + w, y + h, GuiAnim.mix(off, accent, t), h * 0.5F);
-      float knob = h * 0.5F - 3.0F * s;
+      if (t > 0.01F) {
+         dl.addRect(x - 1.0F, y - 1.0F, x + w + 1.0F, y + h + 1.0F, withAlphaAbgr(accent, 0.25F * t), h * 0.5F + 1.0F, 0, 2.0F);
+      }
+
+      float pad = Math.max(2.0F, h * 0.14F);
+      float knob = h * 0.5F - pad;
       float cx = x + h * 0.5F + (w - h) * t;
-      dl.addCircleFilled(cx, y + h * 0.5F, knob, abgr(0xFFF5F5F5));
+      dl.addCircleFilled(cx, y + h * 0.5F, knob, GuiAnim.mix(abgr(0xFFB9B5C9), abgr(0xFFFFFFFF), Math.max(t, hover * 0.5F)));
       return clicked;
    }
 
@@ -824,13 +1370,16 @@ final class ClickGui {
       return new float[]{u0, v0, u1, v1};
    }
 
-   private static String ellipsize(String text, float maxW, float size) {
-      ImFont font = ImGuiManager.getInstance().smallFont();
-      if (font == null || font.calcTextSizeA(size, Float.MAX_VALUE, 0.0F, text).x <= maxW) {
+   static String ellipsize(String text, float maxW, float size) {
+      return ellipsizeWith(ImGuiManager.getInstance().smallFont(), text, maxW, size);
+   }
+
+   static String ellipsizeWith(ImFont font, String text, float maxW, float size) {
+      if (font == null || font.calcTextSizeAX(size, Float.MAX_VALUE, 0.0F, text) <= maxW) {
          return text;
       } else {
          String cut = text;
-         while (cut.length() > 1 && font.calcTextSizeA(size, Float.MAX_VALUE, 0.0F, cut + "...").x > maxW) {
+         while (cut.length() > 1 && font.calcTextSizeAX(size, Float.MAX_VALUE, 0.0F, cut + "...") > maxW) {
             cut = cut.substring(0, cut.length() - 1);
          }
 
@@ -842,7 +1391,7 @@ final class ClickGui {
       return argb & 0xFFFFFF | Math.round(Math.max(0.0F, Math.min(1.0F, alpha)) * 255.0F) << 24;
    }
 
-   private static int withAlphaAbgr(int abgr, float alpha) {
+   static int withAlphaAbgr(int abgr, float alpha) {
       return abgr & 0xFFFFFF | Math.round(Math.max(0.0F, Math.min(1.0F, alpha)) * 255.0F) << 24;
    }
 
