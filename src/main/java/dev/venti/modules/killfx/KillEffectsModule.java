@@ -53,7 +53,11 @@ public final class KillEffectsModule extends Module implements KillTracker.Liste
    private static final int MAX_BURSTS = 32;
 
    private final ModeSetting effect = this.add("effect", new ModeSetting("Effect", LIGHTNING, LIGHTNING, PIG, TEXT, SOUL, FIREWORK, CRIMSON, TOMBSTONE, CONFETTI, RANDOM));
+   private final ModeSetting trigger = this.add("trigger", new ModeSetting("Trigger", "My Kills", "My Kills", "Every Death"));
+   private final NumberSetting deathRange = this.add("death-range", new NumberSetting("Death Range", 48.0F, 8.0F, 128.0F).step(4.0F));
    private final BooleanSetting playersOnly = this.add("players-only", new BooleanSetting("Players Only", true));
+   /** Entity id -> when its effect played, so a death never plays twice (your kill and the death scan can both see it). */
+   private final java.util.Map<Integer, Long> shown = new java.util.HashMap<>();
    private final NumberSetting scale = this.add("scale", new NumberSetting("Effect Scale", 1.0F, 0.5F, 2.5F).step(0.1F));
    private final NumberSetting duration = this.add("duration", new NumberSetting("Effect Duration", 3.0F, 1.0F, 8.0F).step(0.5F));
    private final BooleanSetting alwaysText = this.add("always-text", new BooleanSetting("Kill Text With Every Effect", false));
@@ -83,6 +87,7 @@ public final class KillEffectsModule extends Module implements KillTracker.Liste
       this.killSoundVolume.visibleWhen(() -> !this.killSound.is(NO_SOUND));
       this.add("preview", new ActionSetting("Preview Effect", this::preview));
       KillTracker.register(this);
+      this.deathRange.visibleWhen(this::everyDeath);
    }
 
    private static String[] soundModes() {
@@ -112,10 +117,38 @@ public final class KillEffectsModule extends Module implements KillTracker.Liste
       this.streak = 0;
    }
 
+   private boolean everyDeath() {
+      return this.trigger.is("Every Death");
+   }
+
    @Override
    public void onKill(LivingEntity victim) {
       if (victim instanceof Player || !this.playersOnly.get()) {
          this.celebrate(victim);
+      }
+   }
+
+   /**
+    * Every Death: any player (or, with Players Only off, any mob) you can see that starts dying within range gets
+    * the effect, whoever caused it. Your own kills still count toward your streak through onKill.
+    */
+   private void scanDeaths(ClientLevel level, Minecraft mc) {
+      long now = System.currentTimeMillis();
+      this.shown.values().removeIf(time -> now - time > 5000L);
+      if (!this.everyDeath() || mc.player == null) {
+         return;
+      }
+
+      double range = this.deathRange.get();
+      double rangeSq = range * range;
+      Iterable<? extends net.minecraft.world.entity.Entity> candidates = this.playersOnly.get() ? level.players() : level.entitiesForRendering();
+      for (net.minecraft.world.entity.Entity entity : candidates) {
+         if (entity instanceof LivingEntity living && living != mc.player && !(living instanceof net.minecraft.world.entity.decoration.ArmorStand)
+            && living.isDeadOrDying() && !this.shown.containsKey(living.getId()) && living.distanceToSqr(mc.player) <= rangeSq) {
+            this.shown.put(living.getId(), now);
+            this.play(level, living.position(), living.getBbHeight(), living.getName().getString(), Math.max(1, this.streak));
+            this.playKillSound(mc);
+         }
       }
    }
 
@@ -134,6 +167,7 @@ public final class KillEffectsModule extends Module implements KillTracker.Liste
 
       LocalEntities.tick(level);
       if (level != null && !mc.isPaused()) {
+         this.scanDeaths(level, mc);
          this.bursts.removeIf(burst -> !burst.tick(level));
       }
    }
@@ -146,8 +180,11 @@ public final class KillEffectsModule extends Module implements KillTracker.Liste
 
       this.streak++;
       String name = victim.getName().getString();
-      this.play(mc.level, victim.position(), victim.getBbHeight(), name, this.streak);
-      this.playKillSound(mc);
+      if (this.shown.putIfAbsent(victim.getId(), System.currentTimeMillis()) == null) {
+         this.play(mc.level, victim.position(), victim.getBbHeight(), name, this.streak);
+         this.playKillSound(mc);
+      }
+
       if (this.chatMessage.get()) {
          MutableComponent line = Component.literal("☠ You killed ").withStyle(ChatFormatting.WHITE)
             .append(Component.literal(name).withStyle(ChatFormatting.RED))
