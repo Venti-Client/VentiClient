@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.venti.modules.character.kit.Bone;
 import dev.venti.modules.character.kit.CharacterModel;
 import dev.venti.modules.character.kit.Lights;
+import dev.venti.modules.character.kit.Motion;
 import dev.venti.modules.character.kit.PartMesh;
 import dev.venti.modules.character.kit.Surface;
 import net.fabricmc.api.EnvType;
@@ -34,6 +35,7 @@ final class CharacterRenderer {
    private static final float[] JOINT = new float[BONES.length];
    private static final CharacterRotationTable JOINT_LEVELS = new CharacterRotationTable();
    private static float[] scratch = new float[24576];
+   private static boolean fourLegs;
 
    private CharacterRenderer() {
    }
@@ -43,22 +45,39 @@ final class CharacterRenderer {
       PartMesh[] parts = model.parts;
       boolean ghost = state.isInvisible;
       int overlay = LivingEntityRenderer.getOverlayCoords(state, 0.0F);
-      float[] pitch = pitches(state, model, pm);
-      float[] joint = joints(state, model);
+      fourLegs = model.fourLegs;
+      float[] pitch;
+      float[] joint;
+      if (fourLegs) {
+         CharacterStance.pose(state, pm, PITCH, JOINT);
+         pitch = PITCH;
+         joint = JOINT;
+      } else {
+         pitch = pitches(state, model, pm);
+         joint = joints(state, model);
+      }
+
       float lookPitch = pm.head.xRot;
       float lookYaw = -pm.head.yRot;
       float[] angles = CharacterMotion.update(state, model, pm, pitch);
       stack.pushPose();
       pm.root().translateAndRotate(stack);
       lift(stack, state, model);
+      if (fourLegs && CharacterStance.squash > 0.0F) {
+         // Landing squash about the ground plane (model y 0 sits 1.5 blocks below the root here).
+         float q = CharacterStance.squash;
+         stack.translate(0.0F, 1.5F, 0.0F);
+         stack.scale(1.0F + 0.06F * q, 1.0F - 0.1F * q, 1.0F + 0.06F * q);
+         stack.translate(0.0F, -1.5F, 0.0F);
+      }
 
       for (int i = 0; i < parts.length; i++) {
          PartMesh part = parts[i];
-         if (part.base != null || part.outline != null || part.decals != null) {
+         if ((part.base != null || part.outline != null || part.decals != null) && !shrunk(part, angles)) {
             boolean bends = part.bends() && angles != null;
-            float bendPitch = bends ? angles[part.motionSlot * 3] : 0.0F;
-            float yaw = bends ? angles[part.motionSlot * 3 + 1] : 0.0F;
-            float roll = bends ? angles[part.motionSlot * 3 + 2] : 0.0F;
+            float bendPitch = bends ? angles[part.motionSlot * Motion.CHANNELS] : 0.0F;
+            float yaw = bends ? angles[part.motionSlot * Motion.CHANNELS + 1] : 0.0F;
+            float roll = bends ? angles[part.motionSlot * Motion.CHANNELS + 2] : 0.0F;
             float bent = 0.0F;
             float turn = 0.0F;
             if (part.neck) {
@@ -76,6 +95,7 @@ final class CharacterRenderer {
       }
 
       stack.popPose();
+      fourLegs = false;
    }
 
    static boolean firstPersonHand(PlayerModel pm, PoseStack stack, SubmitNodeCollector collector, int light, ModelPart arm) {
@@ -269,7 +289,9 @@ final class CharacterRenderer {
       PartMesh part = model.parts[index];
       float s = model.scale;
       if (!part.extra) {
-         if (hand == null) {
+         if (hand == null && fourLegs) {
+            stance(stack, part, s, pitch[part.bone.ordinal()]);
+         } else if (hand == null) {
             ModelPart vp = vanilla(pm, part.bone);
             pivot(stack, vp, part, s, pitch == null ? vp.xRot : pitch[part.bone.ordinal()]);
          } else {
@@ -294,7 +316,7 @@ final class CharacterRenderer {
          PartMesh parent = model.parts[part.parent];
          stack.translate(part.pivotX - parent.pivotX, part.pivotY - parent.pivotY, part.pivotZ - parent.pivotZ);
          if (rotate && angles != null && part.motionSlot >= 0) {
-            int o = part.motionSlot * 3;
+            int o = part.motionSlot * Motion.CHANNELS;
             if (angles[o] != 0.0F || angles[o + 1] != 0.0F || angles[o + 2] != 0.0F) {
                //? if >=26.3 {
                /*stack.rotate(ROTATION.rotationZYX(angles[o + 2], angles[o + 1], angles[o]));
@@ -303,6 +325,37 @@ final class CharacterRenderer {
                //?}
             }
          }
+
+         // Secondary-motion scale about the pivot (Motion.scale); rigid parts only, bending parts keep their size.
+         if (rotate && part.motion != null) {
+            float k = Math.max(0.001F, scaleOf(part, angles));
+            if (k != 1.0F) {
+               stack.scale(part.motion.scaleX(k), part.motion.scaleY(k), part.motion.scaleZ(k));
+            }
+         }
+      }
+   }
+
+   private static float scaleOf(PartMesh part, float[] angles) {
+      return angles != null && part.motionSlot >= 0 ? angles[part.motionSlot * Motion.CHANNELS + 3] : part.motion.scaleRest();
+   }
+
+   // A part scaled (nearly) to nothing by its secondary motion, such as a resting jetpack puff, isn't drawn at all.
+   private static boolean shrunk(PartMesh part, float[] angles) {
+      return part.motion != null && !part.bends() && scaleOf(part, angles) < 0.02F;
+   }
+
+   // Four-legged bones ignore the vanilla biped offsets and angles: CharacterStance supplies pitch, yaw and a drop.
+   private static void stance(PoseStack stack, PartMesh part, float s, float xRot) {
+      int b = part.bone.ordinal();
+      float yRot = CharacterStance.YAW[b];
+      stack.translate(s * part.pivotX / 16.0F, (24.0F - s * (part.pivotY - CharacterStance.DROP[b])) / 16.0F, -s * part.pivotZ / 16.0F);
+      if (xRot != 0.0F || yRot != 0.0F) {
+         //? if >=26.3 {
+         /*stack.rotate(ROTATION.rotationZYX(0.0F, yRot, xRot));
+         *///?} else {
+         stack.mulPose(ROTATION.rotationZYX(0.0F, yRot, xRot));
+         //?}
       }
    }
 

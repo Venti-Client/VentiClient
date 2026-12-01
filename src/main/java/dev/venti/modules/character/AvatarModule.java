@@ -9,6 +9,7 @@ import dev.venti.module.ModuleCategory;
 import dev.venti.modules.character.kit.CharacterDesign;
 import dev.venti.modules.character.kit.CharacterModel;
 import dev.venti.modules.character.kit.Detail;
+import dev.venti.modules.character.kit.FourLegged;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.ref.WeakReference;
@@ -40,11 +41,14 @@ import net.minecraft.world.entity.LivingEntity;
 @Environment(EnvType.CLIENT)
 public final class AvatarModule extends Module {
    private static final float MODEL_PIXEL = 0.05859375F;
+   private static final String UPRIGHT = "Upright";
+   private static final String FOUR_LEGS = "Four Legs";
    private static volatile AvatarModule active;
    private final ModeSetting character = this.add("character", characterSetting());
    private final ModeSetting detail = this.add(
       "detail", new ModeSetting("Detail", Detail.MEDIUM.label, Detail.LOW.label, Detail.MEDIUM.label, Detail.HIGH.label)
    );
+   private final ModeSetting pose = this.add("animal-pose", new ModeSetting("Animal Pose", UPRIGHT, UPRIGHT, FOUR_LEGS));
    private final BooleanSetting heldItems = this.add("held-items", new BooleanSetting("Held Items", false));
    private int scanTicks;
    private WeakReference<ClientLevel> level = new WeakReference<>(null);
@@ -54,6 +58,8 @@ public final class AvatarModule extends Module {
       this.add("characters-folder", new ActionSetting("Open Characters Folder", this::openFolder));
       this.character.onChange(this::prepare);
       this.detail.onChange(this::prepare);
+      this.pose.onChange(this::prepare);
+      this.pose.visibleWhen(() -> CharacterCatalog.byName(this.character.get()) instanceof FourLegged);
    }
 
    private static ModeSetting characterSetting() {
@@ -88,8 +94,14 @@ public final class AvatarModule extends Module {
 
    private void prepare() {
       if (this.isEnabled()) {
-         CharacterCache.prepare(CharacterCatalog.byName(this.character.get()), this.effectiveDetail());
+         CharacterCache.prepare(this.design(), this.effectiveDetail());
       }
+   }
+
+   /** The selected design, or its four-legged version when the Animal Pose setting asks for it. */
+   private CharacterDesign design() {
+      CharacterDesign design = CharacterCatalog.byName(this.character.get());
+      return this.pose.is(FOUR_LEGS) && design instanceof FourLegged animal ? animal.fourLegs() : design;
    }
 
    private Detail effectiveDetail() {
@@ -147,7 +159,7 @@ public final class AvatarModule extends Module {
          if (state.nameTagAttachment != null) {
             CharacterModel model = worn.model;
             float over = model.maxY * model.scale - 32.0F;
-            if (over > 0.0F) {
+            if (over > 0.0F || model.fourLegs) {
                state.nameTagAttachment = state.nameTagAttachment.add(0.0, over * 0.05859375F * state.scale, 0.0);
             }
          }
@@ -207,7 +219,7 @@ public final class AvatarModule extends Module {
             || layer instanceof CustomHeadLayer
             || layer instanceof ParrotOnShoulderLayer
             || layer instanceof Deadmau5EarsLayer
-            || layer instanceof ItemInHandLayer && !showsHeldItems();
+            || layer instanceof ItemInHandLayer && (!showsHeldItems() || worn(state).model.fourLegs);
    }
 
    private static boolean showsHeldItems() {
@@ -222,7 +234,7 @@ public final class AvatarModule extends Module {
       } else {
          LocalPlayer self = Minecraft.getInstance().player;
          if (self != null && !self.isSpectator()) {
-            WornCharacter worn = CharacterCache.ready(CharacterCatalog.byName(module.character.get()), module.effectiveDetail());
+            WornCharacter worn = CharacterCache.ready(module.design(), module.effectiveDetail());
             return worn != null && worn.model.firstPersonArms ? worn : null;
          } else {
             return null;
@@ -235,7 +247,7 @@ public final class AvatarModule extends Module {
          return null;
       } else {
          Minecraft mc = Minecraft.getInstance();
-         return !this.wears(mc, state) ? null : CharacterCache.ready(CharacterCatalog.byName(this.character.get()), this.effectiveDetail());
+         return !this.wears(mc, state) ? null : CharacterCache.ready(this.design(), this.effectiveDetail());
       }
    }
 
