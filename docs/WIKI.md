@@ -70,7 +70,7 @@ On every settings page:
 
 | Module | What it does |
 | --- | --- |
-| **Avatar** | Replace your player model with a 3D character: Sakura, Luna, Mika, Aoi, or your own `.glb` model. |
+| **Avatar** | Replace your player model with a 3D character: Tango (cat), Kiko (shiba pup), Bruno, Nova (astronaut), Thump or Puffpaw, or your own `.gltf`/`.glb` model. Tango and Kiko can also walk on four legs (Animal Pose). |
 | **Hit FX** | Particles and custom sounds when your hits land or when you get hit, with sound volume up to 500%. |
 | **Kill Effects** | A cosmetic effect where a player you kill dies (optionally any mob): Lightning, Saddled Pig, Kill Text, Soul Burst, Firework, Crimson, Tombstone, Confetti or Random. Kill Text takes a template with `{victim}`, `{you}`, `{streak}`, `&` colour codes, `&#RRGGBB` and `&#RRGGBB-#RRGGBB` gradients. Optional kill sound, kill streak and local chat line. Client-side only: only you see it and nothing is sent to the server. |
 | **Custom Sky** | Wrap any picture or animated GIF around the sky. |

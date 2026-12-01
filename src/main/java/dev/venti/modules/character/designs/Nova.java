@@ -24,7 +24,7 @@ public final class Nova extends CharacterDesign {
    private static final int SUIT = 0xFFF2F4F7;
    private static final int SUIT_SHADE = 0xFFCCD3DD;
    private static final int TRIM = 0xFFF08A3C;
-   private static final int ACCENT = 0xFF8B7CF7;
+   private static final int ACCENT = 0xFF3D6FE8;
    private static final int VISOR_DARK = 0xFF1E1840;
    private static final int GREY = 0xFF8C94A3;
    private static final int DARK = 0xFF3A3F4A;

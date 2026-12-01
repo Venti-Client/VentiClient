@@ -1,13 +1,9 @@
 package dev.venti.modules.character;
 
-import dev.venti.modules.character.designs.Aoi;
 import dev.venti.modules.character.designs.Bruno;
 import dev.venti.modules.character.designs.Kiko;
-import dev.venti.modules.character.designs.Luna;
-import dev.venti.modules.character.designs.Mika;
 import dev.venti.modules.character.designs.Nova;
 import dev.venti.modules.character.designs.Puffpaw;
-import dev.venti.modules.character.designs.Sakura;
 import dev.venti.modules.character.designs.Tango;
 import dev.venti.modules.character.designs.Thump;
 import dev.venti.modules.character.kit.BakedDesign;
@@ -20,10 +16,6 @@ import net.fabricmc.api.Environment;
 @Environment(EnvType.CLIENT)
 public final class CharacterCatalog {
    private static final List<CharacterDesign> BUILT_IN = List.of(
-      new Sakura(),
-      new Luna(),
-      new Mika(),
-      new Aoi(),
       new Tango(),
       new Bruno(),
       new Nova(),
