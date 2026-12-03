@@ -7,6 +7,7 @@ import dev.venti.module.Module;
 import dev.venti.module.ModuleCategory;
 import dev.venti.module.Modules;
 import dev.venti.modules.friends.Friends;
+import dev.venti.modules.party.PartyCommands;
 import dev.venti.modules.sky.CustomSkyModule;
 import dev.venti.modules.view.CopyCoordsModule;
 import dev.venti.util.VentiChat;
@@ -30,8 +31,8 @@ public final class ChatCommands {
    private ChatCommands() {
    }
 
-   /** True while "-say" sends its text, so the chat hook lets it through. */
-   static boolean sendingRaw() {
+   /** True while "-say" sends its text, so the chat hooks (and Party Chat Mode) let it through. */
+   public static boolean sendingRaw() {
       return sendingRaw;
    }
 
@@ -84,6 +85,7 @@ public final class ChatCommands {
          case "reload" -> reload();
          case "say" -> say(p, spec, line);
          case "friend" -> friend(p, spec, line);
+         case "whisper", "reply", "party", "partychat" -> PartyCommands.run(p, spec, line);
          default -> unknown(p, line);
       }
    }
@@ -489,11 +491,11 @@ public final class ChatCommands {
    }
 
    /** Clickable text that puts {@code command} in the chat box. */
-   private static MutableComponent suggest(String command) {
+   public static MutableComponent suggest(String command) {
       return suggest(command, command);
    }
 
-   private static MutableComponent suggest(String command, String label) {
+   public static MutableComponent suggest(String command, String label) {
       return Component.literal(label)
          .withStyle(
             Style.EMPTY

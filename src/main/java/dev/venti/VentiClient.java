@@ -13,6 +13,7 @@ import dev.venti.modules.commands.CommandsModule;
 import dev.venti.modules.discord.DiscordPresenceModule;
 import dev.venti.modules.emoji.EmojiModule;
 import dev.venti.modules.friends.FriendsModule;
+import dev.venti.modules.party.PartyModule;
 import dev.venti.modules.glow.PlayerGlowModule;
 import dev.venti.modules.hand.CustomGlintModule;
 import dev.venti.modules.hand.HandGlowModule;
@@ -127,6 +128,7 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new EmojiModule());
       Modules.register(new StaffHelperModule());
       Modules.register(new FriendsModule());
+      Modules.register(new PartyModule());
       Modules.register(new CommandsModule());
       // VENTI-MODULES: further modules are registered here.
       this.openGui = register("key.venti.gui", InputConstants.KEY_RSHIFT);

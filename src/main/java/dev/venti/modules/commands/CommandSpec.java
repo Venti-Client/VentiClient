@@ -20,11 +20,19 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       /** "-friend" sub-command: add, remove, list, clear. */
       FRIEND_ACTION,
       /** A player for "-friend add" (online names) or a friend for "-friend remove". */
-      FRIEND_NAME
+      FRIEND_NAME,
+      /** A player in the tab list (friends first), for "-w". */
+      PLAYER,
+      /** "-party" sub-command: add, remove, list, clear, friends. */
+      PARTY_ACTION,
+      /** A player for "-party add" (online names) or a member for "-party remove". */
+      PARTY_NAME
    }
 
    /** The "-friend" sub-commands offered by tab completion ("del" also works for remove). */
    public static final List<String> FRIEND_ACTIONS = List.of("add", "remove", "list", "clear");
+   /** The "-party" sub-commands offered by tab completion. */
+   public static final List<String> PARTY_ACTIONS = List.of("add", "remove", "list", "clear", "friends");
 
    public static final List<CommandSpec> ALL = List.of(
       new CommandSpec("help", List.of("h", "?", "commands"), "[command]", "Lists the commands, or explains one.", List.of(Arg.COMMAND)),
@@ -40,6 +48,10 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       new CommandSpec("clear", List.of("cls"), "", "Clears your chat window (only for you).", List.of()),
       new CommandSpec("reload", List.of("rl"), "", "Reloads Custom Sky and Custom Totem pictures and resource packs.", List.of()),
       new CommandSpec("friend", List.of("f", "friends"), "<add|remove|list|clear> [name]", "Adds or removes friends (Friends module).", List.of(Arg.FRIEND_ACTION, Arg.FRIEND_NAME)),
+      new CommandSpec("whisper", List.of("w", "msg", "tell"), "<player> <message>", "Sends a private message with the server's /msg (Party & Whispers).", List.of(Arg.PLAYER, Arg.TEXT)),
+      new CommandSpec("reply", List.of("r"), "<message>", "Replies to the last player who whispered you.", List.of(Arg.TEXT)),
+      new CommandSpec("party", List.of("p"), "<add|remove|list|clear|friends> [name]", "Manages your party list (online friends: friends).", List.of(Arg.PARTY_ACTION, Arg.PARTY_NAME)),
+      new CommandSpec("partychat", List.of("pc"), "[message|on|off]", "Whispers each online party member; alone, toggles Party Chat Mode.", List.of(Arg.TEXT)),
       new CommandSpec("say", List.of("chat"), "<message>", "Sends a message as normal chat, even one starting with the prefix.", List.of(Arg.TEXT))
    );
 
@@ -81,6 +93,14 @@ public record CommandSpec(String name, List<String> aliases, String args, String
     * and {@code friends} (for remove).
     */
    public static List<String> complete(String body, List<String> modules, List<String> categories, List<String> players, List<String> friends) {
+      return complete(body, modules, categories, players, friends, List.of());
+   }
+
+   /**
+    * Like {@link #complete(String, List, List, List, List)}, with the party members "-party remove" offers. "-w" and
+    * "-party add" offer {@code players} in the order given (callers put online friends first).
+    */
+   public static List<String> complete(String body, List<String> modules, List<String> categories, List<String> players, List<String> friends, List<String> party) {
       int[] word = CommandLine.currentWord(body);
       String typed = body.substring(word[0]);
       String typedNorm = NameMatcher.normalize(typed);
@@ -113,6 +133,20 @@ public record CommandSpec(String name, List<String> aliases, String args, String
                      }
                   } else if (action.equals("remove") || action.equals("del")) {
                      pool.addAll(friends);
+                  }
+               }
+               case PLAYER -> pool.addAll(players);
+               case PARTY_ACTION -> pool.addAll(PARTY_ACTIONS);
+               case PARTY_NAME -> {
+                  String action = words.size() > 1 ? words.get(1).toLowerCase(Locale.ROOT) : "";
+                  if (action.equals("add")) {
+                     for (String player : players) {
+                        if (!containsIgnoreCase(party, player)) {
+                           pool.add(player);
+                        }
+                     }
+                  } else if (action.equals("remove") || action.equals("del")) {
+                     pool.addAll(party);
                   }
                }
             }
