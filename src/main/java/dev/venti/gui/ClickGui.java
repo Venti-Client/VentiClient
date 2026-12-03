@@ -40,7 +40,7 @@ import org.lwjgl.glfw.GLFW;
 //?}
 
 /**
- * The Venti click GUI: a top bar (brand, category tabs, Theme and Configs), a page header with search and the
+ * The Venti click GUI: a tab bar (brand, category tabs, Theme and Configs) on the side Theme picks, a page header with search and the
  * list/grid switch, module tiles with a status edge, a pin star and a key chip, and per-module pages whose settings
  * sit in grouped cards under a header with the switch and the key bind.
  */
@@ -53,8 +53,12 @@ final class ClickGui {
    static final int TEXT_FAINT = 0xFF6E6A82;
    static final int DIVIDER = 0x1AFFFFFF;
    static final int DANGER = 0xFFF0707A;
-   /** Height of the top bar; the brand block sits in its left end exactly where the old sidebar had it. */
+   /** Height of the top/bottom bar; the brand block sits in its left end exactly where the old sidebar had it. */
    private static final float TOP_BAR = 58.0F;
+   /** Width of the left/right bar, and of its slim icon rail on narrow windows (below {@link #SIDE_COMPACT_BELOW}). */
+   private static final float SIDE_BAR = 140.0F;
+   private static final float SIDE_BAR_COMPACT = 58.0F;
+   private static final float SIDE_COMPACT_BELOW = 760.0F;
    private final float[] number = new float[1];
    private final float[] color = new float[4];
    private final ImString text = new ImString(512);
@@ -66,6 +70,12 @@ final class ClickGui {
    private static final int TAB_X = "venti.tab.x".hashCode();
    private static final int TAB_W = "venti.tab.w".hashCode();
    private static final int TAB_A = "venti.tab.a".hashCode();
+   private static final int TAB_Y = "venti.tab.y".hashCode();
+   private static final int BAR_IN = "venti.bar.in".hashCode();
+   private static final int SIDE_W = "venti.bar.side".hashCode();
+   private String lastBar = "";
+   /** Window corners the content area touches (the header banner rounds those), set by the tab bar each frame. */
+   private int contentCorners = ImDrawFlags.RoundCornersNone;
    private String lastView = "";
    private ModuleCategory category = ModuleCategory.RENDER;
    private Module open;
@@ -135,7 +145,7 @@ final class ClickGui {
       } else {
          if (ImGui.begin("Venti##venti_gui", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar)) {
             this.backgroundImage(theme, r);
-            this.topBar(theme, s, accent);
+            float[] area = this.tabBar(theme, s, accent);
             String view = this.configs ? "cfg" : this.open != null ? "m:" + this.open.id() : this.search.get().isBlank() ? "c:" + this.category.name() : "s";
             if (!view.equals(this.lastView)) {
                this.lastView = view;
@@ -143,9 +153,10 @@ final class ClickGui {
             }
 
             float page = GuiAnim.ease(GuiAnim.approach(PAGE_FADE, 1.0F, 9.0F));
-            ImGui.setCursorPos(0.0F, TOP_BAR * s + (1.0F - page) * 10.0F * s);
+            float slide = (1.0F - page) * 10.0F * s;
+            ImGui.setCursorPos(area[0], area[1] + slide);
             ImGui.pushStyleVar(ImGuiStyleVar.Alpha, Math.max(0.02F, page));
-            ImGui.beginChild("##content", 0.0F, 0.0F, false);
+            ImGui.beginChild("##content", Math.max(1.0F, area[2]), Math.max(1.0F, area[3] - slide), false);
             this.watermark(s, accent);
             if (this.configs) {
                this.configsPage.render(this, s, accent);
@@ -192,31 +203,96 @@ final class ClickGui {
       }
    }
 
-   // ---- top bar ----
+   // ---- tab bar ----
 
-   private void topBar(Theme theme, float s, int accent) {
+   /** The category the tabs highlight, or null (search, Configs or the Theme page). */
+   private ModuleCategory selectedCategory() {
+      if (!this.configs && this.search.get().isBlank()) {
+         if (this.open == null) {
+            return this.category;
+         }
+
+         if (!(this.open instanceof Theme)) {
+            return this.open.category();
+         }
+      }
+
+      return null;
+   }
+
+   /**
+    * Draws the tab bar on the side Theme > Tab Bar Position picks and returns the content area left over, as
+    * {x, y, width, height} relative to the window. Switching sides slides the bar in from its new edge.
+    */
+   private float[] tabBar(Theme theme, float s, int accent) {
+      String pos = theme.tabBar.get();
+      if (!pos.equals(this.lastBar)) {
+         if (!this.lastBar.isEmpty()) {
+            GuiAnim.set(BAR_IN, 0.0F);
+            GuiAnim.set(PAGE_FADE, 0.0F);
+         }
+
+         this.lastBar = pos;
+      }
+
+      float in = GuiAnim.ease(GuiAnim.approach(BAR_IN, 1.0F, 7.0F));
       float x = ImGui.getWindowPosX();
       float y = ImGui.getWindowPosY();
       float w = ImGui.getWindowWidth();
-      float h = TOP_BAR * s;
-      ImDrawList dl = ImGui.getWindowDrawList();
-      dl.addRectFilled(x, y, x + w, y + h, abgr(0x38000000), theme.rounding.get() * s, ImDrawFlags.RoundCornersTop);
-      // A soft accent strip along the bottom edge, brightest in the middle.
-      float mid = x + w * 0.5F;
-      int clear = withAlphaAbgr(accent, 0.0F);
-      int glow = withAlphaAbgr(accent, 0.55F);
-      dl.addRectFilledMultiColor(x, y + h - 1.5F * s, mid, y + h, clear, glow, glow, clear);
-      dl.addRectFilledMultiColor(mid, y + h - 1.5F * s, x + w, y + h, glow, clear, clear, glow);
-      dl.addLine(x, y + h - 0.5F, x + w, y + h - 0.5F, abgr(DIVIDER));
-      // Brand: the same mark, name and subtitle as always, in the same top-left spot.
+      float h = ImGui.getWindowHeight();
+      switch (pos) {
+         case "Bottom" -> {
+            float t = TOP_BAR * s;
+            this.horizontalBar(theme, s, accent, x, y + h - t + (1.0F - in) * t, w, t, false);
+            this.contentCorners = ImDrawFlags.RoundCornersTop;
+            return new float[]{0.0F, 0.0F, w, h - t};
+         }
+         case "Left", "Right" -> {
+            boolean left = pos.equals("Left");
+            boolean compact = w < SIDE_COMPACT_BELOW * s;
+            float t = GuiAnim.approach(SIDE_W, (compact ? SIDE_BAR_COMPACT : SIDE_BAR) * s, 14.0F);
+            float bx = left ? x - (1.0F - in) * t : x + w - t + (1.0F - in) * t;
+            this.verticalBar(theme, s, accent, bx, y, t, h, left, !compact && t > (SIDE_BAR - 8.0F) * s);
+            this.contentCorners = left ? ImDrawFlags.RoundCornersTopRight : ImDrawFlags.RoundCornersTopLeft;
+            return new float[]{left ? t : 0.0F, 0.0F, w - t, h};
+         }
+         default -> {
+            float t = TOP_BAR * s;
+            this.horizontalBar(theme, s, accent, x, y - (1.0F - in) * t, w, t, true);
+            this.contentCorners = ImDrawFlags.RoundCornersNone;
+            return new float[]{0.0F, t, w, h - t};
+         }
+      }
+   }
+
+   /** The brand mark, name and subtitle, laid out from the bar's corner exactly as the top bar always had them. */
+   private static void brand(ImDrawList dl, float x, float y, float s, int accent, boolean withName) {
       float markX = x + 22.0F * s;
       float markY = y + 26.0F * s;
       dl.addCircleFilled(markX, markY, 9.0F * s, withAlphaAbgr(accent, 0.25F), 20);
       dl.addCircle(markX, markY, 9.0F * s, accent, 20, 1.5F * s);
       dl.addLine(markX - 4.0F * s, markY - 3.0F * s, markX, markY + 4.0F * s, accent, 1.8F * s);
       dl.addLine(markX, markY + 4.0F * s, markX + 4.0F * s, markY - 3.0F * s, accent, 1.8F * s);
-      dl.addText(ImGuiManager.getInstance().categoryFont(), Math.round(18.0F * s), x + 38.0F * s, y + 14.0F * s, abgr(TEXT), "Venti");
-      dl.addText(ImGuiManager.getInstance().smallFont(), Math.round(12.0F * s), x + 38.0F * s, y + 33.0F * s, abgr(TEXT_DIM), "Client");
+      if (withName) {
+         dl.addText(ImGuiManager.getInstance().categoryFont(), Math.round(18.0F * s), x + 38.0F * s, y + 14.0F * s, abgr(TEXT), "Venti");
+         dl.addText(ImGuiManager.getInstance().smallFont(), Math.round(12.0F * s), x + 38.0F * s, y + 33.0F * s, abgr(TEXT_DIM), "Client");
+      }
+   }
+
+   /** The top or bottom bar; {@code top} puts the accent strip on the lower edge, otherwise on the upper one. */
+   private void horizontalBar(Theme theme, float s, int accent, float x, float y, float w, float h, boolean top) {
+      ImDrawList dl = ImGui.getWindowDrawList();
+      dl.addRectFilled(x, y, x + w, y + h, abgr(0x38000000), theme.rounding.get() * s, top ? ImDrawFlags.RoundCornersTop : ImDrawFlags.RoundCornersBottom);
+      // A soft accent strip along the edge facing the content, brightest in the middle.
+      float mid = x + w * 0.5F;
+      int clear = withAlphaAbgr(accent, 0.0F);
+      int glow = withAlphaAbgr(accent, 0.55F);
+      float sy = top ? y + h - 1.5F * s : y;
+      dl.addRectFilledMultiColor(x, sy, mid, sy + 1.5F * s, clear, glow, glow, clear);
+      dl.addRectFilledMultiColor(mid, sy, x + w, sy + 1.5F * s, glow, clear, clear, glow);
+      float ly = top ? y + h - 0.5F : y + 0.5F;
+      dl.addLine(x, ly, x + w, ly, abgr(DIVIDER));
+      brand(dl, x, y, s, accent, true);
       float brandEnd = x + 108.0F * s;
       dl.addLine(brandEnd, y + 16.0F * s, brandEnd, y + h - 16.0F * s, abgr(DIVIDER));
       // Category tabs; a single highlight pill slides to the selected one.
@@ -231,15 +307,7 @@ final class ClickGui {
       }
 
       boolean labels = full <= room;
-      ModuleCategory selectedCat = null;
-      if (!this.configs && this.search.get().isBlank()) {
-         if (this.open == null) {
-            selectedCat = this.category;
-         } else if (!(this.open instanceof Theme)) {
-            selectedCat = this.open.category();
-         }
-      }
-
+      ModuleCategory selectedCat = this.selectedCategory();
       float tx = brandEnd + 14.0F * s;
       float tabH = 32.0F * s;
       float ty = y + (h - tabH) * 0.5F;
@@ -274,49 +342,122 @@ final class ClickGui {
       }
 
       for (int i = 0; i < cats.length; i++) {
-         ModuleCategory each = cats[i];
-         boolean selected = each == selectedCat;
-         ImGui.setCursorScreenPos(xs[i], ty);
-         String id = "##tab_" + each.name();
-         if (ImGui.invisibleButton(id, ws[i], tabH)) {
-            this.category = each;
-            this.open = null;
-            this.configs = false;
-            this.search.set("");
-         }
-
-         boolean hovered = ImGui.isItemHovered();
-         if (hovered && !(labels || selected)) {
-            ImGui.setTooltip(each.label);
-         }
-
-         float hover = GuiAnim.approach(id + "#hover", hovered && !selected ? 1.0F : 0.0F, 16.0F);
-         if (hover > 0.01F) {
-            dl.addRectFilled(xs[i], ty, xs[i] + ws[i], ty + tabH, withAlphaAbgr(abgr(0xFFFFFFFF), 0.05F * hover), 9.0F * s);
-         }
-
-         float pick = GuiAnim.approach(id + "#sel", selected ? 1.0F : 0.0F, 12.0F);
-         int ink = GuiAnim.mix(abgr(TEXT_DIM), abgr(TEXT), Math.max(pick, hover * 0.7F));
-         PanelsGui.drawIcon(dl, PanelsGui.iconFor(each), xs[i] + 17.0F * s, ty + tabH * 0.5F, 6.0F * s, GuiAnim.mix(ink, accent, pick));
-         if (labels || selected) {
-            dl.addText(font, Math.round(fontPx), xs[i] + 31.0F * s, ty + (tabH - fontPx) * 0.5F, ink, each.label);
-         }
+         this.tab(cats[i], cats[i] == selectedCat, labels, xs[i], ty, ws[i], tabH, font, fontPx, s, accent);
       }
 
       // Theme and Configs as round icon buttons on the right.
       float bx = x + w - 16.0F * s - 34.0F * s;
-      if (this.barIcon("##bar_configs", PanelsGui.Icon.FOLDER, "Configs", this.configs, bx, ty - 1.0F * s, s, accent)) {
+      this.configsButton(bx, ty - 1.0F * s, s, accent);
+      bx -= 34.0F * s + 8.0F * s;
+      this.themeButton(theme, bx, ty - 1.0F * s, s, accent);
+   }
+
+   /**
+    * The left or right bar: the brand at the top, the category tabs stacked under it and Theme and Configs at the
+    * bottom. Without {@code labels} (narrow windows) it is a slim icon rail and the tabs name themselves on hover.
+    */
+   private void verticalBar(Theme theme, float s, int accent, float x, float y, float w, float h, boolean left, boolean labels) {
+      ImDrawList dl = ImGui.getWindowDrawList();
+      dl.addRectFilled(x, y, x + w, y + h, abgr(0x38000000), theme.rounding.get() * s, left ? ImDrawFlags.RoundCornersLeft : ImDrawFlags.RoundCornersRight);
+      // The accent strip runs down the edge facing the content, brightest halfway down.
+      float mid = y + h * 0.5F;
+      int clear = withAlphaAbgr(accent, 0.0F);
+      int glow = withAlphaAbgr(accent, 0.55F);
+      float sx = left ? x + w - 1.5F * s : x;
+      dl.addRectFilledMultiColor(sx, y, sx + 1.5F * s, mid, clear, clear, glow, glow);
+      dl.addRectFilledMultiColor(sx, mid, sx + 1.5F * s, y + h, glow, glow, clear, clear);
+      float lx = left ? x + w - 0.5F : x + 0.5F;
+      dl.addLine(lx, y, lx, y + h, abgr(DIVIDER));
+      // Brand in the top corner (the mark alone, centred, on the slim rail).
+      brand(dl, labels ? x : x + w * 0.5F - 22.0F * s, y, s, accent, labels);
+      float brandEnd = y + 54.0F * s;
+      dl.addLine(x + 16.0F * s, brandEnd, x + w - 16.0F * s, brandEnd, abgr(DIVIDER));
+      ImFont font = ImGuiManager.getInstance().categoryFont();
+      float fontPx = 14.5F * s;
+      ModuleCategory[] cats = ModuleCategory.values();
+      ModuleCategory selectedCat = this.selectedCategory();
+      float tabH = 32.0F * s;
+      float tabW = labels ? w - 20.0F * s : 34.0F * s;
+      float tx = labels ? x + 10.0F * s : x + (w - tabW) * 0.5F;
+      float ty = brandEnd + 12.0F * s;
+      float selY = Float.NaN;
+      for (int i = 0; i < cats.length; i++) {
+         if (cats[i] == selectedCat) {
+            selY = ty + i * (tabH + 4.0F * s);
+         }
+      }
+
+      float pillA = GuiAnim.approach(TAB_A, Float.isNaN(selY) ? 0.0F : 1.0F, 12.0F);
+      if (!Float.isNaN(selY)) {
+         float py = GuiAnim.approach(TAB_Y, selY - y, 14.0F) + y;
+         dl.addRectFilled(tx, py, tx + tabW, py + tabH, withAlphaAbgr(accent, 0.18F * pillA), 9.0F * s);
+         dl.addRect(tx, py, tx + tabW, py + tabH, withAlphaAbgr(accent, 0.35F * pillA), 9.0F * s, 0, 1.0F);
+      } else if (pillA > 0.01F) {
+         float py = GuiAnim.approach(TAB_Y, 0.0F, 0.0F) + y;
+         dl.addRectFilled(tx, py, tx + tabW, py + tabH, withAlphaAbgr(accent, 0.18F * pillA), 9.0F * s);
+      }
+
+      for (int i = 0; i < cats.length; i++) {
+         this.tab(cats[i], cats[i] == selectedCat, labels, tx, ty + i * (tabH + 4.0F * s), tabW, tabH, font, fontPx, s, accent);
+      }
+
+      // Theme and Configs at the bottom: side by side, or stacked on the slim rail.
+      float size = 34.0F * s;
+      float by = y + h - 16.0F * s - size;
+      if (labels) {
+         float cx = x + w * 0.5F;
+         this.themeButton(theme, cx - 4.0F * s - size, by, s, accent);
+         this.configsButton(cx + 4.0F * s, by, s, accent);
+      } else {
+         float bx = x + (w - size) * 0.5F;
+         this.configsButton(bx, by, s, accent);
+         this.themeButton(theme, bx, by - size - 8.0F * s, s, accent);
+      }
+   }
+
+   /** One category tab: hover wash, icon and (if {@code labels} or selected and room allows) its name. */
+   private void tab(ModuleCategory each, boolean selected, boolean labels, float x, float y, float w, float h, ImFont font, float fontPx, float s, int accent) {
+      ImDrawList dl = ImGui.getWindowDrawList();
+      ImGui.setCursorScreenPos(x, y);
+      String id = "##tab_" + each.name();
+      if (ImGui.invisibleButton(id, w, h)) {
+         this.category = each;
+         this.open = null;
+         this.configs = false;
+         this.search.set("");
+      }
+
+      boolean named = labels || selected && w > 40.0F * s;
+      boolean hovered = ImGui.isItemHovered();
+      if (hovered && !named) {
+         ImGui.setTooltip(each.label);
+      }
+
+      float hover = GuiAnim.approach(id + "#hover", hovered && !selected ? 1.0F : 0.0F, 16.0F);
+      if (hover > 0.01F) {
+         dl.addRectFilled(x, y, x + w, y + h, withAlphaAbgr(abgr(0xFFFFFFFF), 0.05F * hover), 9.0F * s);
+      }
+
+      float pick = GuiAnim.approach(id + "#sel", selected ? 1.0F : 0.0F, 12.0F);
+      int ink = GuiAnim.mix(abgr(TEXT_DIM), abgr(TEXT), Math.max(pick, hover * 0.7F));
+      PanelsGui.drawIcon(dl, PanelsGui.iconFor(each), x + 17.0F * s, y + h * 0.5F, 6.0F * s, GuiAnim.mix(ink, accent, pick));
+      if (named) {
+         dl.addText(font, Math.round(fontPx), x + 31.0F * s, y + (h - fontPx) * 0.5F, ink, each.label);
+      }
+   }
+
+   private void configsButton(float x, float y, float s, int accent) {
+      if (this.barIcon("##bar_configs", PanelsGui.Icon.FOLDER, "Configs", this.configs, x, y, s, accent)) {
          this.configs = true;
          this.open = null;
       }
+   }
 
-      bx -= 34.0F * s + 8.0F * s;
-      if (this.barIcon("##bar_theme", PanelsGui.Icon.MENU, "Theme", this.open instanceof Theme && !this.configs, bx, ty - 1.0F * s, s, accent)) {
+   private void themeButton(Theme theme, float x, float y, float s, int accent) {
+      if (this.barIcon("##bar_theme", PanelsGui.Icon.MENU, "Theme", this.open instanceof Theme && !this.configs, x, y, s, accent)) {
          this.open = theme;
          this.configs = false;
       }
-
-      ImGui.setCursorPos(0.0F, h);
    }
 
    private static float tabWidth(ImFont font, float px, String label, boolean withLabel, float s) {
@@ -951,7 +1092,9 @@ final class ClickGui {
       if (texture != null) {
          float bh = theme.headerHeight.get() * s;
          float[] uv = cover(texture, w, bh, theme.headerX.get(), theme.headerY.get());
-         dl.addImage(texture.id(), x, y, x + w, y + bh, uv[0], uv[1], uv[2], uv[3]);
+         // Without a bar above it the banner meets the window's own corners, so it rounds those.
+         float corner = this.contentCorners == ImDrawFlags.RoundCornersNone || ImGui.getScrollY() > 0.5F ? 0.0F : theme.rounding.get() * s;
+         dl.addImageRounded(texture.id(), x, y, x + w, y + bh, uv[0], uv[1], uv[2], uv[3], 0xFFFFFFFF, corner, this.contentCorners);
          int panel = abgr(withAlpha(theme.panel.argb(), theme.panelOpacity.get()));
          int clear = panel & 0x00FFFFFF;
          dl.addRectFilledMultiColor(x, y + bh * 0.3F, x + w, y + bh + 1.0F, clear, clear, panel, panel);

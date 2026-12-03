@@ -18,6 +18,7 @@ import java.util.Set;
 public final class Theme extends Module {
    public static final String[] IMAGE_TYPES = {"png", "jpg", "jpeg", "gif"};
    final ModeSetting guiStyle = this.add("gui-style", new ModeSetting("GUI Style", "Venti", "Venti", "Panels"));
+   final ModeSetting tabBar = this.add("tab-bar", new ModeSetting("Tab Bar Position", "Left", "Top", "Bottom", "Left", "Right"));
    final ModeSetting moduleView = this.add("module-view", new ModeSetting("Module View", "List", "List", "Grid"));
    final ModeSetting descriptions = this.add("descriptions", new ModeSetting("Descriptions", "Mouse", "Mouse", "Off"));
    final ColorSetting accent = this.add("accent", new ColorSetting("Accent Color", 0xFF3D6FE8));
@@ -45,6 +46,7 @@ public final class Theme extends Module {
       this.backgroundOpacity.visibleWhen(() -> !this.backgroundImage.get().isBlank());
       this.starColor.visibleWhen(() -> !this.starAccent.get());
       this.favorites.visibleWhen(() -> false);
+      this.tabBar.visibleWhen(() -> !this.panelsStyle());
       ThemeImages.get().addUser(this.headerImage::get);
       ThemeImages.get().addUser(this.backgroundImage::get);
    }
@@ -120,7 +122,7 @@ public final class Theme extends Module {
    /** The group a Theme setting is shown in on its page. */
    static String groupOf(String key) {
       return switch (key) {
-         case "gui-style", "module-view", "descriptions", "rounding", "ui-scale" -> "Layout";
+         case "gui-style", "tab-bar", "module-view", "descriptions", "rounding", "ui-scale" -> "Layout";
          case "accent", "panel", "panel-opacity" -> "Colors";
          case "star-accent", "star-color", "star-off-color" -> "Favorite Stars";
          case "header-image", "header-height", "header-x", "header-y" -> "Header Image";
