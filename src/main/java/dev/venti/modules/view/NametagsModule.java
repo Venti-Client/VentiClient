@@ -7,6 +7,8 @@ import dev.venti.config.BooleanSetting;
 import dev.venti.config.NumberSetting;
 import dev.venti.module.Module;
 import dev.venti.module.ModuleCategory;
+import dev.venti.modules.friends.Friends;
+import dev.venti.modules.friends.FriendsModule;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font.DisplayMode;
@@ -29,6 +31,8 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 *///?}
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -89,6 +93,8 @@ public final class NametagsModule extends Module {
       List<ItemStackRenderState> armor;
       /** Your head-to-head record with this player from Rivals ("3–1"), or null. */
       Component rival;
+      /** On your friends list (Friends module): the name gets a star in the friend colour. */
+      boolean friend;
 
       /** False when blocks hide the player from the camera; the tag is then not drawn at all. */
       public boolean visible() {
@@ -138,6 +144,7 @@ public final class NametagsModule extends Module {
          return tag;
       }
 
+      tag.friend = FriendsModule.nametagStar() && Friends.isFriend(player);
       tag.rival = dev.venti.modules.rivals.RivalsModule.nametagLine(player.getUUID(), player.getGameProfile().name());
 
       if (module.ping.get() && mc.getConnection() != null) {
@@ -200,6 +207,12 @@ public final class NametagsModule extends Module {
       Minecraft mc = Minecraft.getInstance();
       Font font = mc.font;
       Component name = state.nameTag;
+      if (tag.friend) {
+         name = Component.empty()
+            .append(Component.literal("★ ").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(FriendsModule.friendColor() & 0xFFFFFF))))
+            .append(state.nameTag);
+      }
+
       int nameW = font.width(name);
       int pingW = tag.pingText != null ? font.width(tag.pingText) : 0;
       int distW = tag.distanceText != null ? font.width(tag.distanceText) : 0;

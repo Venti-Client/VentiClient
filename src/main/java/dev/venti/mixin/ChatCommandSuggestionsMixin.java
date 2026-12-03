@@ -71,7 +71,7 @@ public abstract class ChatCommandSuggestionsMixin {
       this.input.setSuggestion(null);
       this.suggestions = null;
       String body = typed.substring(prefix.length());
-      List<String> candidates = CommandSpec.complete(body, ChatCommands.moduleIds(), ChatCommands.categoryNames());
+      List<String> candidates = CommandSpec.complete(body, ChatCommands.moduleIds(), ChatCommands.categoryNames(), dev.venti.modules.friends.Friends.onlineNames(), dev.venti.modules.friends.Friends.names());
       SuggestionsBuilder builder = new SuggestionsBuilder(typed, prefix.length() + CommandLine.currentWord(body)[0]);
       candidates.forEach(builder::suggest);
       this.pendingSuggestions = CompletableFuture.completedFuture(builder.build());

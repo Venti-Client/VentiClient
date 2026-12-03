@@ -16,8 +16,15 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       CATEGORY,
       COMMAND,
       ON_OFF,
-      TEXT
+      TEXT,
+      /** "-friend" sub-command: add, remove, list, clear. */
+      FRIEND_ACTION,
+      /** A player for "-friend add" (online names) or a friend for "-friend remove". */
+      FRIEND_NAME
    }
+
+   /** The "-friend" sub-commands offered by tab completion ("del" also works for remove). */
+   public static final List<String> FRIEND_ACTIONS = List.of("add", "remove", "list", "clear");
 
    public static final List<CommandSpec> ALL = List.of(
       new CommandSpec("help", List.of("h", "?", "commands"), "[command]", "Lists the commands, or explains one.", List.of(Arg.COMMAND)),
@@ -32,6 +39,7 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       new CommandSpec("coords", List.of("xyz", "pos"), "", "Copies your coordinates (Copy Coords format).", List.of()),
       new CommandSpec("clear", List.of("cls"), "", "Clears your chat window (only for you).", List.of()),
       new CommandSpec("reload", List.of("rl"), "", "Reloads Custom Sky and Custom Totem pictures and resource packs.", List.of()),
+      new CommandSpec("friend", List.of("f", "friends"), "<add|remove|list|clear> [name]", "Adds or removes friends (Friends module).", List.of(Arg.FRIEND_ACTION, Arg.FRIEND_NAME)),
       new CommandSpec("say", List.of("chat"), "<message>", "Sends a message as normal chat, even one starting with the prefix.", List.of(Arg.TEXT))
    );
 
@@ -65,6 +73,14 @@ public record CommandSpec(String name, List<String> aliases, String args, String
     * cursor; the result is filtered to entries that start with the typed part of the word.
     */
    public static List<String> complete(String body, List<String> modules, List<String> categories) {
+      return complete(body, modules, categories, List.of(), List.of());
+   }
+
+   /**
+    * Like {@link #complete(String, List, List)}, with the names "-friend" offers: {@code players} (online, for add)
+    * and {@code friends} (for remove).
+    */
+   public static List<String> complete(String body, List<String> modules, List<String> categories, List<String> players, List<String> friends) {
       int[] word = CommandLine.currentWord(body);
       String typed = body.substring(word[0]);
       String typedNorm = NameMatcher.normalize(typed);
@@ -86,6 +102,19 @@ public record CommandSpec(String name, List<String> aliases, String args, String
                case ON_OFF -> pool.addAll(List.of("on", "off"));
                case TEXT -> {
                }
+               case FRIEND_ACTION -> pool.addAll(FRIEND_ACTIONS);
+               case FRIEND_NAME -> {
+                  String action = words.size() > 1 ? words.get(1).toLowerCase(Locale.ROOT) : "";
+                  if (action.equals("add")) {
+                     for (String player : players) {
+                        if (!containsIgnoreCase(friends, player)) {
+                           pool.add(player);
+                        }
+                     }
+                  } else if (action.equals("remove") || action.equals("del")) {
+                     pool.addAll(friends);
+                  }
+               }
             }
          }
       }
@@ -98,5 +127,15 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       }
 
       return out;
+   }
+
+   private static boolean containsIgnoreCase(List<String> list, String value) {
+      for (String each : list) {
+         if (each.equalsIgnoreCase(value)) {
+            return true;
+         }
+      }
+
+      return false;
    }
 }

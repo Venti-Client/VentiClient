@@ -28,9 +28,10 @@ public final class LevelHooks {
          WorldQuads.beginFrame(camera.pos);
          WorldHooks.render3D(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
       });
-      // End of the main pass: the world modules' quads.
+      // End of the main pass: Player Glow outlines, then the world modules' quads.
       LevelRenderEvents.END_MAIN.register(context -> {
          CameraRenderState camera = context.levelState().cameraRenderState;
+         dev.venti.modules.glow.PlayerGlowModule.renderEndMain(camera.viewRotationMatrix, camera.projectionMatrix);
          WorldQuads.render(camera.viewRotationMatrix, camera.projectionMatrix);
       });
       // Block Overlay replaces the vanilla block outline.

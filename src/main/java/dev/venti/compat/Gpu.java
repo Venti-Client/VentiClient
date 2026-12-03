@@ -75,6 +75,7 @@ public final class Gpu {
       @Nullable
       private BlendFunction blend;
       private boolean writeAlpha = true;
+      private boolean writeColor = true;
       private boolean depthTest = true;
       private boolean depthWrite = true;
       private boolean cull = true;
@@ -128,6 +129,13 @@ public final class Gpu {
          return this;
       }
 
+      /** Writes only the chosen channels (colour = red, green and blue). */
+      public Pipeline writes(boolean color, boolean alpha) {
+         this.writeColor = color;
+         this.writeAlpha = alpha;
+         return this;
+      }
+
       public Pipeline depth(boolean test, boolean write) {
          this.depthTest = test;
          this.depthWrite = write;
@@ -169,7 +177,7 @@ public final class Gpu {
             b.withBindGroupLayout(layout.build());
          }
          b.withColorTargetState(new ColorTargetState(
-            Optional.ofNullable(this.blend), GpuFormat.RGBA8_UNORM, this.writeAlpha ? ColorTargetState.WRITE_ALL : ColorTargetState.WRITE_COLOR
+            Optional.ofNullable(this.blend), GpuFormat.RGBA8_UNORM, (this.writeColor ? ColorTargetState.WRITE_COLOR : 0) | (this.writeAlpha ? ColorTargetState.WRITE_ALPHA : 0)
          ));
          if (this.format != null) {
             // 26.x renders with reversed depth: "nearer or equal" is GREATER_THAN_OR_EQUAL.
@@ -191,7 +199,7 @@ public final class Gpu {
             b.withBindGroupLayout(layout.build());
          }
          b.withColorTargetState(new ColorTargetState(
-            Optional.ofNullable(this.blend), GpuFormat.RGBA8_UNORM, this.writeAlpha ? ColorTargetState.WRITE_ALL : ColorTargetState.WRITE_COLOR
+            Optional.ofNullable(this.blend), GpuFormat.RGBA8_UNORM, (this.writeColor ? ColorTargetState.WRITE_COLOR : 0) | (this.writeAlpha ? ColorTargetState.WRITE_ALPHA : 0)
          ));
          if (this.format != null) {
             // 26.x renders with reversed depth: "nearer or equal" is GREATER_THAN_OR_EQUAL.
@@ -213,8 +221,8 @@ public final class Gpu {
          } else {
             b.withBlend(this.blend);
          }
-         if (!this.writeAlpha) {
-            b.withColorWrite(true, false);
+         if (!this.writeAlpha || !this.writeColor) {
+            b.withColorWrite(this.writeColor, this.writeAlpha);
          }
          b.withDepthWrite(this.depthWrite);
          b.withDepthTestFunction(this.depthTest ? DepthTestFunction.LEQUAL_DEPTH_TEST : DepthTestFunction.NO_DEPTH_TEST);
