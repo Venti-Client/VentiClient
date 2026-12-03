@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "dev.venti.mixin.glow",
+  "plugin": "dev.venti.compat.VentiMixinPlugin",
+  "compatibilityLevel": "JAVA_${java}",
+  "client": [
+    "GlowEntityRenderDispatcherMixin",
+    "GlowEntityRenderStateMixin",
+    "GlowLevelRendererMixin",
+    "GlowLivingEntityRendererMixin",
+    "GlowRenderSetupAccessor",
+    "GlowRenderTypeAccessor",
+    "GlowSubmitNodeCollectionMixin",
+    "GlowTextureBindingAccessor"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

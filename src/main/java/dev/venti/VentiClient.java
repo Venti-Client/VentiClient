@@ -12,6 +12,8 @@ import dev.venti.modules.character.AvatarModule;
 import dev.venti.modules.commands.CommandsModule;
 import dev.venti.modules.discord.DiscordPresenceModule;
 import dev.venti.modules.emoji.EmojiModule;
+import dev.venti.modules.friends.FriendsModule;
+import dev.venti.modules.glow.PlayerGlowModule;
 import dev.venti.modules.hand.CustomGlintModule;
 import dev.venti.modules.hand.HandGlowModule;
 import dev.venti.modules.hand.SwingAnimationModule;
@@ -91,6 +93,7 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new CustomTotemModule()).prepare();
       Modules.register(new ViewmodelArmModule());
       Modules.register(new HandGlowModule());
+      Modules.register(new PlayerGlowModule());
       Modules.register(new ViewmodelModule());
       Modules.register(new SwingAnimationModule());
       Modules.register(new SwingSpeedModule());
@@ -123,6 +126,7 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new WaypointsModule());
       Modules.register(new EmojiModule());
       Modules.register(new StaffHelperModule());
+      Modules.register(new FriendsModule());
       Modules.register(new CommandsModule());
       // VENTI-MODULES: further modules are registered here.
       this.openGui = register("key.venti.gui", InputConstants.KEY_RSHIFT);

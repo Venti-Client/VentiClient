@@ -110,7 +110,7 @@ processResources {
 }
 
 // 26.3 compiles shaders with shaderc (Vulkan-style GLSL): stage inputs and outputs need explicit locations and
-// includes are #include. Venti's shaders are written in 26.2's GLSL (one input and one output per stage) and are
+// includes are #include. Venti's shaders are written in 26.2's GLSL (one input and output per stage unless marked "// @location N") and are
 // converted line by line when building 26.3.
 if (onRenderpearl) {
     processResources {
@@ -118,6 +118,11 @@ if (onRenderpearl) {
             filter { String line ->
                 if (line.startsWith('#version ')) {
                     return line + '\n#extension GL_ARB_separate_shader_objects : require'
+                }
+                // A stage with several inputs or outputs names each one's location: "in vec2 UV0; // @location 1".
+                def located = line =~ /^(in|out) (.+);\s*\/\/ @location (\d+)\s*$/
+                if (located.matches()) {
+                    return "layout(location = ${located.group(3)}) ${located.group(1)} ${located.group(2)};"
                 }
                 return line.replaceFirst(/^#moj_import /, '#include ').replaceFirst(/^(in|out) /, 'layout(location = 0) $1 ')
             }

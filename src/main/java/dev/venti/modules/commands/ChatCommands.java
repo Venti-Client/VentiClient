@@ -6,6 +6,7 @@ import dev.venti.gui.Theme;
 import dev.venti.module.Module;
 import dev.venti.module.ModuleCategory;
 import dev.venti.module.Modules;
+import dev.venti.modules.friends.Friends;
 import dev.venti.modules.sky.CustomSkyModule;
 import dev.venti.modules.view.CopyCoordsModule;
 import dev.venti.util.VentiChat;
@@ -82,6 +83,7 @@ public final class ChatCommands {
          case "clear" -> Mc.chat().clearMessages(false);
          case "reload" -> reload();
          case "say" -> say(p, spec, line);
+         case "friend" -> friend(p, spec, line);
          default -> unknown(p, line);
       }
    }
@@ -390,6 +392,91 @@ public final class ChatCommands {
       } finally {
          sendingRaw = false;
       }
+   }
+
+   private static void friend(String p, CommandSpec spec, CommandLine line) {
+      String action = line.arg(0) == null ? "" : line.arg(0).toLowerCase(Locale.ROOT);
+      String name = line.arg(1);
+      switch (action) {
+         case "add", "a" -> {
+            if (name == null) {
+               VentiChat.send(Component.literal("Usage: ").withStyle(VentiChat.color(VentiChat.RED)).append(suggest(p + "friend add <name>")));
+            } else if (!Friends.validName(name)) {
+               VentiChat.error("\"" + name + "\" isn't a valid player name.");
+            } else {
+               Friends.Entry added = Friends.add(name);
+               if (added == null) {
+                  VentiChat.send(friendName(Friends.find(name).name()).append(Component.literal(" is already your friend.")));
+               } else {
+                  VentiChat.send(Component.literal("Added ").append(friendName(added.name())).append(Component.literal(" to your friends.")));
+               }
+            }
+         }
+         case "remove", "del", "delete", "rm" -> {
+            if (name == null) {
+               VentiChat.send(Component.literal("Usage: ").withStyle(VentiChat.color(VentiChat.RED)).append(suggest(p + "friend remove <name>")));
+            } else {
+               Friends.Entry removed = Friends.remove(name);
+               if (removed == null) {
+                  VentiChat.error(name + " isn't on your friends list.");
+               } else {
+                  VentiChat.send(Component.literal("Removed ").append(friendName(removed.name())).append(Component.literal(" from your friends.")));
+               }
+            }
+         }
+         case "list", "ls" -> {
+            List<Friends.Entry> all = Friends.all();
+            if (all.isEmpty()) {
+               VentiChat.send(Component.literal("You have no friends added yet. ").append(suggest(p + "friend add <name>")));
+               return;
+            }
+
+            MutableComponent msg = Component.literal("Friends (" + all.size() + "): ");
+            for (int i = 0; i < all.size(); i++) {
+               Friends.Entry e = all.get(i);
+               if (i > 0) {
+                  msg.append(Component.literal(", ").withStyle(VentiChat.color(VentiChat.MUTED)));
+               }
+
+               boolean online = Friends.isOnline(e);
+               msg.append(
+                  Component.literal(e.name())
+                     .withStyle(
+                        VentiChat.color(online ? VentiChat.GREEN : VentiChat.accentLight())
+                           .withHoverEvent(new HoverEvent.ShowText(Component.literal((online ? "Online. " : "") + "Click to type " + p + "friend remove " + e.name())))
+                           .withClickEvent(new ClickEvent.SuggestCommand(p + "friend remove " + e.name()))
+                     )
+               );
+            }
+
+            VentiChat.send(msg);
+         }
+         case "clear" -> {
+            int count = Friends.all().size();
+            if (count == 0) {
+               VentiChat.info("Your friends list is already empty.");
+               friendClearAt = 0L;
+            } else if (System.nanoTime() - friendClearAt < 5_000_000_000L) {
+               friendClearAt = 0L;
+               int n = Friends.clear();
+               VentiChat.send(Component.literal("Cleared " + n + (n == 1 ? " friend." : " friends.")).withStyle(VentiChat.color(VentiChat.GREEN)));
+            } else {
+               friendClearAt = System.nanoTime();
+               VentiChat.send(
+                  Component.literal("This removes all " + count + (count == 1 ? " friend" : " friends") + ". Type ")
+                     .append(suggest(p + "friend clear"))
+                     .append(Component.literal(" again within 5 seconds to confirm."))
+               );
+            }
+         }
+         default -> usage(p, spec);
+      }
+   }
+
+   private static long friendClearAt;
+
+   private static MutableComponent friendName(String name) {
+      return Component.literal(name).withStyle(VentiChat.color(VentiChat.accentLight()));
    }
 
    private static Style accent() {

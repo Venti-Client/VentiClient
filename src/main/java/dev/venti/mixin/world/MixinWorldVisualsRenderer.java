@@ -34,6 +34,7 @@ public abstract class MixinWorldVisualsRenderer {
    private void venti$worldVisualsQuads(
       CallbackInfo ci, @Local(argsOnly = true, ordinal = 0) Matrix4f viewRotation, @Local(argsOnly = true, ordinal = 1) Matrix4f projection
    ) {
+      dev.venti.modules.glow.PlayerGlowModule.renderEndMain(viewRotation, projection);
       WorldQuads.render(viewRotation, projection);
    }
 }
