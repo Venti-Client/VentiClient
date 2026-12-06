@@ -5,11 +5,6 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 
-/**
- * Hit sound packs, ported from LiquidBounce's {@code HitFXRegistry} (GPL-3.0, CCBlueX).
- * Custom sounds live in {@code assets/venti/sounds/hitfx/} and are declared in {@code assets/venti/sounds.json}.
- * They are not put into the sound event registry: a client-only {@link SoundEvent} is enough to play them locally.
- */
 public enum HitFxSound {
    HIT("Hit", SoundEvents.ENTITY_ARROW_HIT),
    ORB("Orb", SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP),
@@ -49,7 +44,6 @@ public enum HitFxSound {
       return this.sounds[ThreadLocalRandom.current().nextInt(this.sounds.length)];
    }
 
-   /** Lower-case key used for the setting id, e.g. {@code magic-squash}. */
    public String key() {
       return this.name().toLowerCase().replace('_', '-');
    }

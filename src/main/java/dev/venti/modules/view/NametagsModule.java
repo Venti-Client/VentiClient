@@ -40,14 +40,6 @@ import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
 import org.joml.Matrix4f;
 
-/**
- * Restyles the player nametags vanilla already decided to draw (Anubis panel look).
- *
- * <p>Fair by construction: it only runs inside vanilla's {@code renderLabelIfPresent} for players whose render state has a
- * vanilla display name (so vanilla's distance, invisibility, sneaking, team-visibility and F1 rules all apply), it hides the
- * tag when blocks stand between the camera and the player, and it draws everything depth-tested (never see-through).
- * It shows only the name, held item, ping and distance.
- */
 public final class NametagsModule extends Module {
    private static final int PANEL_RGB = 0x16181D;
    private static final int BORDER = 0x18FFFFFF;
@@ -77,7 +69,6 @@ public final class NametagsModule extends Module {
       return module != null && module.isEnabled();
    }
 
-   /** Per-frame data captured while vanilla builds the player's render state. */
    public static final class Tag {
       boolean visible;
       String pingText;
@@ -85,16 +76,11 @@ public final class NametagsModule extends Module {
       String distanceText;
       ItemRenderState item;
 
-      /** False when blocks hide the player from the camera; the tag is then not drawn at all. */
       public boolean visible() {
          return this.visible;
       }
    }
 
-   /**
-    * Called at the end of PlayerEntityRenderer.updateRenderState, after vanilla decided whether this player has a nametag
-    * ({@code state.displayName}). Returns null when there is nothing for the module to restyle.
-    */
    public static Tag capture(AbstractClientPlayerEntity player, PlayerEntityRenderState state, float tickProgress) {
       NametagsModule module = instance;
       MinecraftClient mc = MinecraftClient.getInstance();
@@ -137,10 +123,6 @@ public final class NametagsModule extends Module {
       return tag;
    }
 
-   /**
-    * Line of sight from the camera to the player's head, eyes or body centre; any one clear ray counts.
-    * Uses the camera-collision ("visual") block shapes, so glass and similar see-through blocks do not hide the tag.
-    */
    private static boolean canSee(World world, Vec3d from, AbstractClientPlayerEntity player, float tickProgress) {
       Vec3d base = player.getLerpedPos(tickProgress);
       double height = player.getHeight();
@@ -160,7 +142,6 @@ public final class NametagsModule extends Module {
       return false;
    }
 
-   /** Draws the restyled tag at vanilla's label anchor. Everything uses depth-tested layers (no see-through pass). */
    //? if >=1.21.9 {
    public static void render(PlayerEntityRenderState state, Tag tag, MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState) {
    //?} else {
@@ -205,7 +186,6 @@ public final class NametagsModule extends Module {
       int x = -panelW / 2;
       int y = 9 + PADDING - panelH;
 
-      // Panel slightly behind the text plane so the text never z-fights with it.
       matrices.push();
       matrices.translate(0.0F, 0.0F, -0.5F);
       int panel = Math.round(surface * 255.0F) << 24 | PANEL_RGB;
@@ -250,7 +230,6 @@ public final class NametagsModule extends Module {
          if (hasItem) {
             matrices.push();
             matrices.translate(cursor + ICON_SIZE / 2.0F, rowY + ICON_SIZE / 2.0F, 0.5F);
-            // Same orientation as GUI item icons; depth squashed so 3D block models stay in front of the panel.
             matrices.scale(ICON_SIZE, -ICON_SIZE, 0.5F);
             //? if >=1.21.9 {
             tag.item.render(matrices, queue, light, OverlayTexture.DEFAULT_UV, 0);

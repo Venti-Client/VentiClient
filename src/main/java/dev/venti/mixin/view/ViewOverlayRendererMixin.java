@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** No Render (fire overlay); Custom Fov keeps screen overlays the same size as with the vanilla FOV. */
 @Mixin(InGameOverlayRenderer.class)
 public abstract class ViewOverlayRendererMixin {
    @ModifyExpressionValue(

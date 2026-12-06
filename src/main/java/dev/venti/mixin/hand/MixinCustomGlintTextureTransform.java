@@ -11,12 +11,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-/** Custom Glint: pattern size and scroll speed of the enchantment glint. */
 //? if >=1.21.11 {
 @Mixin(TextureTransform.class)
 //?} else {
-/*// Before 1.21.11 the glint matrix is built in RenderPhase.setupGlintTexturing(float).
-@Mixin(RenderPhase.class)
+/*@Mixin(RenderPhase.class)
 *///?}
 public abstract class MixinCustomGlintTextureTransform {
    //? if >=1.21.11 {

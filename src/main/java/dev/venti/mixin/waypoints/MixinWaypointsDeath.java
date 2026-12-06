@@ -9,10 +9,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * The server sends this packet to a player when that player dies (it opens the death screen). On the network thread
- * the handler throws to hop onto the client thread, so RETURN is only reached on the client thread.
- */
 @Mixin(ClientPlayNetworkHandler.class)
 public abstract class MixinWaypointsDeath {
    @Inject(method = "onDeathMessage", at = @At("RETURN"))

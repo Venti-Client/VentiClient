@@ -7,7 +7,6 @@ import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Name Protect: boss bar titles. */
 @Mixin(BossBarHud.class)
 public abstract class ViewNameProtectBossBarMixin {
    @ModifyExpressionValue(

@@ -9,7 +9,6 @@ import dev.venti.module.ModuleCategory;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 
-/** Hand Pose: moves, rotates and resizes your first-person hands, gliding between poses (ported from Anubis by 4ldenz). */
 public final class ViewmodelModule extends Module {
    public static volatile ViewmodelModule live;
    private static final String MAIN = "Main Hand";
@@ -67,8 +66,6 @@ public final class ViewmodelModule extends Module {
       this.offState.stamp = 0L;
       live = this;
    }
-
-   // No onDisable: the hands glide back to rest and shapeHand() clears `live` once both have settled.
 
    private void resetEdited() {
       NumberSetting[] axes = !this.link.get() && !this.editing.is(MAIN) ? this.off : this.main;

@@ -18,7 +18,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.tag.ItemTags;
 
-/** 3D Hand: draws your own arm holding the item in first person (ported from Anubis by 4ldenz). */
 public final class ViewmodelArmModule extends Module {
    public static volatile ViewmodelArmModule active;
    private static final String ALL_ITEMS = "All Items";

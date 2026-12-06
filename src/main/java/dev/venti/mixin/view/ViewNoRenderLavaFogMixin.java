@@ -16,7 +16,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** No Render: push the lava fog out to the render distance. */
 @Mixin(LavaFogModifier.class)
 public abstract class ViewNoRenderLavaFogMixin {
    @Inject(

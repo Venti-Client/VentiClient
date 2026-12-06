@@ -13,7 +13,6 @@ import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** The inventory's player model is drawn without the items it holds or wears. */
 @Mixin(InventoryScreen.class)
 public abstract class InventoryScreenModelMixin {
    //? if >=1.21.11 {
@@ -37,8 +36,7 @@ public abstract class InventoryScreenModelMixin {
       }
    }
    //?} else {
-   /*// Before 1.21.11 the render state is extracted inline in the drawEntity overload that takes the camera rotation.
-   @WrapOperation(
+   /*   @WrapOperation(
       method = "drawEntity(Lnet/minecraft/client/gui/DrawContext;IIIIFLorg/joml/Vector3f;Lorg/joml/Quaternionf;Lorg/joml/Quaternionf;Lnet/minecraft/entity/LivingEntity;)V",
       at = @At(
          value = "INVOKE",

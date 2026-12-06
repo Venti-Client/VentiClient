@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Custom Fov and Zoom (FOV); No Render (totem animation, nausea/portal wobble). */
 @Mixin(GameRenderer.class)
 public abstract class ViewGameRendererMixin {
    @Shadow

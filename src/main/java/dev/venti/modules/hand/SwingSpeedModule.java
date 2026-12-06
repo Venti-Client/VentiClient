@@ -5,7 +5,6 @@ import dev.venti.module.Module;
 import dev.venti.module.ModuleCategory;
 import dev.venti.module.Modules;
 
-/** Slow Swing: scales how long your hand swing takes (ported from Anubis by 4ldenz). */
 public final class SwingSpeedModule extends Module {
    private final NumberSetting speed = this.add("speed", new NumberSetting("Speed", 0.25F, 0.1F, 2.0F).step(0.05F));
 
@@ -13,7 +12,6 @@ public final class SwingSpeedModule extends Module {
       super("swing-speed", "Swing Speed", "Controls how fast your hand swing animation plays.", ModuleCategory.VISUALS);
    }
 
-   /** The running module, or null. */
    public static SwingSpeedModule active() {
       SwingSpeedModule module = Modules.get(SwingSpeedModule.class);
       return module != null && module.isEnabled() ? module : null;

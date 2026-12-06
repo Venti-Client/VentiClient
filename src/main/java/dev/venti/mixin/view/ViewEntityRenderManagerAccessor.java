@@ -15,7 +15,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/** Skin Change: pick the wide/slim player renderer that matches the worn skin for the first-person arm. */
 //? if >=1.21.9 {
 @Mixin(EntityRenderManager.class)
 public interface ViewEntityRenderManagerAccessor {

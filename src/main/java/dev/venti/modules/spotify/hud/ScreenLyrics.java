@@ -13,10 +13,6 @@ import java.util.concurrent.Executors;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
 
-/**
- * The glowing sky-lyrics text drawn flat on the HUD instead of in the sky: the current line big, the song title
- * small above it, with the same fade and rise between lines. The text images come from {@link SkyLyrics}.
- */
 final class ScreenLyrics {
    private static final float LINE_PX = 96.0F;
    private static final float TITLE_PX = 64.0F;
@@ -31,7 +27,6 @@ final class ScreenLyrics {
    private final Slot title = new Slot(TITLE_PX);
    private long lastFrame;
 
-   /** True while anything is on screen or fading out. */
    boolean visible() {
       return !this.line.idle() || !this.title.idle();
    }
@@ -169,7 +164,6 @@ final class ScreenLyrics {
          }
       }
 
-      /** {@code progress} is how far the current line is sung; -1 turns word highlighting off. */
       void draw(ImDrawList dl, float centerX, float centerY, float height, Colors colors, float progress, float s) {
          if (this.leaving != null) {
             drawShown(dl, this.leaving, centerX, centerY - (1.0F - this.leaving.alpha) * 8.0F * s, height, colors, progress < 0.0F ? -1.0F : 1.0F);
@@ -202,7 +196,6 @@ final class ScreenLyrics {
    private static void drawShown(ImDrawList dl, Shown shown, float centerX, float centerY, float height, Colors colors, float progress) {
       float alpha = Math.max(0.0F, Math.min(1.0F, shown.alpha)) * colors.opacity();
       if (alpha > 0.003F) {
-         // The text sits inside a padded image (room for the glow), so scale by the image's own height.
          float h = height * shown.fill.height() / Math.max(1.0F, shown.fill.height() - 56.0F);
          float w = h * shown.fill.width() / Math.max(1.0F, shown.fill.height());
          float x = centerX - w * 0.5F;

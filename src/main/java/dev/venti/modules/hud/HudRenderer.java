@@ -38,10 +38,6 @@ import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 
-/**
- * The Anubis HUD overlay, cut down to the info bar, coordinates, module list, potions, hotkeys, armor and item cooldowns.
- * Edit mode (drag to move, scroll to resize, eye chips to hide) is on while the HUD or Hotkeys page is open in the click GUI.
- */
 public final class HudRenderer {
    private static final HudRenderer INSTANCE = new HudRenderer();
    private static final DateTimeFormatter CLOCK_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
@@ -93,7 +89,6 @@ public final class HudRenderer {
       return INSTANCE;
    }
 
-   /** The info bar's screen box while it is drawn, so toasts can sit below it. */
    static float[] infoBarBox() {
       return System.nanoTime() - infoBarDrawnAt < 250000000L ? infoBarBox : null;
    }
@@ -102,12 +97,10 @@ public final class HudRenderer {
       resetRequested = true;
    }
 
-   /** Edit mode: the HUD or Hotkeys page is open in the click GUI. */
    public static boolean editing() {
       return ClickGuiScreen.editingHud();
    }
 
-   /** True when anything needs drawing, so ImGui can stay idle otherwise. */
    public boolean hasWork() {
       MinecraftClient client = MinecraftClient.getInstance();
       if (client.world == null) {
@@ -202,7 +195,6 @@ public final class HudRenderer {
       this.layout.updateBounds(armor.id, this.armorStatus.planWidth(armorScale), this.armorStatus.planHeight(armorScale), screenW, screenH);
       this.cooldownTray.update(client, this.hudModule, cooldownWanted, editMode, dt);
       this.layout.updateBounds(cooldowns.id, this.cooldownTray.planWidth(cooldownScale), this.cooldownTray.planHeight(cooldownScale), screenW, screenH);
-      // The click GUI window is hovered (as of the last frame): leave the mouse to it.
       this.overUi = guiOpen && ImGui.isWindowHovered(1 | 2 | 4 | 8 | 32);
       if (acceptInput) {
          this.updateEditorInput(screenW, screenH);
@@ -220,7 +212,6 @@ public final class HudRenderer {
       ImGui.setNextWindowPos(0.0F, 0.0F, 1);
       ImGui.setNextWindowSize(screenW, screenH);
       ImGui.pushStyleVar(4, 0.0F);
-      // NoDecoration | NoMove | NoSavedSettings | NoFocusOnAppearing | NoBringToFrontOnFocus | NoNav | NoBackground | NoInputs
       boolean open = ImGui.begin("##venti_hud", 205215 | 197120 | 128);
       ImGui.popStyleVar();
       if (open) {
@@ -297,7 +288,6 @@ public final class HudRenderer {
       return false;
    }
 
-   /** Changes whenever a module's name, key bind or on/off state changes, so the hotkey rows are rebuilt only then. */
    private static long hotkeySignature() {
       long hash = 1469598103934665603L;
       for (Module module : Modules.all()) {
@@ -321,7 +311,6 @@ public final class HudRenderer {
       return editMode && !shownInGame ? new HudRenderer.DrawTransform(tr.xOffset(), tr.yOffset(), tr.alpha() * 0.35F) : tr;
    }
 
-
    private void saveLayout() {
       this.layout.save();
       this.layoutDirty = false;
@@ -332,7 +321,6 @@ public final class HudRenderer {
          this.saveLayout();
       }
    }
-
 
    private void updateIntro(boolean editMode, float dt) {
       float end = 0.56F;
@@ -1041,7 +1029,6 @@ public final class HudRenderer {
       }
    }
 
-
    private HudRenderer.HotkeyPlan planHotkeys(HudLayoutStore.HudElementState state, boolean editMode, float dt) {
       float s = scaleOf(state);
       HudRenderer.Type t = HudRenderer.Type.of(s);
@@ -1173,7 +1160,6 @@ public final class HudRenderer {
       return Math.max(keycapHeight(s), (float)Math.ceil(keyW + 5.0F * s * 2.0F));
    }
 
-
    private float capTop(ImFont font, int px) {
       if (font != null && !(font.getFontSize() <= 0.0F)) {
          long key = (long)System.identityHashCode(font) << 16 ^ px;
@@ -1195,7 +1181,6 @@ public final class HudRenderer {
          return Math.round(px * 0.2F);
       }
    }
-
 
    private List<HudRenderer.PotionRow> buildPotionRows(MinecraftClient client) {
       if (client.player == null) {
@@ -1242,7 +1227,6 @@ public final class HudRenderer {
       return HudChrome.abgr(this.hudModule != null ? this.hudModule.accentArgb() : HudModule.themeAccent());
    }
 
-   /** ABGR background of an element: the info bar is a card, everything else uses the lighter row fill. */
    static int fill(HudLayoutStore.HudElementState state) {
       HudModule module = HudModule.get();
       return module != null ? module.fill("info_bar".equals(state.id)) : HudChrome.abgr(0x9916181D);
@@ -1574,8 +1558,7 @@ public final class HudRenderer {
       return info == null ? 0 : Math.max(0, info.getLatency());
    }
    //? if <1.21.9 {
-   /*// ClientPlayNetworkHandler.getCaseInsensitivePlayerInfo only exists from 1.21.9.
-   private static PlayerListEntry caseInsensitivePlayerInfo(ClientPlayNetworkHandler connection, String name) {
+   /*   private static PlayerListEntry caseInsensitivePlayerInfo(ClientPlayNetworkHandler connection, String name) {
       for (PlayerListEntry entry : connection.getPlayerList()) {
          if (entry.getProfile().getName().equalsIgnoreCase(name)) {
             return entry;
@@ -1613,7 +1596,6 @@ public final class HudRenderer {
    static float scaleOf(HudLayoutStore.HudElementState state) {
       return elementScale(state) * ImGuiManager.getInstance().uiScale();
    }
-
 
    private record CoordPlan(List<HudRenderer.CoordRow> rows, HudRenderer.Type type, float[] slotW, float width, float height) {
    }

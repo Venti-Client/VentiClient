@@ -28,7 +28,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Skin Change: your first-person arm wears the chosen skin too. */
 @Mixin(HeldItemRenderer.class)
 public abstract class ViewHeldItemRendererMixin {
    @Shadow

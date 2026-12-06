@@ -29,7 +29,6 @@ import org.lwjgl.BufferUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Captures the first-person hand into its own target, then composites it back with a glow (ported from Anubis). */
 final class HandGlowPass {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    private static final RenderPipeline PIPELINE = RenderPipeline.builder()
@@ -37,7 +36,7 @@ final class HandGlowPass {
       //? if >=1.21.9 {
       .withVertexShader("core/screenquad")
       //?} else {
-      /*.withVertexShader("core/blit_screen") // full-screen quad shader before 1.21.9
+      /*.withVertexShader("core/blit_screen")
       *///?}
       .withFragmentShader(Identifier.of("venti", "core/hand_aura"))
       .withSampler("CaptureSampler")
@@ -141,7 +140,7 @@ final class HandGlowPass {
          //? if >=1.21.9 {
          pass.draw(0, 3);
          //?} else {
-         /*pass.setVertexBuffer(0, com.mojang.blaze3d.systems.RenderSystem.getQuadVertexBuffer()); // no vertex-less draws before 1.21.9
+         /*pass.setVertexBuffer(0, com.mojang.blaze3d.systems.RenderSystem.getQuadVertexBuffer());
          com.mojang.blaze3d.systems.RenderSystem.ShapeIndexBuffer quads = com.mojang.blaze3d.systems.RenderSystem.getSequentialBuffer(com.mojang.blaze3d.vertex.VertexFormat.DrawMode.QUADS);
          pass.setIndexBuffer(quads.getIndexBuffer(6), quads.getIndexType());
          pass.drawIndexed(0, 0, 6, 1);
@@ -202,7 +201,6 @@ final class HandGlowPass {
       configData = null;
    }
 
-   /** Iris draws the world through its own targets, so the capture is skipped while a shader pack is on. */
    private static boolean shaderPackInUse() {
       if (SHADER_PACK_IN_USE == null) {
          return false;

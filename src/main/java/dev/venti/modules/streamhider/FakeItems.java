@@ -11,10 +11,6 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.Identifier;
 
-/**
- * Picks the fake item each style shows for an inventory slot.
- * Slots use player inventory indices: 0-8 hotbar, 9-35 main, 36-39 armor (feet, legs, chest, head), 40 offhand, 41 anything else.
- */
 final class FakeItems {
    static final String TOTEM = "Totem";
    static final String RANDOM = "Random";
@@ -75,7 +71,6 @@ final class FakeItems {
    private String customId;
    private Item customItem = Items.BARRIER;
 
-   /** New random picks and stack sizes, used when the module turns on. */
    void reseed() {
       this.baseSeed = ThreadLocalRandom.current().nextLong();
       this.shuffleEpoch = Long.MIN_VALUE;
@@ -116,7 +111,6 @@ final class FakeItems {
          return ItemStack.EMPTY;
       }
 
-      // Stacks are cached per slot so counts stay put until the item, the seed or the Fake Counts setting changes.
       long key = Registries.ITEM.getRawId(item) * 31L + seed * 7L + (fakeCounts ? 1L : 0L) + style.hashCode() * 131L;
       ItemStack cached = this.cache[slot];
       if (cached != null && this.cacheKey[slot] == key) {
@@ -169,7 +163,6 @@ final class FakeItems {
    private static Item rainbow(int slot) {
       int step = (int)(System.currentTimeMillis() / RAINBOW_STEP_MS % RAINBOW_PANES.length);
       int color = Math.floorMod(slot + step, RAINBOW_PANES.length);
-      // Armor and offhand show full glass blocks so the worn pieces read as solid colors.
       return slot >= 36 && slot <= 40 ? RAINBOW_GLASS[color] : RAINBOW_PANES[color];
    }
 
@@ -193,7 +186,6 @@ final class FakeItems {
       return item == null || item == Items.AIR ? Items.BARRIER : item;
    }
 
-   /** A cheap item of the same kind as the real one, so the layout looks real but reveals nothing. */
    static Item decoy(ItemStack real) {
       Item item = real.getItem();
       if (real.isIn(ItemTags.SWORDS)) {
@@ -225,7 +217,6 @@ final class FakeItems {
       } else if (real.contains(DataComponentTypes.FOOD)) {
          return Items.BREAD;
       } else if (item == Items.POTION || item == Items.SPLASH_POTION || item == Items.LINGERING_POTION) {
-         // Items.POTION's default stack is a water bottle.
          return Items.POTION;
       } else if (item instanceof BlockItem) {
          return Items.COBBLESTONE;

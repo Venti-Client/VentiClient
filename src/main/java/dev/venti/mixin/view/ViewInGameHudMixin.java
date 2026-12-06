@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Custom Crosshair; No Render (pumpkin/powder snow, portal and nausea overlays); Name Protect (titles, action bar, sidebar). */
 @Mixin(InGameHud.class)
 public abstract class ViewInGameHudMixin {
    @Inject(

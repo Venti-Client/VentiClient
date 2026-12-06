@@ -3,7 +3,6 @@ package dev.venti.config;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 
-/** A button row in the GUI; it has no value to save. */
 public final class ActionSetting extends Setting<Runnable> {
    private final Runnable action;
 

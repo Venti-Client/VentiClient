@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 *///?}
 
-/** Name Protect: nametags above entities (also what the Nametags module shows). */
 @Mixin(EntityRenderer.class)
 public abstract class ViewNameProtectEntityRendererMixin {
    @ModifyExpressionValue(
@@ -29,8 +28,7 @@ public abstract class ViewNameProtectEntityRendererMixin {
    }
    //? if <1.21.9 {
 
-   /*// No Render: hide fire on entities (WorldRenderer.getAndUpdateRenderState only exists from 1.21.9).
-   @Inject(
+   /*   @Inject(
       method = "getAndUpdateRenderState(Lnet/minecraft/entity/Entity;F)Lnet/minecraft/client/render/entity/state/EntityRenderState;",
       at = @At("RETURN")
    )

@@ -96,7 +96,6 @@ public final class ImGuiManager {
    private boolean initialized;
    private boolean idleSkipped;
    private Runnable activeRenderer;
-   /** HUD layers drawn under the GUI, in registration order (Spotify card, Venti HUD, screen overlays...). */
    private final java.util.List<Runnable> hudRenderers = new java.util.ArrayList<>();
    private final java.util.List<BooleanSupplier> hudHasWork = new java.util.ArrayList<>();
    private Runnable toastRenderer;
@@ -126,7 +125,6 @@ public final class ImGuiManager {
    private ImFont menuNameFont;
    private ImFont menuItemFont;
    private short[] glyphRanges;
-   /** CJK characters the HUD has asked for; only these are rasterized, keeping the atlas small. */
    private final it.unimi.dsi.fastutil.ints.IntOpenHashSet cjkGlyphs = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
    private boolean cjkDirty;
    private int fontGeneration;
@@ -158,12 +156,10 @@ public final class ImGuiManager {
       return INSTANCE;
    }
 
-   /** Bumped whenever the font atlas is rebuilt, so callers can drop glyph caches. */
    public int fontGeneration() {
       return this.fontGeneration;
    }
 
-   /** Makes sure the HUD fonts can draw the Korean, Japanese and Chinese characters in this text (from the next frame). */
    public void requestGlyphs(CharSequence text) {
       if (text != null) {
          for (int i = 0; i < text.length(); i++) {
@@ -283,7 +279,6 @@ public final class ImGuiManager {
    }
    //?} else {
    /*public void requestCursor(DrawContext graphics) {
-      // Minecraft has no cursor shapes before 1.21.9; keep the default arrow.
    }
    *///?}
 
@@ -301,14 +296,12 @@ public final class ImGuiManager {
       }
    }
 
-   /** Replaces every HUD layer with this one. */
    public void setHudRenderer(Runnable renderer, BooleanSupplier hasWork) {
       this.hudRenderers.clear();
       this.hudHasWork.clear();
       this.addHudRenderer(renderer, hasWork);
    }
 
-   /** Adds a HUD layer; layers draw in the order they were added, all below the click GUI. */
    public void addHudRenderer(Runnable renderer, BooleanSupplier hasWork) {
       this.hudRenderers.add(renderer);
       this.hudHasWork.add(hasWork);
@@ -317,7 +310,7 @@ public final class ImGuiManager {
    private boolean hudHasWork() {
       boolean any = false;
       for (BooleanSupplier hasWork : this.hudHasWork) {
-         // Ask every layer: hasWork() also lets idle layers release their textures.
+
          any |= hasWork.getAsBoolean();
       }
 
@@ -387,7 +380,6 @@ public final class ImGuiManager {
                this.streamRenderer.run();
             }
 
-            // Like the single HUD slot before, every layer runs on each ImGui frame and decides itself what to draw.
             for (Runnable hudRenderer : this.hudRenderers) {
                hudRenderer.run();
             }
@@ -578,10 +570,6 @@ public final class ImGuiManager {
       return io.getFonts().build();
    }
 
-   /**
-    * Merges the requested CJK characters into the font just added: Hangul from a Korean system font,
-    * kana and kanji from a Japanese one, then any ideographs still missing from a Chinese one.
-    */
    private void mergeCjk(ImGuiIO io, float size) {
       if (this.cjkGlyphs.isEmpty()) {
          return;

@@ -29,13 +29,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Skin Change (swap the skin in the render state) and Nametags.
- *
- * <p>Nametags hooks vanilla's own label path: it captures data only when vanilla set {@code displayName} (vanilla's
- * nametag decision), and replaces the label drawing only for those players. Nothing is drawn for players vanilla would
- * not label, and the restyled tag is depth-tested and hidden when blocks are in the way.
- */
 @Mixin(PlayerEntityRenderer.class)
 public abstract class ViewPlayerRendererMixin {
    @Inject(
@@ -83,7 +76,6 @@ public abstract class ViewPlayerRendererMixin {
          return;
       }
 
-      // From here the module owns this label: vanilla's see-through pass and the below-name scoreboard line are not drawn.
       ci.cancel();
       if (tag.visible()) {
          //? if >=1.21.9 {

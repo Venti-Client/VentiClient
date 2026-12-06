@@ -28,7 +28,6 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.GameMode;
 
-/** Draws a configurable crosshair in place of the vanilla one (vanilla's own visibility rules still apply). */
 public final class CustomCrosshairModule extends Module {
    public static volatile CustomCrosshairModule active;
    private static final int OUTLINE = 0x8C000000;
@@ -76,14 +75,13 @@ public final class CustomCrosshairModule extends Module {
       active = null;
    }
 
-   /** Called in place of vanilla's crosshair; returns false to let vanilla draw (e.g. when the debug 3D crosshair is on). */
    public boolean render(DrawContext graphics) {
       MinecraftClient mc = MinecraftClient.getInstance();
       ClientPlayerEntity player = mc.player;
       //? if >=1.21.9 {
       if (mc.debugHudEntryList.isEntryVisible(DebugHudEntries.THREE_DIMENSIONAL_CROSSHAIR)) {
       //?} else {
-      /*if (player != null && mc.inGameHud.shouldRenderCrosshair()) { // vanilla's debug 3D crosshair is showing
+      /*if (player != null && mc.inGameHud.shouldRenderCrosshair()) {
       *///?}
          return false;
       } else if (player != null && isVisible(mc)) {
@@ -251,7 +249,6 @@ public final class CustomCrosshairModule extends Module {
       int half = g.thick() / 2 + grow;
       int span = g.thick() + grow * 2;
 
-      // Collect the covered pixels first and draw each once, so translucent colours do not stack.
       java.util.HashSet<Long> pixels = new java.util.HashSet<>();
       for (int sx = -1; sx <= 1; sx += 2) {
          for (int sy = -1; sy <= 1; sy += 2) {
@@ -351,7 +348,7 @@ public final class CustomCrosshairModule extends Module {
          AttackRangeComponent range = player.getActiveOrMainHandStack().get(DataComponentTypes.ATTACK_RANGE);
          return range == null || mc.crosshairTarget == null || range.isWithinRange(player, mc.crosshairTarget.getPos());
          //?} else {
-         /*return true; // no per-item attack range before 1.21.11: a targeted entity is always in reach
+         /*return true;
          *///?}
       }
    }

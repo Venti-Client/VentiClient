@@ -111,7 +111,6 @@ public final class AuroraSkyModule extends Module {
 
    public static AuroraSkyModule get() {
       AuroraSkyModule module = Modules.get(AuroraSkyModule.class);
-      // Custom Sky wins: AuroraSky stands down whenever a custom sky picture is active.
       return module != null && module.isEnabled() && CustomSkyModule.active() == null ? module : null;
    }
 
@@ -127,8 +126,7 @@ public final class AuroraSkyModule extends Module {
    }
 
    //? if <1.21.9 {
-   /*// Stand-in for 1.21.9's sky render state: the values the sky mixin reads before the dome and feeds back to the sky pass.
-   public static final class SkyRenderState {
+   /*   public static final class SkyRenderState {
       public float solarAngle;
       public float rainGradient;
       public float starBrightness;
@@ -162,7 +160,7 @@ public final class AuroraSkyModule extends Module {
             state.moonAngle,
             //?} else {
             /*state.solarAngle,
-            state.solarAngle + (float)Math.PI, // the moon sits opposite the sun before 1.21.11
+            state.solarAngle + (float)Math.PI,
             *///?}
             rain,
             thunder,
@@ -200,7 +198,6 @@ public final class AuroraSkyModule extends Module {
       return !this.shaderOn();
    }
 
-   /** Theme glow colour for sky lyrics; exposed for a future "Sky Glow From Aurora Sky" option but not wired. */
    public int lyricGlow() {
       return this.currentTheme().auroraHigh;
    }

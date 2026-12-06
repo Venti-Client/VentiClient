@@ -34,10 +34,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
 
-/**
- * Anubis-style click GUI: a category sidebar, module cards, and per-module pages with a picture banner
- * (Theme > Header Image) and the label-left / control-right settings rows.
- */
 final class ClickGui {
    private static final int ROW_HOVER = 0x14FFFFFF;
    private static final int CONTROL = 0xFF2C282E;
@@ -63,7 +59,6 @@ final class ClickGui {
       return this.closeRequested;
    }
 
-   /** HUD layout editing: the Spotify, HUD or Hotkeys page is open. */
    boolean editingHud() {
       return this.open instanceof SpotifyHud || this.open instanceof HudModule || this.open instanceof HotkeysModule || this.open instanceof dev.venti.modules.hud.FpsCounterModule;
    }
@@ -174,7 +169,6 @@ final class ClickGui {
       ImDrawList dl = ImGui.getWindowDrawList();
       dl.addRectFilled(x, y, x + width, y + h, abgr(0x38000000), theme.rounding.get() * s, ImDrawFlags.RoundCornersLeft);
       dl.addLine(x + width - 0.5F, y, x + width - 0.5F, y + h, abgr(DIVIDER));
-      // Brand: a small mark, the name, and a dim subtitle.
       float markX = x + 22.0F * s;
       float markY = y + 26.0F * s;
       dl.addCircleFilled(markX, markY, 9.0F * s, withAlphaAbgr(accent, 0.25F), 20);
@@ -257,7 +251,6 @@ final class ClickGui {
          }
       }
 
-      // Header: "<Category> Modules", the count line, then search and the list/grid switch on the right.
       ImGui.setCursorPos(pad, pad);
       float hx = ImGui.getCursorScreenPosX();
       float hy = ImGui.getCursorScreenPosY();
@@ -322,7 +315,6 @@ final class ClickGui {
       ImGui.dummy(0.0F, 12.0F * s);
    }
 
-   /** The two little view buttons: three lines for List, four squares for Grid. */
    private boolean viewButton(String id, boolean gridIcon, boolean selected, float s, int accent) {
       float size = 30.0F * s;
       float x = ImGui.getCursorScreenPosX();
@@ -366,7 +358,6 @@ final class ClickGui {
       dl.addText(name, Math.round(16.0F * s), x + 18.0F * s, y + (compact ? 13.0F : 12.0F) * s, abgr(TEXT), module.name());
       String description = ellipsize(module.description(), textRoom, 13.0F * s);
       dl.addText(ImGuiManager.getInstance().smallFont(), Math.round(12.5F * s), x + 18.0F * s, y + (compact ? 38.0F : 34.0F) * s, abgr(TEXT_DIM), description);
-      // Arrow to the settings page, then the switch, like the reference layout.
       float cx = x + width - 82.0F * s;
       float cy = y + h * 0.5F;
       dl.addLine(cx - 2.5F * s, cy - 5.0F * s, cx + 2.5F * s, cy, abgr(TEXT_DIM), 1.6F * s);
@@ -443,7 +434,6 @@ final class ClickGui {
       ImGui.dummy(0.0F, 16.0F * s);
    }
 
-   /** The picture header from the Anubis module page: image, fade into the panel, back arrow, name and toggle. */
    private void banner(Module module, Theme theme, float s, int accent) {
       float x = ImGui.getCursorScreenPosX();
       float y = ImGui.getCursorScreenPosY();
@@ -569,7 +559,6 @@ final class ClickGui {
       ImGui.dummy(0.0F, 0.0F);
    }
 
-   /** A picked picture: a small preview, its file name, and Browse / Clear. */
    private void fileControl(StringSetting field, float x, float y, float width, float rowH, float s) {
       String current = field.get();
       ThemeImages.Texture preview = current.isBlank() ? null : ThemeImages.get().preview(current);
@@ -665,7 +654,6 @@ final class ClickGui {
       ImGui.dummy(0.0F, 0.0F);
    }
 
-   /** Takes the next fresh key press as the module's toggle key; Escape or Backspace clears it. */
    private void listenForBind() {
       if (this.binding != null) {
          boolean[] now = keysDown();
@@ -682,7 +670,6 @@ final class ClickGui {
       }
    }
 
-   /** Opens the picture picker for this setting (shared with the Panels style). */
    void startPick(StringSetting field) {
       if (this.picking == null) {
          this.picking = field;
@@ -694,7 +681,6 @@ final class ClickGui {
       return this.picking == field;
    }
 
-   /** Waits for the next key press to become this module's toggle key (shared with the Panels style). */
    void startBind(Module module) {
       this.binding = module;
       this.keysAtBindStart = keysDown();
@@ -737,7 +723,6 @@ final class ClickGui {
       ImGui.setNextItemWidth(controlW);
    }
 
-   /** The pill switch from the Anubis GUI; returns true when clicked. */
    private boolean toggle(String id, boolean on, float s, int accent) {
       float w = 42.0F * s;
       float h = 22.0F * s;
@@ -756,7 +741,6 @@ final class ClickGui {
       return clicked;
    }
 
-   /** UVs that fill a w×h box with the texture, cropping around the focus point instead of stretching. */
    static float[] cover(ThemeImages.Texture texture, float w, float h, float focusX, float focusY) {
       float imageAspect = (float)texture.width() / Math.max(1, texture.height());
       float boxAspect = w / Math.max(1.0F, h);

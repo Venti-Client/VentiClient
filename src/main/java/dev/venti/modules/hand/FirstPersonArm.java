@@ -38,7 +38,6 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
-/** Places a first-person arm so its fist closes on the held item's handle (ported from Anubis). */
 final class FirstPersonArm {
    static final Vector3f FOREARM = new Vector3f(0.75F, -0.45F, 0.5F).normalize();
    static final float ELBOW = 0.6F;

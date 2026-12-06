@@ -17,7 +17,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Keeps this frame's camera position, view rotation and projection so waypoint labels can be projected onto the HUD. */
 @Mixin(WorldRenderer.class)
 public abstract class MixinWaypointsWorldRenderer {
    @Inject(method = "render", at = @At("HEAD"))

@@ -10,7 +10,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 
-/** Shows an advancement-style toast when it starts raining (from the Anubis Weather Notifier). */
 public final class WeatherNotifierModule extends Module {
    private static final int STABLE_TICKS = 20;
    private static final Text TITLE = Text.literal("Weather Changed!");
@@ -47,7 +46,6 @@ public final class WeatherNotifierModule extends Module {
       }
 
       if (current != null && !(mc.currentScreen instanceof LevelLoadingScreen)) {
-         // The rain state must hold for a second before it counts, so a brief flicker does not toast.
          if (current.isRaining() == this.raining) {
             this.changedTicks = 0;
          } else if (++this.changedTicks >= STABLE_TICKS) {

@@ -166,8 +166,7 @@ final class CharacterRenderer {
          }
       }
       //?} else {
-      /*// Before 1.21.9 there is no command queue: write straight into the layer buffers.
-      Entry pose = stack.peek();
+      /*      Entry pose = stack.peek();
       if (ghost) {
          if (part.base != null) {
             emit(pose, collector.getBuffer(worn.ghost), part.base, light, overlay, 38, bends, pitch, yaw, roll, part, bent, turn);

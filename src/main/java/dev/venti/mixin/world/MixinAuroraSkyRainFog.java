@@ -33,8 +33,7 @@ public abstract class MixinAuroraSkyRainFog {
    )
    private void venti$keepClearInRain(Camera camera, ClientWorld level, RenderTickCounter deltaTracker, CallbackInfo ci) {
    //?} else {
-   /*// Before 1.21.11 the rain fog multiplier is updated inline in applyStartEndModifier: zero it right after the update.
-   @Inject(
+   /*   @Inject(
       method = {"applyStartEndModifier(Lnet/minecraft/client/render/fog/FogData;Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/client/world/ClientWorld;FLnet/minecraft/client/render/RenderTickCounter;)V"},
       at = {@At(
          value = "FIELD",

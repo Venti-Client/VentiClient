@@ -144,8 +144,7 @@ public final class SkyTexture implements SkyImage {
       return RenderSystem.getSamplerCache().get(FilterMode.LINEAR, this.mipmapped);
    }
    //?} else {
-   /*// Before 1.21.11 filtering is texture state rather than a sampler object.
-   void applySampler() {
+   /*   void applySampler() {
       this.texture.setAddressMode(AddressMode.CLAMP_TO_EDGE);
       this.texture.setTextureFilter(FilterMode.LINEAR, this.mipmapped);
    }

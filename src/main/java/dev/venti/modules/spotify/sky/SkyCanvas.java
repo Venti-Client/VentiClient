@@ -102,7 +102,6 @@ public final class SkyCanvas implements SkyPaint {
       }
    }
 
-   /** Like {@link #band} but only the texture's horizontal slice from s0 to s1, placed where it falls between u0 and u1. */
    public void bandSlice(SkyImage texture, float u0, float u1, float top, float bottom, float s0, float s1, int color, boolean additive, int pieces) {
       if (s1 <= s0) {
          return;
@@ -121,10 +120,6 @@ public final class SkyCanvas implements SkyPaint {
       }
    }
 
-   /**
-    * Wraps a picture around the sky: {@code repeat} copies side by side around the horizon, from the zenith
-    * down to {@code bottom} (0.72 is the horizon, 2.22 straight down), shifted round by {@code offset}.
-    */
    public void sphere(SkyImage texture, int repeat, float offset, float bottom, int color) {
       int columns = Math.max(8, 64 / Math.max(1, repeat)) * Math.max(1, repeat);
       int rows = 24;

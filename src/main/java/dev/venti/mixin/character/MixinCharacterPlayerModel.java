@@ -25,7 +25,6 @@ public abstract class MixinCharacterPlayerModel {
    //?} else {
    /*private PlayerEntityRenderState venti$posedState;
 
-   // Before 1.21.9 setArmAngle gets no render state; use the one the model was last posed with (same frame, same player).
    @Inject(
       method = {"setAngles(Lnet/minecraft/client/render/entity/state/PlayerEntityRenderState;)V"},
       at = {@At("HEAD")}

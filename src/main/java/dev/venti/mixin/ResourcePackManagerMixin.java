@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Adds Venti's generated Custom Totem pack to the client's resource packs (never to data packs). */
 @Mixin(ResourcePackManager.class)
 public abstract class ResourcePackManagerMixin {
    @Inject(method = "providePackProfiles", at = @At("RETURN"), cancellable = true)

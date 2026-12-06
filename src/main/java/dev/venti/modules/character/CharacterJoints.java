@@ -76,7 +76,7 @@ final class CharacterJoints {
             //? if >=1.21.11 {
             if (state.handSwingProgress > 0.0F && state.preferredArm == arm && state.swingAnimationType == SwingAnimationType.WHACK) {
             //?} else {
-            /*if (state.handSwingProgress > 0.0F && state.preferredArm == arm) { // every swing is a whack before 1.21.11
+            /*if (state.handSwingProgress > 0.0F && state.preferredArm == arm) {
             *///?}
                flex += 0.6F * MathHelper.sin(state.handSwingProgress * (float) Math.PI);
             }

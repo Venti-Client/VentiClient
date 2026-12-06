@@ -398,8 +398,7 @@ public final class BlockOverlayModule extends Module {
    }
 
    //? if <1.21.11 {
-   /*// ColorHelper.scaleAlpha only exists from 1.21.11.
-   private static int scaleAlpha(int argb, float scale) {
+   /*   private static int scaleAlpha(int argb, float scale) {
       if (argb == 0 || scale <= 0.0F) {
          return 0;
       }
@@ -437,8 +436,7 @@ public final class BlockOverlayModule extends Module {
    }
 
    //? if <1.21.11 {
-   /*// The filled face of the box min..max on side d (what GizmoDrawing.face draws on 1.21.11).
-   private static void face(WorldQuads out, Vec3d min, Vec3d max, Direction d, int argb) {
+   /*   private static void face(WorldQuads out, Vec3d min, Vec3d max, Direction d, int argb) {
       double x0 = min.x, y0 = min.y, z0 = min.z, x1 = max.x, y1 = max.y, z1 = max.z;
       switch (d) {
          case DOWN -> out.quad(x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, argb);

@@ -12,10 +12,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 
-/**
- * Turns Discord-style shortcodes in your outgoing chat into emoji: ":sob:" becomes the crying face.
- * Minecraft's built-in font draws these (as single-colour pixel glyphs), so everyone in chat sees them.
- */
 public final class EmojiModule extends Module {
    private static final Pattern CODE = Pattern.compile(":([a-z0-9_+\\-]{1,32}):", Pattern.CASE_INSENSITIVE);
    private static final Map<String, String> BUILT_IN = new HashMap<>();
@@ -35,7 +31,6 @@ public final class EmojiModule extends Module {
             return command;
          }
 
-         // Only private-message commands carry free text worth converting; everything else stays exactly as typed.
          String lower = command.toLowerCase(Locale.ROOT);
          for (String prefix : new String[]{"msg ", "tell ", "w ", "whisper ", "r ", "reply ", "me "}) {
             if (lower.startsWith(prefix)) {
@@ -47,7 +42,6 @@ public final class EmojiModule extends Module {
       });
    }
 
-   /** Replaces every known :code: in the text; unknown codes (and lone colons) are left untouched. */
    public String convert(String text) {
       if (text.indexOf(':') < 0) {
          return text;
@@ -84,7 +78,6 @@ public final class EmojiModule extends Module {
    }
 
    static {
-      // Faces
       add("😀", "grinning");
       add("😃", "smiley");
       add("😄", "smile");
@@ -180,7 +173,6 @@ public final class EmojiModule extends Module {
       add("🙈", "see_no_evil");
       add("🙉", "hear_no_evil");
       add("🙊", "speak_no_evil");
-      // Hearts and symbols
       add("❤️", "heart", "red_heart", "<3");
       add("🧡", "orange_heart");
       add("💛", "yellow_heart");
@@ -211,7 +203,6 @@ public final class EmojiModule extends Module {
       add("❓", "question");
       add("⚠️", "warning");
       add("🚫", "no_entry_sign");
-      // Hands and people
       add("👍", "thumbsup", "+1", "like");
       add("👎", "thumbsdown", "-1", "dislike");
       add("👌", "ok_hand", "ok");
@@ -239,7 +230,6 @@ public final class EmojiModule extends Module {
       add("🫡", "salute");
       add("🤷", "shrug");
       add("🤦", "facepalm");
-      // Things
       add("🎉", "tada", "party_popper");
       add("🎁", "gift");
       add("🏆", "trophy");
@@ -285,7 +275,6 @@ public final class EmojiModule extends Module {
       add("🍪", "cookie");
       add("☕", "coffee");
       add("🥤", "cup_with_straw", "drink");
-      // Animals
       add("🐶", "dog");
       add("🐱", "cat");
       add("🐭", "mouse");
