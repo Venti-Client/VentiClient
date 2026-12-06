@@ -30,10 +30,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
 
-/**
- * The classic click GUI: one floating, draggable panel per category with a coloured header, modules as rows
- * (click to toggle, arrow or right-click to open settings inline), plus Menu and Configs panels.
- */
 final class PanelsGui {
    private static final int PANEL_BG = 0xF0141216;
    private static final int ROW_HOVER = 0x1AFFFFFF;
@@ -67,8 +63,6 @@ final class PanelsGui {
       this.menuPanel(x + column * (PANEL_W * s + gap), y, theme, s, accent);
       this.configsPanel(x + (column + 1) * (PANEL_W * s + gap), y, s, accent);
    }
-
-   // ---- panels ----
 
    private void categoryPanel(ModuleCategory category, float x, float y, Theme theme, float s, int accent) {
       if (this.begin(category.label, x, y, s)) {
@@ -108,7 +102,6 @@ final class PanelsGui {
       this.end();
    }
 
-   /** "Menu Color" row with a swatch and arrow; the big picker slides open beneath it and can be folded away. */
    private void menuColor(Theme theme, float pad, float width, float s, int accent) {
       float x = ImGui.getWindowPosX() + pad;
       float y = ImGui.getCursorScreenPosY();
@@ -209,7 +202,6 @@ final class PanelsGui {
       ImGui.popStyleVar(4);
    }
 
-   /** The coloured title strip; dragging it moves the panel (ImGui moves windows by any empty area). */
    private void header(String title, Icon icon, float s, int accent) {
       float x = ImGui.getCursorScreenPosX();
       float y = ImGui.getCursorScreenPosY();
@@ -271,13 +263,11 @@ final class PanelsGui {
       float a = 3.5F * s;
       int arrowColor = GuiAnim.mix(ClickGui.abgr(TEXT_DIM), ClickGui.abgr(TEXT), GuiAnim.approach("##arrowhover", arrowHover ? 1.0F : 0.0F, 16.0F));
       float openT = GuiAnim.ease(GuiAnim.approach("##open", isOpen ? 1.0F : 0.0F, 11.0F));
-      // The chevron flips through flat as it opens: tip goes from below the ends to above them.
       float tip = a * 0.5F * (1.0F - 2.0F * openT);
       dl.addLine(cx - a, cy - tip, cx, cy + tip, arrowColor, 1.5F * s);
       dl.addLine(cx, cy + tip, cx + a, cy - tip, arrowColor, 1.5F * s);
       dl.addLine(x + 6.0F * s, y + h - 0.5F, x + w - 6.0F * s, y + h - 0.5F, ClickGui.abgr(DIVIDER));
       if (openT > 0.001F) {
-         // Draw the settings in a child whose height grows with the animation; the full height is measured each frame.
          int key = ImGui.getID("##settings");
          float full = this.heights.getOrDefault(key, 0.0F);
          float shown = full <= 0.0F ? 1.0F : full * openT;
@@ -334,8 +324,6 @@ final class PanelsGui {
 
       ImGui.dummy(0.0F, 6.0F * s);
    }
-
-   // ---- one setting, compact: label on the left, control on the right (or below for wide controls) ----
 
    private void setting(Module module, Setting<?> setting, float width, float s, int accent) {
       ImGui.pushID(setting.key());
@@ -455,7 +443,6 @@ final class PanelsGui {
       ImGui.dummy(0.0F, 4.0F * s);
    }
 
-   /** A small square check box in the menu colour. */
    private boolean box(String id, boolean on, float s, int accent) {
       float size = 14.0F * s;
       float x = ImGui.getCursorScreenPosX();
@@ -473,8 +460,6 @@ final class PanelsGui {
 
       return clicked;
    }
-
-   // ---- icons drawn with lines, one per panel ----
 
    enum Icon {
       EYE,
@@ -533,8 +518,6 @@ final class PanelsGui {
          }
       }
    }
-
-   // ---- helpers ----
 
    private static String menuKeyName() {
       for (KeyMapping binding : Minecraft.getInstance().options.keyMappings) {

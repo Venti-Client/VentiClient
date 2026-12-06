@@ -25,7 +25,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.lwjgl.glfw.GLFW;
 
-/** Press the Coord Snapper key (Controls > Venti, unbound by default) to copy coordinates to the clipboard. */
 public final class CopyCoordsModule extends Module {
    private final ModeSetting target = this.add("target", new ModeSetting("Target", "Looked At", "Looked At", "Own Position"));
    private final NumberSetting range = this.add("range", new NumberSetting("Range", 256.0F, 16.0F, 512.0F).step(1.0F));

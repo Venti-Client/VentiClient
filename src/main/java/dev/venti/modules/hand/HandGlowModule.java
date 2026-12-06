@@ -11,7 +11,6 @@ import dev.venti.module.ModuleCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.ARGB;
 
-/** Hand Aura: glowing outline around your first-person hand and held item (ported from Anubis by 4ldenz). */
 public final class HandGlowModule extends Module {
    public static volatile HandGlowModule active;
    private static final String COLOR_THEME = "Theme";

@@ -31,10 +31,6 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
 
-/**
- * The Spotify card from the Anubis client HUD, cut out of its shared HudRenderer.
- * Everything below render() is the original card, lyrics and transport code.
- */
 public final class SpotifyHudRenderer {
    private static final SpotifyHudRenderer INSTANCE = new SpotifyHudRenderer();
    private static final float EDGE_MARGIN = 12.0F;
@@ -56,7 +52,6 @@ public final class SpotifyHudRenderer {
       return INSTANCE;
    }
 
-   /** True when the card has anything to draw this frame, so ImGui can stay idle otherwise. */
    public boolean hasWork(boolean editMode) {
       Minecraft client = Minecraft.getInstance();
       if (editMode) {
@@ -121,7 +116,6 @@ public final class SpotifyHudRenderer {
          ImGui.setNextWindowPos(0.0F, 0.0F, 1);
          ImGui.setNextWindowSize(screenW, screenH);
          ImGui.pushStyleVar(4, 0.0F);
-         // NoDecoration | NoMove | NoSavedSettings | NoFocusOnAppearing | NoBringToFrontOnFocus | NoNav | NoBackground | NoInputs
          boolean open = ImGui.begin("##spotify_hud", 205215 | 197120 | 128);
          ImGui.popStyleVar();
          if (open) {
@@ -137,7 +131,6 @@ public final class SpotifyHudRenderer {
       }
    }
 
-   /** Settings keep the card's near edge as a fraction of the screen, so it survives resizes and grows away from that edge. */
    private void place(HudElement state, Settings settings, float screenW, float screenH) {
       float margin = EDGE_MARGIN * ImGuiManager.getInstance().uiScale();
       if (Float.isNaN(settings.hudX)) {
@@ -151,7 +144,6 @@ public final class SpotifyHudRenderer {
       state.anchorX = settings.hudRight ? 2 : 0;
    }
 
-   /** 0% puts the card on the top edge, 100% on the bottom edge, and above 100% it slides below the screen. */
    private static float yFor(float percent, float height, float screenH) {
       float room = Math.max(0.0F, screenH - height);
       return percent <= 100.0F ? percent / 100.0F * room : room + (percent - 100.0F) / 100.0F * height;
@@ -1825,7 +1817,6 @@ public final class SpotifyHudRenderer {
       return elementScale(state) * ImGuiManager.getInstance().uiScale();
    }
 
-
    @Environment(EnvType.CLIENT)
    private record DrawTransform(float xOffset, float yOffset, float alpha) {
       private static SpotifyHudRenderer.DrawTransform identity() {
@@ -1836,7 +1827,6 @@ public final class SpotifyHudRenderer {
          return dy == 0.0F ? this : new SpotifyHudRenderer.DrawTransform(this.xOffset, this.yOffset + dy, this.alpha);
       }
    }
-
 
    @Environment(EnvType.CLIENT)
    private record LyricItem(String text, float top, float highlight, float alpha, float progress, float fill) {
@@ -1853,7 +1843,6 @@ public final class SpotifyHudRenderer {
    @Environment(EnvType.CLIENT)
    private record LyricWords(int[] from, int[] to, long[] start, long[] sweep) {
    }
-
 
    @Environment(EnvType.CLIENT)
    private record SpotifyCard(
@@ -1932,7 +1921,6 @@ public final class SpotifyHudRenderer {
    ) {
    }
 
-
    @Environment(EnvType.CLIENT)
    private record Type(ImFont value, int valuePx, ImFont text, int textPx, ImFont label, int labelPx) {
       static SpotifyHudRenderer.Type of(float scale) {
@@ -1942,6 +1930,5 @@ public final class SpotifyHudRenderer {
          );
       }
    }
-
 
 }

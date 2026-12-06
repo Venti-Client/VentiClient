@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Swing Animation (tempo + combat latch) and Slow Swing (duration) on the local player's hand swing. */
 @Mixin(LivingEntity.class)
 public abstract class MixinHandLivingEntity {
    @Inject(method = "getCurrentSwingDuration()I", at = @At("RETURN"), cancellable = true)

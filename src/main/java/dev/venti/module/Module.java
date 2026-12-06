@@ -10,11 +10,6 @@ import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * A toggleable feature with its own settings page in the click GUI.
- * Subclasses add settings in their constructor, then react in {@link #onEnable()},
- * {@link #onDisable()} and {@link #onTick()}.
- */
 public abstract class Module {
    protected static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    private final String id;
@@ -81,7 +76,6 @@ public abstract class Module {
       this.setEnabled(!this.settings.enabled);
    }
 
-   /** Starts or stops the module to match the saved enabled flag. */
    final void sync() {
       if (this.settings.enabled && !this.running) {
          this.running = true;
@@ -92,7 +86,6 @@ public abstract class Module {
       }
    }
 
-   /** Stops on game exit without touching the saved enabled flag. */
    final void shutdown() {
       if (this.running) {
          this.running = false;

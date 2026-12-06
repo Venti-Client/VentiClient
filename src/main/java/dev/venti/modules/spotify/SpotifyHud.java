@@ -28,10 +28,6 @@ import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * The Anubis client "Spotify HUD" module, without the Anubis module framework:
- * it is registered and driven like every other Venti module.
- */
 @Environment(EnvType.CLIENT)
 public final class SpotifyHud extends Module {
    private static final long KEY_COOLDOWN_MS = 200L;
@@ -265,7 +261,6 @@ public final class SpotifyHud extends Module {
       return this.skyHeight.get();
    }
 
-   /** Degrees to turn the sky text left (negative) or right of where it would sit. */
    public float skyOffset() {
       return this.skyOffset.get();
    }
@@ -330,7 +325,6 @@ public final class SpotifyHud extends Module {
       return this.lyricsOnline.get();
    }
 
-   /** Words already sung turn {@link #sungWordColor()} with their own glow, in the sky text and Screen Lyrics. */
    public boolean wordHighlight() {
       return this.wordHighlight.get();
    }
@@ -343,7 +337,6 @@ public final class SpotifyHud extends Module {
       return this.sungWordGlow.argb();
    }
 
-   /** The sky-lyrics look drawn flat on the HUD; it shares the sky text colors, glow and opacity. */
    public boolean screenLyrics() {
       return this.showLyrics.get() && this.screenLyrics.get();
    }
@@ -364,7 +357,6 @@ public final class SpotifyHud extends Module {
       return this.screenSize.get();
    }
 
-   /** Percent of the way down the screen; past 100 the card hangs below the bottom edge. */
    public float verticalPosition() {
       return this.verticalPosition.get();
    }

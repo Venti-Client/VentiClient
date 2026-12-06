@@ -16,11 +16,6 @@ import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 /*import net.minecraft.client.Minecraft;
 *///?}
 
-/**
- * Draws vertices with a {@link RenderType} right away, outside the feature system.
- * Up to 1.21.11 this is the client's immediate buffer source; 26.x removed it, so the vertices are built here
- * and drawn with the render type's prepared pipeline, textures and transforms.
- */
 @Environment(EnvType.CLIENT)
 public final class Immediate {
    //? if >=26.2 {
@@ -32,7 +27,6 @@ public final class Immediate {
    private Immediate() {
    }
 
-   /** Starts (or continues) a batch for {@code type}; finish it with {@link #end(RenderType)}. */
    public static VertexConsumer begin(RenderType type) {
       //? if >=26.2 {
       if (buildingType != type) {
@@ -51,7 +45,6 @@ public final class Immediate {
       *///?}
    }
 
-   /** Draws what was added for {@code type} since {@link #begin(RenderType)}. */
    public static void end(RenderType type) {
       //? if >=26.2 {
       if (type == null || buildingType != type) {

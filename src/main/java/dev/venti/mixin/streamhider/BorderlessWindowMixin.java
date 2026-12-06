@@ -18,7 +18,6 @@ import com.mojang.blaze3d.platform.MonitorManager;
 /*import com.mojang.blaze3d.platform.ScreenManager;
 *///?}
 
-/** Fullscreen becomes a borderless window covering the monitor while No Inv Leak's Stream Only asks for it. */
 //? if >=26.2 {
 @Mixin(Window.class)
 public abstract class BorderlessWindowMixin implements BorderlessFullscreen.Switchable {

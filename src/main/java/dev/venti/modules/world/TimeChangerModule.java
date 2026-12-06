@@ -51,8 +51,6 @@ public final class TimeChangerModule extends Module {
    }
 
    //? if >=26.2 {
-   // 26.x keeps time in world clocks: MixinTimeChangerClientLevel makes the client clock report the forced
-   // time while the module is on, so here we only track the level and drop cached sky/light attributes.
    private void applyForcedTime(ClientLevel level) {
       this.trackedLevel = level;
       long forced = this.forcedDayTime();
@@ -70,7 +68,6 @@ public final class TimeChangerModule extends Module {
       return level.getOverworldClockTime();
    }
 
-   /** The time shown instead of the clock's own while active. */
    public long shownDayTime() {
       return this.forcedDayTime();
    }

@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.Window;
 import com.sun.jna.Platform;
 import net.minecraft.client.Minecraft;
 
-/** Swaps exclusive fullscreen for a borderless window while Stream Only wants it, so the overlay windows stay visible. */
 public final class BorderlessFullscreen {
    private BorderlessFullscreen() {
    }
@@ -28,7 +27,6 @@ public final class BorderlessFullscreen {
       }
    }
 
-   /** Implemented on {@link Window} by {@code dev.venti.mixin.streamhider.BorderlessWindowMixin}. */
    public interface Switchable {
       boolean venti$isBorderless();
 

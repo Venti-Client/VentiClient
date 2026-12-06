@@ -15,12 +15,10 @@ import net.minecraft.client.multiplayer.ClientLevel.ClientLevelData;
 import net.minecraft.client.multiplayer.ClientLevel;
 *///?}
 
-/** Time Changer: shows the chosen time of day instead of the server's. */
 @Environment(EnvType.CLIENT)
 //? if >=26.2 {
 @Mixin({ClientClockManager.class})
 public abstract class MixinTimeChangerClientLevel {
-   // 26.x: every client reader of a world clock (sky, light, moon) goes through getTotalTicks.
    @ModifyReturnValue(method = "getTotalTicks", at = @At("RETURN"))
    private long venti$timeChangerClock(long ticks) {
       TimeChangerModule timeChanger = TimeChangerModule.active;

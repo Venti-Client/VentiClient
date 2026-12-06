@@ -43,18 +43,11 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import java.util.OptionalInt;
 *///?}
 
-/**
- * The small slice of Blaze3D that Venti's own render passes use, written once per Minecraft version.
- * 26.2 reworked pipelines (bind group layouts, colour/depth target states, reversed depth, primitive
- * topologies) and vertex uploads (transient memory, buffer slices); modules build pipelines and draw
- * through this class so they need no version conditions of their own.
- */
 @Environment(EnvType.CLIENT)
 public final class Gpu {
    private Gpu() {
    }
 
-   /** Primitive layout of a pipeline's vertices. */
    public enum Topology {
       QUADS,
       TRIANGLES
@@ -64,7 +57,6 @@ public final class Gpu {
       return new Pipeline(Identifier.fromNamespaceAndPath("venti", "pipeline/" + path));
    }
 
-   /** Fluent description of a render pipeline; {@link #build()} turns it into the version's {@link RenderPipeline}. */
    public static final class Pipeline {
       private final Identifier location;
       private Identifier vertex;
@@ -86,7 +78,6 @@ public final class Gpu {
          this.location = location;
       }
 
-      /** Vanilla shader by path ("core/position_color"). */
       public Pipeline shaders(String vertex, String fragment) {
          this.vertex = Identifier.withDefaultNamespace(vertex);
          this.fragment = Identifier.withDefaultNamespace(fragment);
@@ -99,7 +90,6 @@ public final class Gpu {
          return this;
       }
 
-      /** Model-view ("DynamicTransforms") and projection uniforms. */
       public Pipeline matrices() {
          this.matrices = true;
          return this;
@@ -110,19 +100,16 @@ public final class Gpu {
          return this;
       }
 
-      /** A std140 uniform block. */
       public Pipeline uniform(String name) {
          this.uniforms.add(name);
          return this;
       }
 
-      /** {@code null} disables blending. */
       public Pipeline blend(@Nullable BlendFunction blend) {
          this.blend = blend;
          return this;
       }
 
-      /** Writes colour only, leaving the target's alpha untouched. */
       public Pipeline colorOnly() {
          this.writeAlpha = false;
          return this;
@@ -145,7 +132,6 @@ public final class Gpu {
          return this;
       }
 
-      /** No vertex buffer: the vertex shader makes a full-screen triangle from gl_VertexID (core/screenquad). */
       public Pipeline fullScreen() {
          this.format = null;
          this.topology = Topology.TRIANGLES;
@@ -168,7 +154,6 @@ public final class Gpu {
             Optional.ofNullable(this.blend), GpuFormat.RGBA8_UNORM, this.writeAlpha ? ColorTargetState.WRITE_ALL : ColorTargetState.WRITE_COLOR
          ));
          if (this.format != null) {
-            // 26.x renders with reversed depth: "nearer or equal" is GREATER_THAN_OR_EQUAL.
             b.withDepthStencilState(new DepthStencilState(this.depthTest ? CompareOp.GREATER_THAN_OR_EQUAL : CompareOp.ALWAYS_PASS, this.depthWrite));
             b.withVertexBinding(0, this.format);
          }
@@ -206,7 +191,6 @@ public final class Gpu {
       return RenderSystem.getDevice().createCommandEncoder();
    }
 
-   /** A render pass that keeps the target's contents (no clear); {@code depth} may be null. */
    public static RenderPass pass(Supplier<String> label, GpuTextureView color, @Nullable GpuTextureView depth) {
       return pass(encoder(), label, color, depth);
    }
@@ -223,7 +207,6 @@ public final class Gpu {
       *///?}
    }
 
-   /** A mesh uploaded for this frame, with the shared sequential index buffer for its topology. */
    public static final class Mesh {
       //? if >=26.2 {
       private final GpuBufferSlice vertices;
@@ -249,13 +232,11 @@ public final class Gpu {
          this.indexType = sequential.type();
       }
 
-      /** Binds the vertex and index buffers (again after each pipeline change). */
       public void bind(RenderPass pass) {
          pass.setVertexBuffer(0, this.vertices);
          pass.setIndexBuffer(this.indices, this.indexType);
       }
 
-      /** Binds and draws the whole mesh. */
       public void drawAll(RenderPass pass) {
          this.bind(pass);
          this.draw(pass, 0, this.indexCount);
@@ -270,12 +251,10 @@ public final class Gpu {
       }
    }
 
-   /** Uploads the mesh; do this before opening the render pass that draws it (no uploads while a pass is open). */
    public static Mesh upload(MeshData mesh) {
       return new Mesh(mesh);
    }
 
-   /** Draws {@code indexCount} indices of quads whose vertices sit at the start of a persistent vertex buffer. */
    public static void drawQuads(RenderPass pass, GpuBuffer vertices, int indexCount) {
       //? if >=26.2 {
       RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
@@ -290,7 +269,6 @@ public final class Gpu {
       *///?}
    }
 
-   /** Draws the full-screen triangle of a {@link Pipeline#fullScreen()} pipeline. */
    public static void drawFullScreen(RenderPass pass) {
       //? if >=26.2 {
       pass.draw(3, 1, 0, 0);
@@ -307,7 +285,6 @@ public final class Gpu {
       *///?}
    }
 
-   /** A 2D RGBA8 texture, or a 32-bit depth texture when {@code depth}. */
    public static GpuTexture texture(Supplier<String> label, int usage, boolean depth, int width, int height, int mipLevels) {
       //? if >=26.2 {
       return RenderSystem.getDevice().createTexture(label, usage, depth ? GpuFormat.D32_FLOAT : GpuFormat.RGBA8_UNORM, width, height, 1, mipLevels);
@@ -316,7 +293,6 @@ public final class Gpu {
       *///?}
    }
 
-   /** Writes the whole image into mip level {@code mipLevel} at (x, y). */
    public static void write(CommandEncoder encoder, GpuTexture texture, NativeImage image, int mipLevel, int x, int y) {
       //? if >=26.2 {
       encoder.writeToTexture(texture, image, mipLevel, 0, x, y);
@@ -325,7 +301,6 @@ public final class Gpu {
       *///?}
    }
 
-   /** Writes tightly packed RGBA bytes into a rectangle of mip level 0. */
    public static void writeRgba(CommandEncoder encoder, GpuTexture texture, ByteBuffer rgba, int x, int y, int width, int height) {
       //? if >=26.2 {
       encoder.writeToTexture(texture, rgba, 0, 0, x, y, width, height);
@@ -334,7 +309,6 @@ public final class Gpu {
       *///?}
    }
 
-   /** Clears a colour texture to transparent black and a depth texture to "far" (1.0, or 0.0 with 26.x's reversed depth). */
    public static void clearColorAndDepth(CommandEncoder encoder, GpuTexture color, GpuTexture depth) {
       //? if >=26.2 {
       encoder.clearColorAndDepthTextures(color, new Vector4f(0.0F), depth, RenderSystem.DEFAULT_DEPTH_CLEAR_VALUE);
@@ -343,7 +317,6 @@ public final class Gpu {
       *///?}
    }
 
-   /** Like {@link #clearColorAndDepth(CommandEncoder, GpuTexture, GpuTexture)} for a rectangle (GL window coordinates). */
    public static void clearColorAndDepth(CommandEncoder encoder, GpuTexture color, GpuTexture depth, int x, int y, int width, int height) {
       //? if >=26.2 {
       encoder.clearColorAndDepthTextures(color, new Vector4f(0.0F), depth, RenderSystem.DEFAULT_DEPTH_CLEAR_VALUE, x, y, width, height);
@@ -352,7 +325,6 @@ public final class Gpu {
       *///?}
    }
 
-   /** A mapped range of a GPU buffer; close it when done. */
    public static final class Mapped implements AutoCloseable {
       //? if >=26.2 {
       private final GpuBufferSlice.MappedView view;
@@ -386,7 +358,6 @@ public final class Gpu {
       *///?}
    }
 
-   /** An RGBA8 off-screen target. */
    public static TextureTarget target(String label, int width, int height, boolean depth) {
       //? if >=26.2 {
       return new TextureTarget(label, width, height, depth, GpuFormat.RGBA8_UNORM);

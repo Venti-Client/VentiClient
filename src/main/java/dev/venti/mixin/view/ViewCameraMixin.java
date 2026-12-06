@@ -17,10 +17,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?}
 
-/**
- * Freelook: the camera uses the freelook angles instead of the entity's. Only the two calls that pass the entity's
- * yaw/pitch are wrapped; the mirrored front view and the sleeping view keep deriving from them like vanilla.
- */
 //? if >=26.2 {
 @Mixin(Camera.class)
 public abstract class ViewCameraMixin {
@@ -43,8 +39,6 @@ public abstract class ViewCameraMixin {
       }
    }
 
-   // Custom Fov and Zoom. 26.x computes the world FOV (calculateFov) and the hand FOV (calculateHudFov) in Camera;
-   // up to 1.21.11 both came from GameRenderer.getFov (see ViewGameRendererMixin).
    @ModifyReturnValue(method = "calculateFov(F)F", at = @At("RETURN"))
    private float venti$fov(float original) {
       if (this.isPanoramicMode) {
@@ -67,7 +61,6 @@ public abstract class ViewCameraMixin {
       return fov;
    }
 
-   // No Render: keep the sky under blindness/darkness (LevelRenderer.doesMobEffectBlockSky up to 1.21.11).
    @Inject(method = "extractRenderState", at = @At("TAIL"))
    private void venti$keepSky(CameraRenderState cameraState, float partialTicks, CallbackInfo ci) {
       if (NoRenderModule.hideBlindnessDarkness()) {

@@ -17,7 +17,6 @@ import java.util.function.Supplier;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.BufferUtils;
 
-/** Two-pass separable blur at half resolution that spreads the captured hand into a halo (ported from Anubis). */
 final class AuraBlur {
    private static final RenderPipeline PIPELINE = Gpu.pipeline("aura_spread")
          .shaders(Identifier.withDefaultNamespace("core/screenquad"), Identifier.fromNamespaceAndPath("venti", "core/aura_spread"))

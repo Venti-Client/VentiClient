@@ -10,8 +10,6 @@ import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-// Hand Aura (26.x): GameRenderer draws the first-person hand pass; capture it into Hand Aura's own target,
-// then composite it back with a glow. Up to 1.21.11 this is in MixinHandHeldItemRenderer. Listed by VentiMixinPlugin.
 @Mixin(GameRenderer.class)
 public abstract class MixinHandAuraGameRenderer {
    @WrapOperation(

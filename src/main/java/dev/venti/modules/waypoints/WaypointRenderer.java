@@ -17,15 +17,6 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-/**
- * Draws waypoints in two places:
- * <ul>
- *   <li>the beam, as camera-facing quads through {@link WorldQuads} during the world pass (depth tested, so terrain hides it);</li>
- *   <li>the diamond and label, on an ImGui HUD layer: each waypoint is projected to the screen with the view and projection
- *       matrices captured from {@code WorldRenderer.render}, so the label keeps a fixed on-screen size at any distance and
- *       shows through terrain.</li>
- * </ul>
- */
 public final class WaypointRenderer {
    private static final Matrix4f VIEW = new Matrix4f();
    private static final Matrix4f PROJECTION = new Matrix4f();
@@ -39,7 +30,6 @@ public final class WaypointRenderer {
    private WaypointRenderer() {
    }
 
-   /** Called from the waypoints mixin at the start of every world render. */
    public static void capture(Matrix4f view, Matrix4f projection, Vec3 camera) {
       VIEW.set(view);
       PROJECTION.set(projection);
@@ -49,11 +39,9 @@ public final class WaypointRenderer {
       captured = true;
    }
 
-   /** A waypoint resolved to the current dimension's coordinates. */
    record Visible(Waypoint waypoint, double x, double y, double z, double distance, boolean converted) {
    }
 
-   /** The waypoints to draw this frame, in this dimension's coordinates, farthest first. */
    static List<Visible> collect(WaypointsModule module, ClientLevel world, LocalPlayer player) {
       SCRATCH.clear();
       String here = world.dimension().identifier().toString();
@@ -100,8 +88,6 @@ public final class WaypointRenderer {
       return SCRATCH;
    }
 
-   // ---- beam (world pass) ----
-
    static void renderBeams(WaypointsModule module, float partialTick) {
       Minecraft mc = Minecraft.getInstance();
       ClientLevel world = mc.level;
@@ -113,7 +99,6 @@ public final class WaypointRenderer {
       Vec3 cam = Mc.camera().position();
       double bottom = world.getMinY();
       double top = world.getMaxY() + 1.0;
-      // Keep the beam inside the far plane: anything farther is pulled in along the same direction.
       double maxDraw = Math.max(48.0, mc.options.getEffectiveRenderDistance() * 16.0 * 0.85);
       WorldQuads layer = WorldQuads.layer(false);
       for (Visible v : collect(module, world, player)) {
@@ -121,7 +106,7 @@ public final class WaypointRenderer {
          double dz = v.z - cam.z;
          double horizontal = Math.sqrt(dx * dx + dz * dz);
          if (horizontal < 0.75) {
-            continue; // standing inside it
+            continue;
          }
 
          double bx = v.x;
@@ -134,7 +119,6 @@ public final class WaypointRenderer {
             drawn = maxDraw;
          }
 
-         // Perpendicular to the view direction, so the beam always faces the camera; wider far away so it stays visible.
          double half = Math.max(0.12, drawn * 0.0022);
          double px = -dz / horizontal;
          double pz = dx / horizontal;
@@ -154,8 +138,6 @@ public final class WaypointRenderer {
       double bz = z + pz * half;
       layer.quad(ax, bottom, az, bx, bottom, bz, bx, top, bz, ax, top, az, argb);
    }
-
-   // ---- labels (ImGui HUD layer) ----
 
    static boolean hasLabelWork(WaypointsModule module) {
       Minecraft mc = Minecraft.getInstance();
@@ -197,7 +179,6 @@ public final class WaypointRenderer {
             }
          }
 
-         // Only the direction matters for a screen-space label, so far waypoints are pulled in to stay in float range.
          double len = Math.sqrt(rx * rx + ry * ry + rz * rz);
          if (len > 512.0) {
             double k = 512.0 / len;
@@ -210,7 +191,7 @@ public final class WaypointRenderer {
          VIEW.transform(TMP);
          PROJECTION.transform(TMP);
          if (TMP.w <= 0.05F) {
-            continue; // behind the camera
+            continue;
          }
 
          float sx = (TMP.x / TMP.w * 0.5F + 0.5F) * sw;
@@ -241,7 +222,6 @@ public final class WaypointRenderer {
       float boxW = textW + padX * 2.0F;
       float boxH = Math.max(nameSize.y, distSize.y) + padY * 2.0F;
 
-      // Diamond on the waypoint itself, label box just above it.
       float d = 5.0F * scale;
       dl.addQuadFilled(sx, sy - d - 1.0F, sx + d + 1.0F, sy, sx, sy + d + 1.0F, sx - d - 1.0F, sy, 0xC0000000);
       dl.addQuadFilled(sx, sy - d, sx + d, sy, sx, sy + d, sx - d, sy, color);
@@ -263,7 +243,6 @@ public final class WaypointRenderer {
       return Math.round(meters) + "m";
    }
 
-   /** ARGB to ImGui's ABGR. */
    static int abgr(int argb) {
       return (argb & 0xFF00FF00) | ((argb & 0xFF) << 16) | ((argb >> 16) & 0xFF);
    }

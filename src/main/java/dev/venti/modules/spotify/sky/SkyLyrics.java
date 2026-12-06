@@ -91,7 +91,6 @@ public final class SkyLyrics {
       INSTANCE.draw();
    }
 
-   /** The glowing text image the sky uses, for drawing the same look on screen. Pixels are ARGB; safe off the render thread. */
    public record TextImage(int width, int height, int[] fill, int[] glow, float[] edges) {
    }
 
@@ -100,10 +99,6 @@ public final class SkyLyrics {
       return new TextImage(made.width(), made.height(), made.fill(), made.glow(), made.edges());
    }
 
-   /**
-    * How far through the current line the singing is, 0 to 1, or -1 when there is no synced line. Lyrics only time
-    * whole lines, so the sweep is paced by letter count and always finishes before the next line starts.
-    */
    public static float lineProgress(SpotifyHud module, NowPlaying track) {
       if (track == null || !track.playing()) {
          return -1.0F;
@@ -134,7 +129,6 @@ public final class SkyLyrics {
       return Mth.clamp((at - start) / sweep, 0.0F, 1.0F);
    }
 
-   /** The x (in image pixels) the sung part reaches, sweeping letter by letter through the measured edges. */
    public static float litX(float[] edges, float progress) {
       if (edges == null || edges.length < 2) {
          return 0.0F;
@@ -145,7 +139,6 @@ public final class SkyLyrics {
       return Mth.lerp(chars - whole, edges[whole], edges[whole + 1]);
    }
 
-   /** The synced lyric line playing right now, or "" between lines. */
    public static String lineNow(SpotifyHud module, NowPlaying track) {
       return currentLine(module, track);
    }
@@ -216,7 +209,6 @@ public final class SkyLyrics {
       this.drawSlot(slot, follow, elevation, size, color, glow, -1.0F);
    }
 
-   /** {@code progress} is how far the current line is sung (the line leaving counts as fully sung); -1 turns highlighting off. */
    private void drawSlot(SkyLyrics.Slot slot, boolean follow, float elevation, float size, int color, int glow, float progress) {
       SkyLyrics.Shown leaving = slot.leaving;
       SkyLyrics.Shown current = slot.current;

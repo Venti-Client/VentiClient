@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Name Protect: text display entities (holograms); re-splits cached lines whenever the alias table changes. */
 @Mixin(Display.TextDisplay.class)
 public abstract class ViewNameProtectTextDisplayMixin {
    @Unique

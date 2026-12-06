@@ -295,8 +295,6 @@ public final class ItemIcons {
 
    private static boolean seeThrough(Item item) {
       //? if >=26.2 {
-      // 26.x picks render layers per model quad; translucent block items are the glass-like blocks
-      // (straightening an icon that is opaque after all changes nothing).
       return item instanceof BlockItem block
          && (block.getBlock() instanceof BeaconBeamBlock || block.getBlock() instanceof HalfTransparentBlock || block.getBlock() instanceof NetherPortalBlock);
       //?} else {

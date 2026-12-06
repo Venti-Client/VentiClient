@@ -22,10 +22,6 @@ import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * The waypoints of the world you are in, saved to config/venti/waypoints/&lt;key&gt;.json.
- * The key is "sp_&lt;save folder&gt;" in singleplayer and "mp_&lt;server address&gt;" in multiplayer.
- */
 public final class WaypointStore {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -48,7 +44,6 @@ public final class WaypointStore {
       return this.waypoints;
    }
 
-   /** Works out the key for the world just joined and loads its file. */
    public void load(Minecraft mc, ServerData serverInfo) {
       this.saveNow();
       this.waypoints.clear();
@@ -77,14 +72,12 @@ public final class WaypointStore {
       }
    }
 
-   /** Saves and forgets the current world. */
    public void unload() {
       this.saveNow();
       this.waypoints.clear();
       this.key = null;
    }
 
-   /** Marks the list changed; it is written shortly after (see {@link #tick()}). */
    public void changed() {
       if (this.key != null) {
          if (!this.dirty) {
@@ -95,7 +88,6 @@ public final class WaypointStore {
       }
    }
 
-   /** Called every client tick: writes pending changes once edits pause for a moment. */
    public void tick() {
       if (this.dirty && System.currentTimeMillis() - this.dirtySince >= SAVE_DELAY_MS) {
          this.saveNow();

@@ -15,7 +15,6 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 *///?}
 
-/** Fabric API helpers that were renamed for 26.x (key mappings, client commands). */
 @Environment(EnvType.CLIENT)
 public final class Fapi {
    private Fapi() {

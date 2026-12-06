@@ -27,7 +27,6 @@ import org.lwjgl.BufferUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Captures the first-person hand into its own target, then composites it back with a glow (ported from Anubis). */
 final class HandGlowPass {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    private static final RenderPipeline PIPELINE = Gpu.pipeline("hand_aura")
@@ -175,7 +174,6 @@ final class HandGlowPass {
       configData = null;
    }
 
-   /** Iris draws the world through its own targets, so the capture is skipped while a shader pack is on. */
    private static boolean shaderPackInUse() {
       if (SHADER_PACK_IN_USE == null) {
          return false;

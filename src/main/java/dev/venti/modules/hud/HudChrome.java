@@ -4,7 +4,6 @@ import imgui.ImDrawList;
 import imgui.ImFont;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 
-/** Card, divider and text helpers shared by the HUD elements (from the Anubis HudChrome). Colors are ImGui ABGR. */
 final class HudChrome {
    static final int TEXT_VALUE = abgr(-657929);
    static final int TEXT_NAME = abgr(-1447442);
@@ -21,18 +20,15 @@ final class HudChrome {
    private HudChrome() {
    }
 
-   /** ImGui packs colors as ABGR; settings store ARGB. */
    static int abgr(int argb) {
       return argb & -16711936 | argb >> 16 & 0xFF | (argb & 0xFF) << 16;
    }
 
-   /** ARGB color with its alpha scaled, converted to ABGR (EgyptDraw.col in Anubis). */
    static int ink(int argb, float alpha) {
       int a = Math.round((argb >>> 24 & 0xFF) * Math.max(0.0F, Math.min(1.0F, alpha)));
       return abgr(a << 24 | argb & 16777215);
    }
 
-   /** Channel-wise blend; works for ARGB and ABGR alike. */
    static int mix(int from, int to, float k) {
       k = Math.max(0.0F, Math.min(1.0F, k));
       int a = Math.round((from >>> 24 & 0xFF) + ((to >>> 24 & 0xFF) - (from >>> 24 & 0xFF)) * k);

@@ -9,7 +9,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
 
-/** Hold the zoom key (default C) to zoom in; the scroll wheel adjusts the zoom while held. */
 public final class ZoomModule extends Module {
    private static final float MIN_ZOOM = 1.1F;
    private static final float MAX_ZOOM = 50.0F;
@@ -58,7 +57,6 @@ public final class ZoomModule extends Module {
       }
    }
 
-   /** Polled every frame from the FOV hook so the zoom reacts without waiting for a tick. */
    private static void pollKey() {
       ZoomModule module = instance;
       if (module != null) {

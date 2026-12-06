@@ -28,11 +28,6 @@ import net.minecraft.server.packs.PathPackResources;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 
-/**
- * Swaps the Totem of Undying texture for a picture or animated GIF. It writes a small resource pack in
- * config/venti/totem-pack that is always loaded on top, so the totem changes in hand, in inventories and in
- * the pop animation alike.
- */
 public final class CustomTotemModule extends Module {
    public static final String PACK_ID = "venti:custom_totem";
    private static final String TEXTURE = "assets/minecraft/textures/item/totem_of_undying.png";
@@ -53,7 +48,6 @@ public final class CustomTotemModule extends Module {
       return FabricLoader.getInstance().getConfigDir().resolve("venti").resolve("totem-pack");
    }
 
-   /** The always-on pack profile, added to the client's pack list by ResourcePackManagerMixin. */
    public static Pack profile() {
       Path dir = packDir();
       writeMeta(dir);
@@ -62,7 +56,6 @@ public final class CustomTotemModule extends Module {
       return Pack.readMetaAndCreate(info, new PathPackResources.PathResourcesSupplier(dir), PackType.CLIENT_RESOURCES, position);
    }
 
-   /** Writes the texture for the saved settings before the first resource load, so no reload is needed at startup. */
    public void prepare() {
       this.rebuild(false);
    }
@@ -81,12 +74,10 @@ public final class CustomTotemModule extends Module {
    protected void onTick() {
    }
 
-   /** Settings fire on every slider step, so wait a moment before the (slow) resource reload. */
    private void scheduleRebuild() {
       this.reloadIn = 10;
    }
 
-   /** Called every client tick, even while disabled, so turning the module off restores the vanilla totem. */
    public void tickReload() {
       if (this.reloadIn > 0 && --this.reloadIn == 0) {
          this.reloadIn = -1;
@@ -113,7 +104,6 @@ public final class CustomTotemModule extends Module {
       }
    }
 
-   /** Frames are stacked top to bottom on square cells, the layout vanilla animated sprites use. */
    private void writeTexture(Path texture, Path animation) throws IOException {
       int side = Math.round(this.resolution.get());
       List<PictureFrames.Frame> frames = PictureFrames.load(this.image.get(), side, this.animate.get() ? MAX_FRAMES : 1);

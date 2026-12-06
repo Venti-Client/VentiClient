@@ -25,7 +25,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** First-person hand hooks shared by 3D Hand, Hand Aura, Hand Pose and Swing Animation. */
 @Mixin(ItemInHandRenderer.class)
 public abstract class MixinHandHeldItemRenderer {
    //? if >=26.2 {
@@ -40,8 +39,6 @@ public abstract class MixinHandHeldItemRenderer {
    private static final String RENDER_MAP_HAND =
       "renderMapHand(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/world/entity/HumanoidArm;)V";
 
-   // ---- Hand Aura: capture the hand pass into its own target, then composite it back with a glow.
-   // (26.x draws the hand pass in GameRenderer: MixinHandAuraGameRenderer.)
    //? if <26.2 {
    /*@WrapOperation(
       method = "renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/player/LocalPlayer;I)V",
@@ -63,7 +60,6 @@ public abstract class MixinHandHeldItemRenderer {
    }
    *///?}
 
-   // ---- 3D Hand: stretch the bare arm up to the shoulder.
    @WrapOperation(
       method = {RENDER_PLAYER_ARM, RENDER_MAP_HAND},
       at = @At(
@@ -102,7 +98,6 @@ public abstract class MixinHandHeldItemRenderer {
       }
    }
 
-   // ---- 3D Hand: draw the arm gripping the held item.
    @WrapOperation(
       method = RENDER_ARM_WITH_ITEM,
       at = @At(
@@ -128,7 +123,6 @@ public abstract class MixinHandHeldItemRenderer {
       original.call(renderer, entity, stack, context, poseStack, collector, light);
    }
 
-   // ---- Hand Pose: offset, rotate and scale the whole hand right after the method's push().
    @Inject(
       method = RENDER_ARM_WITH_ITEM,
       at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER)
@@ -153,7 +147,6 @@ public abstract class MixinHandHeldItemRenderer {
       }
    }
 
-   // ---- Swing Animation: replace the vanilla swing transform.
    @WrapOperation(
       method = RENDER_ARM_WITH_ITEM,
       at = @At(

@@ -431,8 +431,6 @@ public final class JumpCirclesModule extends Module {
          super(id);
       }
 
-      // $VF: Could not verify finally blocks. A semaphore variable has been added to preserve control flow.
-      // Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
       protected void doLoad(NativeImage image) {
          int levels = 32 - Integer.numberOfLeadingZeros(Math.min(image.getWidth(), image.getHeight()));
          //? if >=26.2 {
@@ -440,7 +438,7 @@ public final class JumpCirclesModule extends Module {
          //?} else {
          /*NativeImage[] mips = MipmapGenerator.generateMipLevels(this.resourceId(), new NativeImage[]{image}, levels - 1, MipmapStrategy.MEAN, 0.0F);
          *///?}
-         boolean var11 = false /* VF: Semaphore variable */;
+         boolean var11 = false;
 
          try {
             var11 = true;

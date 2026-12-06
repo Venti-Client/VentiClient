@@ -11,10 +11,6 @@ import dev.venti.module.Module;
 import dev.venti.module.ModuleCategory;
 import dev.venti.module.Modules;
 
-/**
- * The Anubis HUD: info bar, coordinates, module list, potions, armor and item cooldowns.
- * While this page (or the Hotkeys page) is open in the click GUI the elements can be dragged and scrolled to resize.
- */
 public final class HudModule extends Module {
    private static final int DEFAULT_ACCENT = 0xFFF0435A;
    private final BooleanSetting clock = this.add("clock", new BooleanSetting("Clock", true));
@@ -113,14 +109,12 @@ public final class HudModule extends Module {
       return this.rounding.get();
    }
 
-   /** ABGR fill for an element: the info bar is a solid card, the row-style elements are lighter. */
    int fill(boolean card) {
       float opacity = card ? this.cardOpacity.get() : this.rowOpacity.get();
       int a = Math.round(Math.max(0.0F, Math.min(1.0F, opacity)) * 255.0F);
       return HudChrome.abgr(this.background.argb() & 0xFFFFFF | a << 24);
    }
 
-   /** ARGB accent: the custom one, or the Venti theme accent. */
    int accentArgb() {
       return this.customAccent.get() ? this.accentColor.argb() | 0xFF000000 : themeAccent();
    }

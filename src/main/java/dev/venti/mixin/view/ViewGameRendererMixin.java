@@ -15,10 +15,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Custom Fov and Zoom (FOV); No Render (totem animation, nausea/portal wobble). */
 @Mixin(GameRenderer.class)
 public abstract class ViewGameRendererMixin {
-   // Custom Fov and Zoom: 26.x moved the FOV into Camera (ViewCameraMixin).
    //? if <26.2 {
    /*@Shadow
    public abstract boolean isPanoramicMode();

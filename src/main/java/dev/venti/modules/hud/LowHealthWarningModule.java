@@ -15,7 +15,6 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.ARGB;
 
-/** Pulses a glow around the screen edges while your health is low (from the Anubis Low Health Warning). */
 public final class LowHealthWarningModule extends Module {
    private static final float[] BAND_REACH = new float[]{1.0F, 0.55F, 0.22F};
    private static final float[] BAND_WEIGHT = new float[]{0.5F, 0.34F, 0.3F};
@@ -43,14 +42,12 @@ public final class LowHealthWarningModule extends Module {
       return Modules.get(LowHealthWarningModule.class);
    }
 
-   /** HUD layer hook: the module is on and the game screen (or chat) is showing. */
    public static boolean hasOverlayWork() {
       LowHealthWarningModule module = get();
       Minecraft mc = Minecraft.getInstance();
       return module != null && module.isEnabled() && mc.level != null && (Mc.screen() == null || Mc.screen() instanceof ChatScreen);
    }
 
-   /** HUD layer hook, run on every ImGui frame. */
    public static void renderOverlay() {
       if (hasOverlayWork()) {
          get().renderHudOverlay(ImGui.getBackgroundDrawList(), ImGui.getIO().getDisplaySizeX(), ImGui.getIO().getDisplaySizeY());

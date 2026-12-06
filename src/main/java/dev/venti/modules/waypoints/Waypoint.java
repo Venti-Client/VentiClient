@@ -2,7 +2,6 @@ package dev.venti.modules.waypoints;
 
 import com.google.gson.JsonObject;
 
-/** One saved waypoint: block coordinates in a dimension, with a name, color and visibility flag. */
 public final class Waypoint {
    public static final String OVERWORLD = "minecraft:overworld";
    public static final String NETHER = "minecraft:the_nether";
@@ -13,7 +12,6 @@ public final class Waypoint {
    public int y;
    public int z;
    public String dimension;
-   /** ARGB. */
    public int color;
    public boolean visible = true;
    public long created;
@@ -30,7 +28,6 @@ public final class Waypoint {
       this.created = System.currentTimeMillis();
    }
 
-   /** Short dimension tag for lists and labels. */
    public String dimensionTag() {
       return tag(this.dimension);
    }

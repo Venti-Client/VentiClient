@@ -14,10 +14,6 @@ import imgui.ImFont;
 import imgui.ImGui;
 import net.minecraft.client.Minecraft;
 
-/**
- * Frames per second on the same rounded card the Spotify HUD uses, so the two match.
- * Drag it (or use the X/Y sliders) while its page is open in the GUI.
- */
 public final class FpsCounterModule extends Module {
    private static final float TEXT_PX = 17.0F;
    private static final float PAD_X = 14.0F;
@@ -72,7 +68,6 @@ public final class FpsCounterModule extends Module {
       }
 
       ImDrawList dl = ImGui.getBackgroundDrawList();
-      // Same look as the Spotify card: its background color, opacity and corner radius, plus a soft shadow and hairline.
       SpotifyHud spotify = SpotifyHud.get();
       int bg = spotify != null ? spotify.backgroundColor() : 0xFF161E1D;
       float opacity = spotify != null ? spotify.backgroundOpacity() : 0.85F;
@@ -98,7 +93,6 @@ public final class FpsCounterModule extends Module {
       float mx = ImGui.getMousePosX();
       float my = ImGui.getMousePosY();
       boolean over = mx >= x && mx <= x + w && my >= y && my <= y + h;
-      // 1|2|4|8|32: any window, child windows, popups, root and docking — so dragging never steals clicks from the GUI.
       boolean overUi = ImGui.isWindowHovered(1 | 2 | 4 | 8 | 32);
       if (this.dragging) {
          if (ImGui.isMouseDown(0)) {

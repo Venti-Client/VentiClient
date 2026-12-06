@@ -13,9 +13,7 @@ import dev.venti.compat.Mc;
 /*import com.mojang.blaze3d.platform.Window;
 *///?}
 
-/** ImGui draws straight onto the default framebuffer, last thing before the frame is shown. */
 //? if >=26.2 {
-// 26.x presents through GpuSurface; ImGui and the overlay draw with OpenGL, so only on the OpenGL backend.
 @Mixin(GpuSurface.class)
 public abstract class WindowMixin {
    @Inject(method = "present", at = @At("HEAD"))

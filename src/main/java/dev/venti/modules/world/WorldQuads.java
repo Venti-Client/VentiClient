@@ -67,7 +67,6 @@ public final class WorldQuads {
       return onTop ? TOP : TESTED;
    }
 
-
    public static void beginFrame(Vec3 camera) {
       originX = camera.x;
       originY = camera.y;

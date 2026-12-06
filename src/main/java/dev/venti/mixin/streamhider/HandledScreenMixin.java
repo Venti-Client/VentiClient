@@ -23,7 +23,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /*import net.minecraft.client.gui.GuiGraphics;
 *///?}
 
-/** Your own slots in every container screen, the cursor stack, drag previews and tooltips. */
 //? if >=26.2 {
 @Mixin(AbstractContainerScreen.class)
 public abstract class HandledScreenMixin {
