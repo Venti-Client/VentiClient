@@ -17,11 +17,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** No Render: skip the spinning mob inside spawners (the shared helper is used by mob spawners and trial spawners). */
 //? if >=1.21.9 {
 @Mixin(TrialSpawnerBlockEntityRenderer.class)
 //?} else {
-/*@Mixin(MobSpawnerBlockEntityRenderer.class) // before 1.21.9 the shared helper lives on the mob spawner renderer
+/*@Mixin(MobSpawnerBlockEntityRenderer.class)
 *///?}
 public abstract class ViewNoRenderTrialSpawnerMixin {
    @Inject(

@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
-/** Fullbright (lightmap gamma) and No Render (darkness pulse). */
 @Mixin(LightmapTextureManager.class)
 public abstract class ViewLightmapMixin {
    @ModifyExpressionValue(

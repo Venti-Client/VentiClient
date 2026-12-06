@@ -187,7 +187,6 @@ public final class TotemGhostModule extends Module {
                }
             }
 
-            // Legit only: never drawn through walls, so it can't reveal where players are.
             this.canvas.submit(false);
          }
       }

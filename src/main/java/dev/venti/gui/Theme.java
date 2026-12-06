@@ -9,7 +9,6 @@ import dev.venti.module.Module;
 import dev.venti.module.ModuleCategory;
 import dev.venti.module.Modules;
 
-/** GUI look: colors plus the header banner and window background images, like the Anubis theme page. */
 public final class Theme extends Module {
    public static final String[] IMAGE_TYPES = {"png", "jpg", "jpeg", "gif"};
    final ModeSetting guiStyle = this.add("gui-style", new ModeSetting("GUI Style", "Venti", "Venti", "Panels"));
@@ -41,7 +40,6 @@ public final class Theme extends Module {
       return Modules.get(Theme.class);
    }
 
-   /** The classic floating-panels click GUI instead of the Venti window. */
    public boolean panelsStyle() {
       return this.guiStyle.is("Panels");
    }

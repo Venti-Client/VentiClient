@@ -28,12 +28,10 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 //? if <1.21.11
-//import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** First-person hand hooks shared by 3D Hand, Hand Aura, Hand Pose and Swing Animation. */
 @Mixin(HeldItemRenderer.class)
 public abstract class MixinHandHeldItemRenderer {
    //? if >=1.21.9 {
@@ -52,7 +50,6 @@ public abstract class MixinHandHeldItemRenderer {
       "renderArm(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;ILnet/minecraft/util/Arm;)V";
    *///?}
 
-   // ---- Hand Aura: capture the hand pass into its own target, then composite it back with a glow.
    //? if >=1.21.9 {
    @WrapOperation(
       method = "renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/network/ClientPlayerEntity;I)V",
@@ -73,9 +70,7 @@ public abstract class MixinHandHeldItemRenderer {
       }
    }
    //?} else {
-   /*// Before 1.21.9 the hands draw straight into the entity buffers while renderItem runs (and it flushes them at its end),
-   // so the capture wraps the whole method.
-   @WrapMethod(
+   /*   @WrapMethod(
       method = "renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider$Immediate;Lnet/minecraft/client/network/ClientPlayerEntity;I)V"
    )
    private void venti$handAura(
@@ -97,7 +92,6 @@ public abstract class MixinHandHeldItemRenderer {
    }
    *///?}
 
-   // ---- 3D Hand: stretch the bare arm up to the shoulder.
    @WrapOperation(
       method = {RENDER_ARM_HOLDING_ITEM, RENDER_ARM},
       at = @At(
@@ -154,7 +148,6 @@ public abstract class MixinHandHeldItemRenderer {
       }
    }
 
-   // ---- 3D Hand: draw the arm gripping the held item.
    @WrapOperation(
       method = RENDER_FIRST_PERSON_ITEM,
       at = @At(
@@ -191,7 +184,6 @@ public abstract class MixinHandHeldItemRenderer {
       original.call(renderer, entity, stack, context, poseStack, collector, light);
    }
 
-   // ---- Hand Pose: offset, rotate and scale the whole hand right after the method's push().
    @Inject(
       method = RENDER_FIRST_PERSON_ITEM,
       at = @At(value = "INVOKE", target = "Lnet/minecraft/client/util/math/MatrixStack;push()V", shift = At.Shift.AFTER)
@@ -223,7 +215,6 @@ public abstract class MixinHandHeldItemRenderer {
       }
    }
 
-   // ---- Swing Animation: replace the vanilla swing transform.
    @WrapOperation(
       method = RENDER_FIRST_PERSON_ITEM,
       at = @At(
@@ -253,7 +244,6 @@ public abstract class MixinHandHeldItemRenderer {
    ) {
       SwingAnimationModule module = SwingAnimationModule.active;
       if (module != null && module.covers(hand == Hand.MAIN_HAND)) {
-         // Before 1.21.11 swingArm also applies the equip offset, so keep that part.
          this.applyEquipOffset(poseStack, arm, equipProgress);
          module.pose(poseStack, progress, side);
       } else {

@@ -19,7 +19,6 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
-/** Replaces the overworld sky with a picture or animated GIF wrapped around the whole sky. */
 public final class CustomSkyModule extends Module {
    private static final int MAX_SIDE = 2048;
    private static final int MAX_FRAMES = 120;
@@ -69,7 +68,6 @@ public final class CustomSkyModule extends Module {
       this.release();
    }
 
-   /** Called in place of the vanilla sky dome; draws nothing (and returns false) until the picture is ready. */
    public boolean render(float tickDelta) {
       SkyTexture texture = this.currentFrame();
       if (texture == null) {
@@ -156,7 +154,6 @@ public final class CustomSkyModule extends Module {
       this.loading = null;
    }
 
-   /** 1 at midday, down to 0.25 at midnight, following the vanilla day cycle. */
    private static float daylight(ClientWorld world, float tickDelta) {
       if (world == null) {
          return 1.0F;

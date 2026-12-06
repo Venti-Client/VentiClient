@@ -74,14 +74,12 @@ public final class WorldQuads {
    }
 
    //? if <1.21.11 {
-   /*// Minecraft before 1.21.11 has no gizmos, so world lines are drawn here as camera-facing ribbons instead.
-   private static final double RIBBON_NEAR = 0.05;
+   /*   private static final double RIBBON_NEAR = 0.05;
    private static double pixel;
    private static double lookX;
    private static double lookY;
    private static double lookZ;
 
-   // Called with beginFrame: remembers the view direction and the size of one framebuffer pixel per block of view depth.
    public static void beginLines(Camera camera, Matrix4f projection) {
       int height = MinecraftClient.getInstance().getFramebuffer().textureHeight;
       pixel = height > 0 && projection.m11() != 0.0F ? 2.0 / (projection.m11() * height) : 0.0;
@@ -91,7 +89,6 @@ public final class WorldQuads {
       lookZ = forward.z();
    }
 
-   // A line `width` framebuffer pixels wide, like a 1.21.11 gizmo line.
    public void line(double ax, double ay, double az, double bx, double by, double bz, int argb, float width) {
       if (argb >>> 24 < 3 || pixel <= 0.0) {
          return;

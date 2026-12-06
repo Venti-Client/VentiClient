@@ -53,8 +53,6 @@ public abstract class MixinAuroraSkySkyRenderer {
    private boolean venti$skyRead;
    private boolean venti$skyDone;
 
-   // Before 1.21.9 the sky has no render state: read the same values right before the dome is drawn
-   // (or, when another hook skipped the dome, right before the sun and moon).
    private void venti$readSky() {
       this.venti$skyDone = true;
       this.venti$skyRead = false;
@@ -74,8 +72,7 @@ public abstract class MixinAuroraSkySkyRenderer {
    }
    //? if <1.21.9 {
 
-   /*// "Keep in rain" rewrites the rain fade and star brightness; pass them on to the celestial pass.
-   @ModifyVariable(method = {"renderCelestialBodies"}, at = @At("HEAD"), argsOnly = true, ordinal = 1)
+   /*   @ModifyVariable(method = {"renderCelestialBodies"}, at = @At("HEAD"), argsOnly = true, ordinal = 1)
    private float venti$rainFade(float alpha) {
       if (!this.venti$skyDone) {
          this.venti$readSky();

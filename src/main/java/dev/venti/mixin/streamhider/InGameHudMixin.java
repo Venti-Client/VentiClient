@@ -18,7 +18,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Hotbar items, the held item name popup and the selected slot frame. */
 @Mixin(InGameHud.class)
 public abstract class InGameHudMixin {
    @Unique

@@ -20,14 +20,13 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
 import org.lwjgl.BufferUtils;
 
-/** Two-pass separable blur at half resolution that spreads the captured hand into a halo (ported from Anubis). */
 final class AuraBlur {
    private static final RenderPipeline PIPELINE = RenderPipeline.builder()
       .withLocation(Identifier.of("venti", "pipeline/aura_spread"))
       //? if >=1.21.9 {
       .withVertexShader("core/screenquad")
       //?} else {
-      /*.withVertexShader("core/blit_screen") // full-screen quad shader before 1.21.9
+      /*.withVertexShader("core/blit_screen")
       *///?}
       .withFragmentShader(Identifier.of("venti", "core/aura_spread"))
       .withSampler("InSampler")
@@ -95,7 +94,7 @@ final class AuraBlur {
          //? if >=1.21.9 {
          pass.draw(0, 3);
          //?} else {
-         /*pass.setVertexBuffer(0, com.mojang.blaze3d.systems.RenderSystem.getQuadVertexBuffer()); // no vertex-less draws before 1.21.9
+         /*pass.setVertexBuffer(0, com.mojang.blaze3d.systems.RenderSystem.getQuadVertexBuffer());
          com.mojang.blaze3d.systems.RenderSystem.ShapeIndexBuffer quads = com.mojang.blaze3d.systems.RenderSystem.getSequentialBuffer(com.mojang.blaze3d.vertex.VertexFormat.DrawMode.QUADS);
          pass.setIndexBuffer(quads.getIndexBuffer(6), quads.getIndexType());
          pass.drawIndexed(0, 0, 6, 1);

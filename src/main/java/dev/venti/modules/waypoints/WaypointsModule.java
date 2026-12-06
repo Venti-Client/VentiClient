@@ -32,16 +32,11 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
-/**
- * Per-world waypoints: labels and beams in the world, an "Add Waypoint" key, automatic death points,
- * a /waypoint command and an editable list on the module's GUI page.
- */
 public final class WaypointsModule extends Module implements CustomPage {
-   /** Equal to the category VentiClient registered (KeyBinding.Category.create throws on a second call). */
    //? if >=1.21.9 {
    private static final KeyBinding.Category CATEGORY = new KeyBinding.Category(Identifier.of("venti", "keys"));
    //?} else {
-   /*private static final String CATEGORY = "key.category.venti.keys"; // categories are translation keys before 1.21.9
+   /*private static final String CATEGORY = "key.category.venti.keys";
    *///?}
    private static final int DEATH_COLOR = 0xFFFF4444;
    private static final int[] PALETTE = {
@@ -154,12 +149,10 @@ public final class WaypointsModule extends Module implements CustomPage {
       }
    }
 
-   /** Called from the world render hook (WorldHooks.render3D) while the module is on. */
    public void render3D(float partialTick) {
       WaypointRenderer.renderBeams(this, partialTick);
    }
 
-   /** Called on the client thread when the server tells us our player died. */
    public void onPlayerDeath() {
       MinecraftClient mc = MinecraftClient.getInstance();
       ClientPlayerEntity player = mc.player;
@@ -202,7 +195,6 @@ public final class WaypointsModule extends Module implements CustomPage {
       }
    }
 
-   /** Adds a waypoint at the player's feet; a null name picks "Waypoint N". */
    private Waypoint addAtPlayer(String name) {
       MinecraftClient mc = MinecraftClient.getInstance();
       ClientPlayerEntity player = mc.player;
@@ -244,8 +236,6 @@ public final class WaypointsModule extends Module implements CustomPage {
 
       return null;
    }
-
-   // ---- /waypoint ----
 
    private int commandAdd(CommandContext<FabricClientCommandSource> ctx, String name) {
       if (!this.store.loaded()) {
@@ -309,8 +299,6 @@ public final class WaypointsModule extends Module implements CustomPage {
       return Text.literal("[Venti] ").formatted(Formatting.LIGHT_PURPLE);
    }
 
-   // ---- GUI page ----
-
    @Override
    public void renderPage(float width, float scale, int accent) {
       float startX = ImGui.getCursorPosX();
@@ -341,7 +329,6 @@ public final class WaypointsModule extends Module implements CustomPage {
          ImGui.separator();
          ImGui.setCursorPosX(startX);
 
-         // Line 1: color, visible, name.
          this.colorBuffer[0] = (w.color >> 16 & 0xFF) / 255.0F;
          this.colorBuffer[1] = (w.color >> 8 & 0xFF) / 255.0F;
          this.colorBuffer[2] = (w.color & 0xFF) / 255.0F;
@@ -369,7 +356,6 @@ public final class WaypointsModule extends Module implements CustomPage {
             ImGuiManager.getInstance().requestGlyphs(w.name);
          }
 
-         // Line 2 (and 3 when narrow): x y z, dimension, copy, delete.
          ImGui.setCursorPosX(startX);
          String tag = w.dimensionTag() + (w.death ? " †" : "");
          float tagW = ImGui.calcTextSize(tag).x;

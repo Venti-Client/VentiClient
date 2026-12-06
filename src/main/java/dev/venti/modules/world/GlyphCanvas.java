@@ -81,8 +81,7 @@ public final class GlyphCanvas implements Gizmo {
             properties.ignoreOcclusion();
          }
          //?} else {
-         /*// No gizmos before 1.21.11: the lines become ribbons in the world quad batch.
-         WorldQuads out = WorldQuads.layer(onTop);
+         /*         WorldQuads out = WorldQuads.layer(onTop);
          double[] l = this.linePos;
          for (int i = 0, p = 0; i < this.lines; i++, p += 6) {
             out.line(l[p], l[p + 1], l[p + 2], l[p + 3], l[p + 4], l[p + 5], this.lineColor[i], this.lineWidth[i]);

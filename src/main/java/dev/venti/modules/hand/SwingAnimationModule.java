@@ -17,7 +17,6 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
-/** Swing Animation: replaces the first-person swing with one of several styles (ported from Anubis by 4ldenz). */
 public final class SwingAnimationModule extends Module {
    public static volatile SwingAnimationModule active;
    private static final String KHOPESH = "Slash";
@@ -34,7 +33,6 @@ public final class SwingAnimationModule extends Module {
    private final BooleanSetting combatOnly = this.add("combat-only", new BooleanSetting("Combat Only", false));
    private int styleIndex;
    private boolean styled;
-   // Replaces Anubis's CombatTarget.lastHit(): the entity the local player last attacked, and when.
    private static Entity lastHit;
    private static long lastHitAt;
 

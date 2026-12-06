@@ -213,9 +213,9 @@ public final class ItemIcons {
          //? if >=1.21.11 {
          return MinecraftClient.getInstance().getAtlasManager().getAtlasTexture(Atlases.ITEMS).getGlTexture();
          //?} elif >=1.21.9 {
-         /*return MinecraftClient.getInstance().getAtlasManager().getAtlasTexture(Atlases.BLOCKS).getGlTexture(); // items share the block atlas before 1.21.11
+         /*return MinecraftClient.getInstance().getAtlasManager().getAtlasTexture(Atlases.BLOCKS).getGlTexture();
          *///?} else {
-         /*return MinecraftClient.getInstance().getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlTexture(); // no atlas manager before 1.21.9
+         /*return MinecraftClient.getInstance().getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlTexture();
          *///?}
       } catch (RuntimeException var1) {
          return null;

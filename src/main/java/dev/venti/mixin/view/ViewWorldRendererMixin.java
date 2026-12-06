@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** No Render: keep the sky under blindness/darkness, and hide fire on entities. */
 @Mixin(WorldRenderer.class)
 public abstract class ViewWorldRendererMixin {
    @Inject(method = "hasBlindnessOrDarkness(Lnet/minecraft/client/render/Camera;)Z", at = @At("HEAD"), cancellable = true)
@@ -32,5 +31,4 @@ public abstract class ViewWorldRendererMixin {
       }
    }
    //?}
-   // (before 1.21.9 entity fire is hidden from ViewNameProtectEntityRendererMixin, on EntityRenderer.getAndUpdateRenderState)
 }

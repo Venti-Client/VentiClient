@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import java.util.ArrayList;
 import java.util.List;
 
-/** An editable list of lines, shown as text fields with remove buttons and an Add button. */
 public final class StringListSetting extends Setting<List<String>> {
    private final List<String> fallback;
    private final List<String> value;
@@ -28,7 +27,6 @@ public final class StringListSetting extends Setting<List<String>> {
       this.changed();
    }
 
-   /** Call after editing the list returned by {@link #get()} in place. */
    public void edited() {
       this.changed();
    }

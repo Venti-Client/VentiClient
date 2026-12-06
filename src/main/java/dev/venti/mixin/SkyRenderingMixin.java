@@ -6,7 +6,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.SkyRendering;
 import net.minecraft.client.util.math.MatrixStack;
 //? if <1.21.9
-//import net.minecraft.client.render.VertexConsumerProvider;
 //? if >=1.21.11
 import net.minecraft.world.MoonPhase;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(SkyRendering.class)
 public abstract class SkyRenderingMixin {
-   /** Custom Sky draws its picture in place of the vanilla sky dome. */
    @Inject(method = "renderTopSky", at = @At("HEAD"), cancellable = true)
    //? if >=1.21.11 {
    private void venti$customSky(int color, CallbackInfo ci) {
@@ -82,7 +80,6 @@ public abstract class SkyRenderingMixin {
       }
    }
 
-   /** Sky lyrics are painted onto the sky right after the sun, moon and stars. */
    @Inject(method = "renderCelestialBodies", at = @At("TAIL"))
    private void venti$afterCelestials(
       //? if >=1.21.11 {

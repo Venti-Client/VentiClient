@@ -23,10 +23,6 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import org.joml.Vector2f;
 
-/**
- * No Inv Leak, ported from Anubis (4ldenz, GPL-3.0): draws fake items in place of yours for streams and screen shares.
- * Stream Only (Windows) draws your real items in capture-excluded overlay windows so only you see them.
- */
 public final class StreamHiderModule extends Module {
    private static volatile StreamHiderModule active;
    private static boolean bareModel;
@@ -60,7 +56,6 @@ public final class StreamHiderModule extends Module {
       });
       this.borderless.visibleWhen(() -> Platform.isWindows() && this.streamOnly.get());
       ImGuiManager.getInstance().setStreamRenderer(StreamOverlay::drawFakes, StreamOverlay::hasFakes);
-      // Runs whether or not the module is on, so turning it off also leaves borderless fullscreen.
       ClientTickEvents.END_CLIENT_TICK.register(client -> BorderlessFullscreen.tick());
    }
 
@@ -168,19 +163,16 @@ public final class StreamHiderModule extends Module {
       }
    }
 
-   /** True while HUD elements that show the player's items (armor status and the like) should show fakes instead. */
    public static boolean hidesHudItems() {
       StreamHiderModule module = active;
       return module != null && module.hud.get();
    }
 
-   /** What a Venti HUD element should draw for an equipped stack: a fake while {@link #hidesHudItems()} is on, otherwise the stack itself. */
    public static ItemStack shownInHud(ItemStack stack, EquipmentSlot slot) {
       StreamHiderModule module = active;
       return module != null && module.hud.get() && stack != null && !stack.isEmpty() ? module.fake(stack, inventorySlot(slot)) : stack;
    }
 
-   /** The fake drawn over a Stream Only slot; {@code real} is the slot's real stack, which only Decoy looks at. */
    public static ItemStack fakeFor(int slot, ItemStack real) {
       StreamHiderModule module = active;
       return module == null ? ItemStack.EMPTY : module.fake(real == null ? ItemStack.EMPTY : real, slot);

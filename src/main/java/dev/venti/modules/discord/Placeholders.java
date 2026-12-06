@@ -18,15 +18,10 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 
-/**
- * A small stand-in for Meteor's Starscript: replaces {@code {name}} tokens in presence messages.
- * Unknown tokens are left untouched so typos are visible in Discord instead of silently vanishing.
- */
 final class Placeholders {
    private static final Pattern TOKEN = Pattern.compile("\\{\\s*([a-zA-Z_.]+)\\s*}");
    private static final DateTimeFormatter TIME = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT);
 
-   /** The token names that {@link #apply} understands, for the settings description. */
    static final String SUPPORTED = "{player} {server} {health} {hunger} {dimension} {biome} {fps} {ping} {version} {mc_version} {time} "
       + "{server.difficulty} {server.player_count} {x} {y} {z}";
 
@@ -79,7 +74,6 @@ final class Placeholders {
       return value == Math.floor(value) ? Integer.toString((int)value) : String.format(Locale.ROOT, "%.1f", value);
    }
 
-   /** Singleplayer world name, server address, or "realms", like Meteor's {@code Utils.getWorldName()}. */
    private static String serverName(MinecraftClient mc) {
       if (mc.isInSingleplayer()) {
          return mc.getServer() != null && mc.world != null ? mc.getServer().getSaveProperties().getLevelName() : "";

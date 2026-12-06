@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Lets Hit FX see (and swap out) server hit sounds. Runs after the main-thread hop, so only once per packet. */
 @Mixin(ClientPlayNetworkHandler.class)
 public abstract class PlaySoundMixin {
    @Inject(

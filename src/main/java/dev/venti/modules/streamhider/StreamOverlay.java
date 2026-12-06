@@ -575,9 +575,9 @@ public final class StreamOverlay {
          //? if >=1.21.11 {
          return mc.getAtlasManager().getAtlasTexture(Atlases.ITEMS).getGlTexture();
          //?} elif >=1.21.9 {
-         /*return mc.getAtlasManager().getAtlasTexture(Atlases.BLOCKS).getGlTexture(); // items share the block atlas before 1.21.11
+         /*return mc.getAtlasManager().getAtlasTexture(Atlases.BLOCKS).getGlTexture();
          *///?} else {
-         /*return mc.getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlTexture(); // no atlas manager before 1.21.9
+         /*return mc.getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlTexture();
          *///?}
       } catch (RuntimeException var2) {
          return null;

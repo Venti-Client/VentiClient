@@ -19,10 +19,6 @@ import net.minecraft.resource.Resource;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.ColorHelper;
 
-/**
- * Custom Glint: recolours the enchantment glint textures in place and changes the glint's scroll speed and
- * pattern size (ported from Anubis by 4ldenz).
- */
 public final class CustomGlintModule extends Module {
    public static volatile CustomGlintModule active;
    private static final String COLOR_CUSTOM = "Custom";
@@ -131,7 +127,6 @@ public final class CustomGlintModule extends Module {
 
          if (gpu != this.written) {
             this.written = null;
-            // Usage bit 1 = COPY_DST: the texture must accept writes.
             if ((gpu.usage() & 1) == 0 || !this.readShipped(mc, gpu)) {
                this.unusable = gpu;
                return;

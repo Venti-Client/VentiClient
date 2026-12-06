@@ -60,12 +60,10 @@ public final class ThemeImages {
    private volatile boolean dialogOpen;
    private final List<Supplier<String>> users = new ArrayList<>();
 
-   /** Images the user picked live in config/venti/images. */
    public static Path dir() {
       return FabricLoader.getInstance().getConfigDir().resolve("venti").resolve("images");
    }
 
-   /** Something that may be showing an image; animations not named by any user are freed. */
    public void addUser(Supplier<String> fileName) {
       this.users.add(fileName);
    }

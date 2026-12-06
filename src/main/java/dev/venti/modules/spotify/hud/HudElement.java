@@ -1,6 +1,5 @@
 package dev.venti.modules.spotify.hud;
 
-/** Where the card sits on screen, in framebuffer pixels. */
 final class HudElement {
    final String id = "spotify";
    float x;

@@ -6,7 +6,6 @@ import java.util.List;
 import net.minecraft.client.MinecraftClient;
 import org.lwjgl.glfw.GLFW;
 
-/** Every module, in GUI order. Register in {@link dev.venti.VentiClient}. */
 public final class Modules {
    private static final List<Module> ALL = new ArrayList<>();
    private static boolean[] bindDown = new boolean[0];

@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Fullscreen becomes a borderless window covering the monitor while No Inv Leak's Stream Only asks for it. */
 @Mixin(Window.class)
 public abstract class BorderlessWindowMixin implements BorderlessFullscreen.Switchable {
    @Shadow

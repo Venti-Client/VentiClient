@@ -18,7 +18,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Your own slots in every container screen, the cursor stack, drag previews and tooltips. */
 @Mixin(HandledScreen.class)
 public abstract class HandledScreenMixin {
    @Shadow

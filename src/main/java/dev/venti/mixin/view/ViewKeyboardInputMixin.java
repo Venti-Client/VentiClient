@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Sprint: report the sprint key as held, exactly like vanilla's Toggle Sprint does. */
 @Mixin(KeyboardInput.class)
 public abstract class ViewKeyboardInputMixin {
    @Inject(method = "tick()V", at = @At("TAIL"))

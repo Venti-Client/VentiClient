@@ -14,7 +14,6 @@ import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 
-/** The advancement-style card toast from Anubis (ChallengeToast), trimmed to what the weather notifier needs. */
 final class WeatherToast implements Toast {
    private static final int BACKGROUND = -266921698;
    private static final int TITLE_COLOR = -986891;
@@ -67,7 +66,6 @@ final class WeatherToast implements Toast {
       return this.height;
    }
 
-   /** Moves below the HUD info bar when the two would overlap at the top of the screen. */
    @Override
    public float getYPos(int firstSlotIndex) {
       float y = firstSlotIndex * 32.0F;

@@ -6,7 +6,6 @@ import net.minecraft.util.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/** Reads the local player's cooldown groups for the HUD cooldown tray. */
 @Mixin(ItemCooldownManager.class)
 public interface ItemCooldownManagerAccessor {
    @Accessor("entries")
