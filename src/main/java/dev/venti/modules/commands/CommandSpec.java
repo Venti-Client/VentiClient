@@ -4,12 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * The list of Venti chat commands: names, aliases, usage, and what each argument is (for help and tab completion).
- * Plain Java, checked outside the game; {@link ChatCommands} runs them.
- */
 public record CommandSpec(String name, List<String> aliases, String args, String description, List<Arg> argKinds) {
-   /** What an argument position takes, for tab completion. */
    public enum Arg {
       MODULE,
       KEY,
@@ -17,21 +12,14 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       COMMAND,
       ON_OFF,
       TEXT,
-      /** "-friend" sub-command: add, remove, list, clear. */
       FRIEND_ACTION,
-      /** A player for "-friend add" (online names) or a friend for "-friend remove". */
       FRIEND_NAME,
-      /** A player in the tab list (friends first), for "-w". */
       PLAYER,
-      /** "-party" sub-command: add, remove, list, clear, friends. */
       PARTY_ACTION,
-      /** A player for "-party add" (online names) or a member for "-party remove". */
       PARTY_NAME
    }
 
-   /** The "-friend" sub-commands offered by tab completion ("del" also works for remove). */
    public static final List<String> FRIEND_ACTIONS = List.of("add", "remove", "list", "clear");
-   /** The "-party" sub-commands offered by tab completion. */
    public static final List<String> PARTY_ACTIONS = List.of("add", "remove", "list", "clear", "friends");
 
    public static final List<CommandSpec> ALL = List.of(
@@ -52,7 +40,8 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       new CommandSpec("reply", List.of("r"), "<message>", "Replies to the last player who whispered you.", List.of(Arg.TEXT)),
       new CommandSpec("party", List.of("p"), "<add|remove|list|clear|friends> [name]", "Manages your party list (online friends: friends).", List.of(Arg.PARTY_ACTION, Arg.PARTY_NAME)),
       new CommandSpec("partychat", List.of("pc"), "[message|on|off]", "Whispers each online party member; alone, toggles Party Chat Mode.", List.of(Arg.TEXT)),
-      new CommandSpec("say", List.of("chat"), "<message>", "Sends a message as normal chat, even one starting with the prefix.", List.of(Arg.TEXT))
+      new CommandSpec("say", List.of("chat"), "<message>", "Sends a message as normal chat, even one starting with the prefix.", List.of(Arg.TEXT)),
+      new CommandSpec("ai", List.of(), "reset", "Sends /like something difficult with like 500 letters ??", List.of())
    );
 
    public String usage(String prefix) {
@@ -74,32 +63,19 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       return null;
    }
 
-   /** Closest command name for a typo, or null. */
    public static CommandSpec closest(String typed) {
       NameMatcher.Result<CommandSpec> r = NameMatcher.find(typed, ALL, CommandSpec::name, CommandSpec::name);
       return r.match() != null ? r.match() : r.suggestion();
    }
 
-   /**
-    * Tab completion candidates for the word under the cursor. {@code body} is the text after the prefix up to the
-    * cursor; the result is filtered to entries that start with the typed part of the word.
-    */
    public static List<String> complete(String body, List<String> modules, List<String> categories) {
       return complete(body, modules, categories, List.of(), List.of());
    }
 
-   /**
-    * Like {@link #complete(String, List, List)}, with the names "-friend" offers: {@code players} (online, for add)
-    * and {@code friends} (for remove).
-    */
    public static List<String> complete(String body, List<String> modules, List<String> categories, List<String> players, List<String> friends) {
       return complete(body, modules, categories, players, friends, List.of());
    }
 
-   /**
-    * Like {@link #complete(String, List, List, List, List)}, with the party members "-party remove" offers. "-w" and
-    * "-party add" offer {@code players} in the order given (callers put online friends first).
-    */
    public static List<String> complete(String body, List<String> modules, List<String> categories, List<String> players, List<String> friends, List<String> party) {
       int[] word = CommandLine.currentWord(body);
       String typed = body.substring(word[0]);

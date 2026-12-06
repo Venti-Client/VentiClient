@@ -17,13 +17,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.level.block.Blocks;
 
-/** The particle-only kill effects. Each one runs for a few ticks; everything is spawned in the client world only. */
 @Environment(EnvType.CLIENT)
 final class ParticleBursts {
    private ParticleBursts() {
    }
 
-   /** One running effect; {@link #tick} returns false when it's finished. */
    abstract static class Burst {
       final double x;
       final double y;
@@ -57,7 +55,6 @@ final class ParticleBursts {
       return ThreadLocalRandom.current().nextFloat();
    }
 
-   /** Soul fire and sculk souls spiral up out of the body. */
    static final class SoulBurst extends Burst {
       private static final int LENGTH = 32;
 
@@ -92,7 +89,6 @@ final class ParticleBursts {
       }
    }
 
-   /** A small rocket climbs out of the body and bursts in the Venti accent colour. */
    static final class Firework extends Burst {
       private static final int CLIMB = 10;
 
@@ -144,7 +140,6 @@ final class ParticleBursts {
       }
    }
 
-   /** A burst of crimson dust and crumbling redstone where the body was. */
    static final class Crimson extends Burst {
       private static final int LENGTH = 14;
       private static final int[] SHADES = {0xB0101E, 0x8A0A14, 0xD42A2A, 0x5E060C};
@@ -184,7 +179,6 @@ final class ParticleBursts {
       }
    }
 
-   /** A pop of colourful confetti that flutters down. */
    static final class Confetti extends Burst {
       private static final int LENGTH = 6;
 

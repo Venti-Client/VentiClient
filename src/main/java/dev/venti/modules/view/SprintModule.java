@@ -3,7 +3,6 @@ package dev.venti.modules.view;
 import dev.venti.module.Module;
 import dev.venti.module.ModuleCategory;
 
-/** Holds the sprint input down, like vanilla's Toggle Sprint option. Vanilla still decides whether you can sprint. */
 public final class SprintModule extends Module {
    private static volatile SprintModule active;
 

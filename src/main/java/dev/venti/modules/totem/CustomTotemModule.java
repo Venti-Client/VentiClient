@@ -28,16 +28,10 @@ import net.minecraft.server.packs.PathPackResources;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 
-/**
- * Swaps the Totem of Undying texture for a picture or animated GIF. It writes a small resource pack in
- * config/venti/totem-pack that is always loaded on top, so the totem changes in hand, in inventories and in
- * the pop animation alike.
- */
 public final class CustomTotemModule extends Module {
    public static final String PACK_ID = "venti:custom_totem";
    private static final String TEXTURE = "assets/minecraft/textures/item/totem_of_undying.png";
    private static final int MAX_FRAMES = 64;
-   /** Tallest frame strip we hand to the item atlas; 8192 fits every GPU Minecraft supports. */
    private static final int MAX_STRIP = 8192;
    private final StringSetting image = this.add("image", new StringSetting("Totem Image", "").files(Theme.IMAGE_TYPES));
    private final NumberSetting resolution = this.add("texture-size", new NumberSetting("Quality (px)", 512.0F, 64.0F, 1024.0F).step(64.0F));
@@ -55,7 +49,6 @@ public final class CustomTotemModule extends Module {
       return FabricLoader.getInstance().getConfigDir().resolve("venti").resolve("totem-pack");
    }
 
-   /** The always-on pack profile, added to the client's pack list by ResourcePackManagerMixin. */
    public static Pack profile() {
       Path dir = packDir();
       writeMeta(dir);
@@ -64,7 +57,6 @@ public final class CustomTotemModule extends Module {
       return Pack.readMetaAndCreate(info, new PathPackResources.PathResourcesSupplier(dir), PackType.CLIENT_RESOURCES, position);
    }
 
-   /** Writes the texture for the saved settings before the first resource load, so no reload is needed at startup. */
    public void prepare() {
       this.rebuild(false);
    }
@@ -83,12 +75,10 @@ public final class CustomTotemModule extends Module {
    protected void onTick() {
    }
 
-   /** Settings fire on every slider step, so wait a moment before the (slow) resource reload. */
    private void scheduleRebuild() {
       this.reloadIn = 10;
    }
 
-   /** Called every client tick, even while disabled, so turning the module off restores the vanilla totem. */
    public void tickReload() {
       if (this.reloadIn > 0 && --this.reloadIn == 0) {
          this.reloadIn = -1;
@@ -115,11 +105,6 @@ public final class CustomTotemModule extends Module {
       }
    }
 
-   /**
-    * Frames are stacked top to bottom on square cells, the layout vanilla animated sprites use. A long GIF at a high
-    * quality would make that strip taller than a texture may be, so the cell size is lowered just enough to fit,
-    * keeping every frame instead of cutting the animation short.
-    */
    private void writeTexture(Path texture, Path animation) throws IOException {
       int wanted = Math.round(this.resolution.get());
       List<PictureFrames.Frame> frames = PictureFrames.load(this.image.get(), wanted, this.animate.get() ? MAX_FRAMES : 1);

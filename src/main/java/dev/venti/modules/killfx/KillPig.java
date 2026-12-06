@@ -14,11 +14,6 @@ import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/**
- * A saddled pig that only exists in the client world. It ignores vanilla AI and physics: it drifts up into the
- * sky, spinning faster and paddling its legs, then pops in a puff of smoke. It can't be targeted or pushed, so the
- * game never tries to attack it or tell the server about it.
- */
 @Environment(EnvType.CLIENT)
 final class KillPig extends Pig {
    private final int life;
@@ -48,7 +43,6 @@ final class KillPig extends Pig {
       this.yHeadRotO = yaw;
    }
 
-   /** Call once after spawning: the animation starts from here. */
    void start() {
       this.baseX = this.getX();
       this.baseY = this.getY();
@@ -65,7 +59,6 @@ final class KillPig extends Pig {
       this.yBodyRotO = this.yBodyRot;
       this.yHeadRotO = this.yHeadRot;
       float t = Math.min(1.0F, (float)this.age / this.life);
-      // Slow lift-off, then faster and faster into the sky.
       double rise = this.height * (0.12F * t + 0.88F * t * t);
       double sway = 0.18 * t;
       float spin = 8.0F + 46.0F * t;

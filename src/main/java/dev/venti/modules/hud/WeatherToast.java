@@ -20,7 +20,6 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
-/** The advancement-style card toast from Anubis (ChallengeToast), trimmed to what the weather notifier needs. */
 final class WeatherToast implements Toast {
    private static final int BACKGROUND = -266921698;
    private static final int TITLE_COLOR = -986891;

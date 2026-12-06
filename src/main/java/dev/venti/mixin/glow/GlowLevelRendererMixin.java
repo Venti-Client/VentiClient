@@ -7,7 +7,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Player Glow captures models only while the level's entities are submitted (not GUI entity previews). */
 @Mixin(LevelRenderer.class)
 public abstract class GlowLevelRendererMixin {
    @Inject(method = "submitEntities", at = @At("HEAD"))

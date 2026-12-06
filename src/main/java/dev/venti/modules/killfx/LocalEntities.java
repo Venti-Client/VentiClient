@@ -7,12 +7,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 
-/**
- * Client-only entities for Kill Effects. They are added to the client world only, under negative ids the server
- * never uses, and are never mentioned in a packet. Each one removes itself when its animation ends; this list is
- * the safety net that removes stragglers (for example ones in a chunk that stopped ticking) and forgets them when
- * the world changes, so nothing leaks.
- */
 @Environment(EnvType.CLIENT)
 final class LocalEntities {
    private static final int FIRST_ID = -0x100000;
@@ -25,7 +19,6 @@ final class LocalEntities {
    private LocalEntities() {
    }
 
-   /** Adds a client-only entity at the given spot; it is removed after {@code lifeTicks} at the latest. */
    static <E extends Entity> E spawn(ClientLevel world, E entity, double x, double y, double z, int lifeTicks) {
       bind(world);
       int id;
@@ -61,7 +54,6 @@ final class LocalEntities {
       }
    }
 
-   /** Removes every effect entity from the current world (module turned off). */
    static void clear() {
       if (level != null) {
          for (Entity entity : LIVE) {
@@ -79,7 +71,6 @@ final class LocalEntities {
       return LIVE.size();
    }
 
-   /** A new or closed world took the old world's entities with it: just forget them. */
    private static void bind(ClientLevel world) {
       if (world != level) {
          LIVE.clear();
@@ -88,7 +79,6 @@ final class LocalEntities {
       }
    }
 
-   /** Removes an effect entity from its own tick. */
    static void remove(Entity entity) {
       if (!entity.isRemoved() && entity.level() instanceof ClientLevel world) {
          world.removeEntity(entity.getId(), Entity.RemovalReason.DISCARDED);

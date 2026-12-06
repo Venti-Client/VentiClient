@@ -16,11 +16,6 @@ import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
-/**
- * The Rivals stats page: search, sort, a Name / You / Them / K/D / Last fight table, a details panel for the clicked
- * row (per-server record, first and last fight, reset) and Clear all. Both resets ask for a second click.
- * Below ~340 px (the Panels style) the K/D column is left out.
- */
 @Environment(EnvType.CLIENT)
 final class RivalsPage {
    private static final int TEXT = 0xFFEDEDED;
@@ -162,7 +157,6 @@ final class RivalsPage {
       ImGui.dummy(0.0F, 4.0F * s);
    }
 
-   /** Column x offsets: name, you, them, k/d (-1 when hidden), last fight. */
    private static float[] columns(float width, boolean narrow) {
       return narrow
          ? new float[]{0.0F, width * 0.46F, width * 0.6F, -1.0F, width * 0.74F}

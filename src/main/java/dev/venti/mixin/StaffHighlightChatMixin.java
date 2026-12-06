@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
-/** Staff Helper: puts a red marker in front of chat lines it flagged (display only; the stored message is untouched). */
 @Mixin(GuiMessage.class)
 public abstract class StaffHighlightChatMixin {
    @ModifyArg(
@@ -23,7 +22,6 @@ public abstract class StaffHighlightChatMixin {
       index = 0
    )
    private FormattedText venti$staffHighlight(FormattedText text) {
-      // Looked up by this line's own message, so it works whichever other mixin rewrote the text first.
       return StaffHelperModule.highlightChatLine(((GuiMessage)(Object)this).content(), text);
    }
 }

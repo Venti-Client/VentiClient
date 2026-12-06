@@ -20,11 +20,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 //?}
 
-/**
- * Collects, while vanilla submits the level's entities, the models of the entities Player Glow outlines: the model,
- * its render state, its pose and its texture. Only entities vanilla itself submits are seen, and only while the level's
- * entities are being submitted (not GUI previews). Entries are pooled; nothing is allocated per frame once warm.
- */
 public final class GlowCapture {
    private static final Identifier NO_TEXTURE = Identifier.fromNamespaceAndPath("venti", "glow/no_texture");
    private static final Map<RenderType, Identifier> TEXTURES = new IdentityHashMap<>();
@@ -39,7 +34,6 @@ public final class GlowCapture {
    private GlowCapture() {
    }
 
-   /** One captured model (or, up to 1.21.11, a lone model part) to draw into the mask. */
    static final class Entry {
       final PoseStack pose = new PoseStack();
       Model<?> model;
@@ -69,7 +63,6 @@ public final class GlowCapture {
       }
    }
 
-   /** Start of LevelRenderer.submitEntities: a new frame's capture. */
    public static void beginLevel() {
       clearEntries();
       boxCount = 0;
@@ -82,7 +75,6 @@ public final class GlowCapture {
       current = 0;
    }
 
-   /** Start of EntityRenderDispatcher.submit for one entity. */
    public static void beginEntity(EntityRenderState state) {
       current = inLevel ? ((GlowState)state).venti$glowColor() : 0;
       if (current != 0) {
@@ -94,7 +86,6 @@ public final class GlowCapture {
       current = 0;
    }
 
-   /** SubmitNodeCollection.submitModel while an outlined entity is being submitted. */
    public static void model(Model<?> model, Object state, PoseStack poseStack, RenderType renderType, Object uv) {
       if (current == 0 || renderType == null || renderType.isOutline()) {
          return;
@@ -113,7 +104,6 @@ public final class GlowCapture {
       }
    }
 
-   /** SubmitNodeCollection.submitModelPart (1.21.11; later versions route parts through submitModel). */
    public static void part(ModelPart part, PoseStack poseStack, RenderType renderType, Object uv) {
       if (current == 0 || renderType == null || renderType.isOutline()) {
          return;
@@ -144,7 +134,6 @@ public final class GlowCapture {
       return boxCount;
    }
 
-   /** Six numbers per box (min x, y, z, max x, y, z in world space). */
    static double[] boxData() {
       return boxes;
    }
@@ -153,7 +142,6 @@ public final class GlowCapture {
       return boxColors;
    }
 
-   /** Drops this frame's capture (after drawing, or when the module turns off). */
    public static void reset() {
       clearEntries();
       boxCount = 0;
@@ -203,7 +191,6 @@ public final class GlowCapture {
       boxColors[boxCount++] = current;
    }
 
-   /** The texture a render type samples as Sampler0 (cached per render type), or null. */
    private static Identifier textureOf(RenderType type) {
       Identifier id = TEXTURES.get(type);
       if (id == null) {

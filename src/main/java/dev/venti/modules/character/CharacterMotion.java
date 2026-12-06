@@ -94,7 +94,6 @@ final class CharacterMotion {
       }
    }
 
-   /** Writes the wearer's sprint, jump, airborne and landing envelopes (0..1, as of the last frame) to {@code out}. */
    static float[] secondary(int id, float[] out) {
       CharacterMotion.State st = (CharacterMotion.State)STATES.get(id);
       out[0] = st == null ? 0.0F : st.sprint;
@@ -137,7 +136,6 @@ final class CharacterMotion {
          }
       }
 
-      // Secondary-motion inputs: the activity clock, sprint amount and jump envelope, from the wearer's movement.
       void secondary(AvatarRenderState state, float dt) {
          boolean first = Double.isNaN(this.x);
          double dx = state.x - this.x;

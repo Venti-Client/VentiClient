@@ -11,7 +11,6 @@ import dev.venti.module.ModuleCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.ARGB;
 
-/** Hand Aura: glowing outline around your first-person hand and held item (ported from Anubis by 4ldenz). */
 public final class HandGlowModule extends Module {
    public static volatile HandGlowModule active;
    private static final String COLOR_THEME = "Theme";
@@ -63,8 +62,7 @@ public final class HandGlowModule extends Module {
    }
 
    //? if >=26.3 {
-   /*// 26.3: the texture views the first-person hand pass draws into while it is captured (null when not capturing).
-   public static com.mojang.blaze3d.textures.GpuTextureView captureColor() {
+   /*   public static com.mojang.blaze3d.textures.GpuTextureView captureColor() {
       return HandGlowPass.captureColor();
    }
 

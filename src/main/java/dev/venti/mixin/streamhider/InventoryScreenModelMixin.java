@@ -9,7 +9,6 @@ import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** The inventory's player model is drawn without the items it holds or wears. */
 //? if >=26.2 {
 @Mixin(InventoryScreen.class)
 public abstract class InventoryScreenModelMixin {

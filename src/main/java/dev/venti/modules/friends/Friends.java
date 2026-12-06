@@ -21,11 +21,6 @@ import net.minecraft.world.entity.player.Player;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * The saved friends list (config/venti/friends.json): names, matched without case, plus each friend's UUID once it has
- * been seen in the tab list. Other modules ask {@link #isFriend(Player)} / {@link #isFriend(String)}; both answer false
- * while the Friends module is off.
- */
 public final class Friends {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -35,7 +30,6 @@ public final class Friends {
    private Friends() {
    }
 
-   /** One friend: the name as last seen (or typed) and the UUID when known. */
    public static final class Entry {
       String name;
       UUID uuid;
@@ -54,7 +48,6 @@ public final class Friends {
       }
    }
 
-   /** Whether this player is on the friends list (by UUID when known, else by name). False while Friends is off. */
    public static boolean isFriend(Player player) {
       if (player == null || !FriendsModule.on()) {
          return false;
@@ -73,17 +66,14 @@ public final class Friends {
       return false;
    }
 
-   /** Whether this name is on the friends list (any case). False while Friends is off. */
    public static boolean isFriend(String name) {
       return name != null && FriendsModule.on() && find(name) != null;
    }
 
-   /** Whether this name is on the list (any case), whether or not the Friends module is on. */
    public static boolean isFriendName(String name) {
       return name != null && find(name) != null;
    }
 
-   /** Every friend, in the order they were added. */
    public static List<Entry> all() {
       ensureLoaded();
       return LIST;
@@ -99,7 +89,6 @@ public final class Friends {
       return out;
    }
 
-   /** The list entry for this name (any case), or null. */
    public static Entry find(String name) {
       ensureLoaded();
       for (Entry e : LIST) {
@@ -111,10 +100,6 @@ public final class Friends {
       return null;
    }
 
-   /**
-    * Adds a friend. The name is taken as shown in the tab list when that player is online (with their UUID).
-    * Returns the stored entry, or null when it was already on the list.
-    */
    public static Entry add(String typed) {
       ensureLoaded();
       if (find(typed) != null) {
@@ -128,7 +113,6 @@ public final class Friends {
       return e;
    }
 
-   /** Removes a friend (any case); returns the removed entry or null. */
    public static Entry remove(String name) {
       Entry e = find(name);
       if (e != null) {
@@ -139,7 +123,6 @@ public final class Friends {
       return e;
    }
 
-   /** Empties the list; returns how many were removed. */
    public static int clear() {
       ensureLoaded();
       int n = LIST.size();
@@ -148,7 +131,6 @@ public final class Friends {
       return n;
    }
 
-   /** A name is 1 to 16 letters, digits or underscores (Minecraft's rule). */
    public static boolean validName(String name) {
       if (name == null || name.isEmpty() || name.length() > 16) {
          return false;
@@ -164,7 +146,6 @@ public final class Friends {
       return true;
    }
 
-   /** Names in the tab list, without your own. */
    public static List<String> onlineNames() {
       Minecraft mc = Minecraft.getInstance();
       ClientPacketListener connection = mc.getConnection();
@@ -184,7 +165,6 @@ public final class Friends {
       return out;
    }
 
-   /** Whether a friend is in the tab list right now. */
    public static boolean isOnline(Entry e) {
       Minecraft mc = Minecraft.getInstance();
       ClientPacketListener connection = mc.getConnection();
@@ -214,7 +194,6 @@ public final class Friends {
       return null;
    }
 
-   /** Fills in UUIDs (and the current spelling of the name) from the tab list. */
    static void resolveFromTabList() {
       ClientPacketListener connection = Minecraft.getInstance().getConnection();
       if (connection == null || LIST.isEmpty()) {

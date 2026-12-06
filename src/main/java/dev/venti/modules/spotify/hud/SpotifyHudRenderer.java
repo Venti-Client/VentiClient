@@ -31,10 +31,6 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
 
-/**
- * The Spotify card from the Anubis client HUD, cut out of its shared HudRenderer.
- * Everything below render() is the original card, lyrics and transport code.
- */
 public final class SpotifyHudRenderer {
    private static final SpotifyHudRenderer INSTANCE = new SpotifyHudRenderer();
    private static final float EDGE_MARGIN = 12.0F;
@@ -56,7 +52,6 @@ public final class SpotifyHudRenderer {
       return INSTANCE;
    }
 
-   /** True when the card has anything to draw this frame, so ImGui can stay idle otherwise. */
    public boolean hasWork(boolean editMode) {
       Minecraft client = Minecraft.getInstance();
       if (editMode) {
@@ -121,7 +116,6 @@ public final class SpotifyHudRenderer {
          ImGui.setNextWindowPos(0.0F, 0.0F, 1);
          ImGui.setNextWindowSize(screenW, screenH);
          ImGui.pushStyleVar(4, 0.0F);
-         // NoDecoration | NoMove | NoSavedSettings | NoFocusOnAppearing | NoBringToFrontOnFocus | NoNav | NoBackground | NoInputs
          boolean open = ImGui.begin("##spotify_hud", 205215 | 197120 | 128);
          ImGui.popStyleVar();
          if (open) {
@@ -137,7 +131,6 @@ public final class SpotifyHudRenderer {
       }
    }
 
-   /** Settings keep the card's near edge as a fraction of the screen, so it survives resizes and grows away from that edge. */
    private void place(HudElement state, Settings settings, float screenW, float screenH) {
       float margin = EDGE_MARGIN * ImGuiManager.getInstance().uiScale();
       if (Float.isNaN(settings.hudX)) {
@@ -151,7 +144,6 @@ public final class SpotifyHudRenderer {
       state.anchorX = settings.hudRight ? 2 : 0;
    }
 
-   /** 0% puts the card on the top edge, 100% on the bottom edge, and above 100% it slides below the screen. */
    private static float yFor(float percent, float height, float screenH) {
       float room = Math.max(0.0F, screenH - height);
       return percent <= 100.0F ? percent / 100.0F * room : room + (percent - 100.0F) / 100.0F * height;
@@ -569,7 +561,6 @@ public final class SpotifyHudRenderer {
       }
    }
 
-   /** Minimal card state that the plan record has no room for. */
    private record MinimalCard(NowPlaying track, boolean sample, String time, float timeW, float progress, boolean timeline, float art, float column) {
    }
 
@@ -608,7 +599,6 @@ public final class SpotifyHudRenderer {
       float artistAvail = Math.max(20.0F * s, column - (timeW > 0.0F ? timeW + 10.0F * s : 0.0F));
       float loopGap = 40.0F * s;
       boolean scroll = module.scrollTitles();
-      // The marquee measures both lines against one width, so the artist is padded by the room the time takes.
       float artistForMarquee = artistW > artistAvail ? artistW + (column - artistAvail) : artistW;
       float[] offsets = this.marquee(title, artist, titleW, artistForMarquee, column, scroll, track.playing() || editMode, loopGap, s, dt);
       if (track.playing() || editMode) {
@@ -707,7 +697,6 @@ public final class SpotifyHudRenderer {
       }
    }
 
-   /** Card colours: the settings, or (with Colors From Cover) shades of the cover's main colour. */
    private record MinimalTone(int background, int accent, int title, int border) {
    }
 
@@ -728,7 +717,6 @@ public final class SpotifyHudRenderer {
          float hue = hsv[0];
          float sat = hsv[1];
          int background = java.awt.Color.HSBtoRGB(hue, Math.min(0.75F, sat * 0.9F), 0.17F);
-         // A grey or black-and-white cover has no real hue; keep its accents near white instead of tinting them red.
          boolean grey = sat < 0.12F;
          int accent = java.awt.Color.HSBtoRGB(hue, grey ? 0.06F : Math.max(0.45F, Math.min(0.8F, sat)), 0.96F);
          int title = java.awt.Color.HSBtoRGB(hue, grey ? 0.03F : Math.max(0.25F, Math.min(0.45F, sat * 0.6F)), 1.0F);
@@ -739,7 +727,6 @@ public final class SpotifyHudRenderer {
       return this.toneCache;
    }
 
-   /** Five rounded bars; they bounce while playing and rest low when paused. */
    private void drawEqualizer(ImDrawList dl, float left, float centerY, float w, float h, int color, boolean playing, float a) {
       int count = 5;
       float barW = w / (count * 2.0F - 1.0F);
@@ -755,7 +742,6 @@ public final class SpotifyHudRenderer {
       }
    }
 
-   /** Two-digit minutes like 00:03 and 02:31; hours go in front when a track is that long. */
    private static String clock(long totalSeconds) {
       long seconds = Math.max(0L, totalSeconds);
       long hours = seconds / 3600L;
@@ -2036,7 +2022,6 @@ public final class SpotifyHudRenderer {
       return elementScale(state) * ImGuiManager.getInstance().uiScale();
    }
 
-
    @Environment(EnvType.CLIENT)
    private record DrawTransform(float xOffset, float yOffset, float alpha) {
       private static SpotifyHudRenderer.DrawTransform identity() {
@@ -2047,7 +2032,6 @@ public final class SpotifyHudRenderer {
          return dy == 0.0F ? this : new SpotifyHudRenderer.DrawTransform(this.xOffset, this.yOffset + dy, this.alpha);
       }
    }
-
 
    @Environment(EnvType.CLIENT)
    private record LyricItem(String text, float top, float highlight, float alpha, float progress, float fill) {
@@ -2064,7 +2048,6 @@ public final class SpotifyHudRenderer {
    @Environment(EnvType.CLIENT)
    private record LyricWords(int[] from, int[] to, long[] start, long[] sweep) {
    }
-
 
    @Environment(EnvType.CLIENT)
    private record SpotifyCard(
@@ -2144,7 +2127,6 @@ public final class SpotifyHudRenderer {
    ) {
    }
 
-
    @Environment(EnvType.CLIENT)
    private record Type(ImFont value, int valuePx, ImFont text, int textPx, ImFont label, int labelPx) {
       static SpotifyHudRenderer.Type of(float scale) {
@@ -2154,6 +2136,5 @@ public final class SpotifyHudRenderer {
          );
       }
    }
-
 
 }

@@ -8,21 +8,12 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 
-/**
- * Pose for four-legged characters (CharacterModel.fourLegs), used instead of the vanilla biped angles. The arm bones
- * are the front legs and the leg bones the hind legs; they trot from the player's limb swing in diagonal pairs (front
- * right with hind left, front left with hind right), stride longer when sprinting, crouch into a low stalk when
- * sneaking, tuck while airborne and squash on landing. The head follows the look direction within natural limits and
- * the body breathes gently when standing.
- */
 @Environment(EnvType.CLIENT)
 final class CharacterStance {
    private static final int HEAD = Bone.HEAD.ordinal();
    private static final int BODY = Bone.BODY.ordinal();
-   /** Per-bone yaw (radians) and downward offset (model pixels) for the current four-legged pose. */
    static final float[] YAW = new float[Bone.values().length];
    static final float[] DROP = new float[Bone.values().length];
-   /** Landing squash, 0..1. */
    static float squash;
    private static final float[] IN = new float[4];
    private static final float LEG = 9.5F;
@@ -65,14 +56,12 @@ final class CharacterStance {
          float p;
          float k;
          if (front) {
-            // Front legs: elbow behind, so a crouch swings the upper leg back and the lower leg forward.
             p = swing + bend - 0.3F * air;
             k = flex - 2.0F * bend + 1.2F * air;
             float s = bone == Bone.RIGHT_ARM ? swipe : swipeLeft;
             p -= 1.5F * s;
             k -= 0.6F * s;
          } else {
-            // Hind legs: hock behind, bending the same way as the front legs so a crouch folds rather than crosses.
             p = swing + bend - 0.5F * air;
             k = flex - 2.0F * bend + 1.0F * air;
          }

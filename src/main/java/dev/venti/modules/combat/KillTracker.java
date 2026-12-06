@@ -25,58 +25,34 @@ import net.minecraft.world.entity.player.Player;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Client-side kill and death attribution shared by Kill Effects and Rivals. Best effort, everything read from what
- * the server already sends; nothing is sent back.
- *
- * <p><b>Your kills:</b> an entity counts as yours when it starts dying (health 0) within {@link #KILL_WINDOW_MS} of you
- * damaging it. "Damaging" is the server's damage event naming you as the cause (this also covers your arrows and
- * tridents) or, for servers that leave the cause out, your own attack. A later hit by anyone else drops your claim.
- * For players, a vanilla death message ({@code death.*} with you as the killer argument) also counts.
- *
- * <p><b>Your deaths:</b> reported once per life. The killer is the player named in a vanilla death message
- * ({@code death.*} with you as the victim argument), else the last player who damaged you in the last
- * {@link #DEATH_WINDOW_MS}, else nobody (fall, lava, mobs ...).
- */
 @Environment(EnvType.CLIENT)
 public final class KillTracker {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    public static final long KILL_WINDOW_MS = 3000L;
    public static final long DEATH_WINDOW_MS = 10000L;
-   /** How long a counted entity id stays blocked from counting again. */
    private static final long COUNTED_MS = 60000L;
-   /** How long a death waits for its death message before falling back to the last attacker. */
    private static final long DEATH_MESSAGE_WAIT_MS = 1500L;
 
-   /** Something that wants to hear about your kills and deaths. */
    public interface Listener {
-      /** Whether the listener is on; the tracker does nothing while no listener is. */
       boolean listening();
 
-      /** You killed {@code victim} (any living entity except you and armour stands; filter it yourself). */
       default void onKill(LivingEntity victim) {
       }
 
-      /** You died. {@code killer} is null when no player killed you; {@code killerName} may still be known from chat. */
       default void onDeath(UUID killer, String killerName) {
       }
    }
 
-   /** A player involved in a recent fight. */
    public record Fighter(UUID uuid, String name, int entityId, long time) {
    }
 
    private static final List<Listener> LISTENERS = new ArrayList<>();
-   /** Entity id -> when you last damaged it. */
    private static final Map<Integer, Long> RECENT = new HashMap<>();
-   /** Entity id -> when it was counted as your kill. */
    private static final Map<Integer, Long> COUNTED = new HashMap<>();
    private static boolean hooked;
    private static ClientLevel boundLevel;
    private static boolean wasDead;
-   /** When your current death was reported (0: not yet this life). */
    private static long deathReportedAt;
-   /** When you were first seen dead without a report yet (0: not pending). */
    private static long deathPendingSince;
    private static Fighter lastHit;
    private static Fighter lastHitBy;
@@ -99,12 +75,10 @@ public final class KillTracker {
       return false;
    }
 
-   /** The last player you damaged, or null. */
    public static Fighter lastHit() {
       return lastHit;
    }
 
-   /** The last player who damaged you, or null. */
    public static Fighter lastHitBy() {
       return lastHitBy;
    }
@@ -140,9 +114,6 @@ public final class KillTracker {
       });
    }
 
-   // ---- inputs ----
-
-   /** Called on the client thread for every damage packet (EntityDamageMixin). */
    public static void onEntityDamage(ClientboundDamageEventPacket packet) {
       Minecraft mc = Minecraft.getInstance();
       if (mc.player == null || mc.level == null || !active()) {
@@ -158,7 +129,6 @@ public final class KillTracker {
       } else if (packet.sourceCauseId() == me || packet.sourceDirectId() == me) {
          markDamaged(mc.level.getEntity(packet.entityId()));
       } else if (packet.sourceCauseId() >= 0) {
-         // Someone (or something) else hit it after you: the kill is theirs.
          RECENT.remove(packet.entityId());
       }
    }
@@ -238,8 +208,6 @@ public final class KillTracker {
       return null;
    }
 
-   // ---- tick ----
-
    private static void tick(Minecraft mc) {
       ClientLevel level = mc.level;
       if (level != boundLevel) {
@@ -259,7 +227,6 @@ public final class KillTracker {
       if (dead && !wasDead && now - deathReportedAt > 5000L) {
          deathPendingSince = now;
       } else if (!dead && wasDead) {
-         // Respawned: the next death is a new one.
          deathReportedAt = 0L;
          deathPendingSince = 0L;
       }
@@ -308,7 +275,6 @@ public final class KillTracker {
       }
    }
 
-   /** Reports your death once per life (a death message can arrive before or after your health reaches 0). */
    private static void reportDeath(UUID killer, String killerName) {
       long now = System.currentTimeMillis();
       if (deathReportedAt != 0L && now - deathReportedAt < 5000L) {
@@ -329,12 +295,10 @@ public final class KillTracker {
       }
    }
 
-   /** For tests and previews: reports a kill of {@code victim} as if the tracker had seen it. */
    public static void simulateKill(LivingEntity victim) {
       kill(victim);
    }
 
-   /** For tests: reports your death as if the tracker had seen it. */
    public static void simulateDeath(UUID killer, String killerName) {
       reportDeath(killer, killerName);
    }

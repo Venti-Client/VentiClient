@@ -14,12 +14,6 @@ import dev.venti.modules.character.kit.Shapes;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
-/**
- * Thump: a short, round drum creature with googly eyes, stubby legs and two mallets. Walking, the mallets tap the
- * drumhead on top in time with his steps (Motion.walk, a quarter stride out of phase with the legs) and the drum
- * squashes on each tap (Motion.step); standing, he taps impatiently now and then (Motion.twitch). The pupils swing
- * loosely inside the eyes.
- */
 @Environment(EnvType.CLIENT)
 public final class Thump extends CharacterDesign {
    private static final int SHELL = 0xFFE53935;
@@ -58,7 +52,6 @@ public final class Thump extends CharacterDesign {
       Shape hoops = Shapes.union(Shapes.torus(0.0F, TOP - 0.5F, 0.0F, R + 0.05F, 0.55F), Shapes.torus(0.0F, BOTTOM + 0.5F, 0.0F, R + 0.05F, 0.55F)).color(HOOP);
       float[] zig = new float[(ZIGS * 2 + 1) * 4];
       for (int i = 0; i <= ZIGS * 2; i++) {
-         // The rope runs round the sides and back, leaving the face clear.
          double a = Math.toRadians(58.0 + 244.0 * i / (ZIGS * 2));
          zig[i * 4] = (float)Math.sin(a) * (R + 0.22F);
          zig[i * 4 + 1] = i % 2 == 0 ? TOP - 1.2F : BOTTOM + 1.2F;
@@ -79,7 +72,6 @@ public final class Thump extends CharacterDesign {
          .decal(drumhead())
          .decal(mouth())
          .motion(Motion.none().scale(1.0F, -0.05F, 0.0F).twitch(0.0F, 0.0F, 0.0F, 2.6F, 0.2F, 4).step(-0.06F).walkPhase(90.0F).scaleAxes(-0.5F, 1.0F, -0.5F));
-      // The body bone carries only a little seat under the drum, so the drum itself can squash.
       rig.part(Bone.BODY).pivot(0.0F, 10.0F, 0.0F).shape(Shapes.cylinder(0.0F, BOTTOM + 0.2F, 0.0F, 0.0F, BOTTOM - 0.6F, 0.0F, 3.4F, 0.4F).color(NAVY)).outline(LINE, 0.1F);
       return drum;
    }
@@ -120,7 +112,6 @@ public final class Thump extends CharacterDesign {
       rig.extra("pupil_l", drum).mirrorOf(right).motion(pupil(1.0F));
    }
 
-   // Googly pupils: a loose, underdamped spring that swings with walking, turning and the occasional twitch.
    private static Motion pupil(float side) {
       return Motion.none()
          .idle(0.0F, 0.0F, 10.0F * side, 0.5F)
@@ -156,7 +147,6 @@ public final class Thump extends CharacterDesign {
       rig.extra("mallet_l", Bone.LEFT_ARM).mirrorOf(mallet).motion(mallet(1.0F, 270.0F, 7));
    }
 
-   // The mallet head lifts a little above the drumhead at rest and comes down on every other step.
    private static Motion mallet(float side, float phase, int seed) {
       return Motion.none()
          .rest(0.0F, 0.0F, -6.0F * side)

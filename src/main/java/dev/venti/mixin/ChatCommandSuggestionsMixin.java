@@ -19,10 +19,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Tab completion for Venti's "-" chat commands: command names, module ids, key names and categories, shown in the
- * same suggestion list Minecraft uses for "/" commands.
- */
 @Mixin(CommandSuggestions.class)
 public abstract class ChatCommandSuggestionsMixin {
    @Shadow
@@ -57,7 +53,6 @@ public abstract class ChatCommandSuggestionsMixin {
       String text = this.input.getValue();
       int cursor = Math.min(this.input.getCursorPosition(), text.length());
       String typed = text.substring(0, cursor);
-      // Only "-" alone or "-" followed by a letter is a Venti command; "-_-" stays ordinary chat.
       if (!typed.startsWith(prefix) || !(typed.equals(prefix) || CommandLine.isCommand(typed, prefix))) {
          return;
       }
@@ -82,8 +77,6 @@ public abstract class ChatCommandSuggestionsMixin {
       SuggestionsBuilder builder = new SuggestionsBuilder(typed, prefix.length() + CommandLine.currentWord(body)[0]);
       candidates.forEach(builder::suggest);
       this.pendingSuggestions = CompletableFuture.completedFuture(builder.build());
-      // Chat opened by the "-" key holds suggestions back while the box still shows just the prefix; show the
-      // command list right away there, the way "/" lists commands as soon as it is typed.
       boolean justPrefix = typed.equals(prefix);
       if ((this.allowSuggestions || justPrefix) && !candidates.isEmpty() && this.minecraft.options.autoSuggestions().get()) {
          this.showSuggestions(false);

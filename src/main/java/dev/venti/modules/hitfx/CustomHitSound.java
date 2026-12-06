@@ -28,24 +28,15 @@ import net.minecraft.util.RandomSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Hit FX's "Custom File" sound: a .ogg or .wav the user picks from disk. Nothing is bundled and no resource
- * reload is needed. The file is decoded off the render thread into 16-bit mono PCM, and the sound plays through
- * Minecraft's own sound engine (so Sound Volume %, Ignore Game Volume and the game's sliders all apply):
- * {@link Instance} resolves to a {@link Sound} at a made-up path, and SoundBufferLibraryMixin hands the sound
- * engine a buffer of the decoded PCM for that path instead of reading it from a resource pack.
- */
 @Environment(EnvType.CLIENT)
 public final class CustomHitSound {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    public static final String[] TYPES = {"ogg", "wav"};
-   /** Marker returned by Hit FX's sound picker for the custom file; never played directly. */
    public static final SoundEvent EVENT = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("venti", "hitfx.custom-file"));
    private static final int MAX_SECONDS = 15;
    private static String wanted = "";
    private static CompletableFuture<Pcm> loading;
    private static Pcm loaded;
-   /** Bumped for every newly loaded file so the sound engine's buffer cache never serves the previous one. */
    private static int generation;
 
    private CustomHitSound() {
@@ -54,10 +45,6 @@ public final class CustomHitSound {
    private record Pcm(byte[] data, float sampleRate, int generation) {
    }
 
-   /**
-    * Starts (re)loading when the chosen path changed and picks up a finished load. Call on the client thread.
-    * Returns true when the sound is ready to play.
-    */
    public static boolean ready(String path, Consumer<String> error) {
       if (!path.equals(wanted)) {
          wanted = path;
@@ -81,7 +68,6 @@ public final class CustomHitSound {
       return loaded != null;
    }
 
-   /** The sound engine's request for one of our paths, or null if the path isn't ours. */
    public static SoundBuffer buffer(Identifier path) {
       Pcm pcm = loaded;
       if (pcm == null || !path.equals(pathFor(pcm.generation))) {
@@ -101,12 +87,10 @@ public final class CustomHitSound {
       return Identifier.fromNamespaceAndPath("venti", "hitfx/custom-file-" + generation);
    }
 
-   /** What {@link Sound#getPath()} makes of {@link #location}. */
    private static Identifier pathFor(int generation) {
       return Identifier.fromNamespaceAndPath("venti", "sounds/hitfx/custom-file-" + generation + ".ogg");
    }
 
-   /** A sound instance for the loaded file, or null if nothing is loaded. */
    public static LoudSoundInstance instance(SoundSource category, float volume, float pitch, RandomSource random, double x, double y, double z, boolean ignoreGameVolume) {
       Pcm pcm = loaded;
       return pcm == null ? null : new Instance(pcm.generation, category, volume, pitch, random, x, y, z, ignoreGameVolume);
@@ -158,7 +142,6 @@ public final class CustomHitSound {
       }
    }
 
-   /** Mixes 16-bit PCM down to mono (positional sounds must be mono) and caps it at {@link #MAX_SECONDS}. */
    private static Pcm toMono(byte[] bytes, AudioFormat format) {
       int channels = Math.max(1, format.getChannels());
       boolean big = format.isBigEndian();
@@ -185,7 +168,6 @@ public final class CustomHitSound {
       return new Pcm(mono, format.getSampleRate(), 0);
    }
 
-   /** Plays the custom file through the normal sound engine; resolves to our own {@link Sound} instead of a sounds.json entry. */
    private static final class Instance extends LoudSoundInstance {
       private final Sound file;
 

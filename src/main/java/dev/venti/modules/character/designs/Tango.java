@@ -15,11 +15,6 @@ import dev.venti.modules.character.kit.Shapes;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
-/**
- * Tango: a chunky orange tabby cat standing upright. The tail swishes on the activity clock (faster when walking and
- * sprinting), each ear flicks now and then and the eyes blink slowly (eyelids scaled in by a twitch). With the Avatar
- * module's Animal Pose set to Four Legs it walks on all fours instead ({@link #fourLegs()}).
- */
 @Environment(EnvType.CLIENT)
 public final class Tango extends CharacterDesign implements FourLegged {
    private static final int FUR = 0xFFF0943A;
@@ -33,7 +28,6 @@ public final class Tango extends CharacterDesign implements FourLegged {
    private static final float HRX = 4.3F;
    private static final float HRY = 3.7F;
    private static final float HRZ = 3.7F;
-   /** The upright head, shrunk a little and set on the front of the four-legged body. */
    private static final Toon.Place ON_ALL_FOURS = new Toon.Place(0.85F, HY, 14.6F, 7.2F);
    private final boolean four;
    private Tango animal;
@@ -78,19 +72,15 @@ public final class Tango extends CharacterDesign implements FourLegged {
 
    private static int fur(float x, float y, float z) {
       int c = Colors.mix(FUR_LIGHT, FUR, Toon.smooth(-1.0F, 2.0F, -z + (y < 15.0F ? 0.0F : 0.5F)));
-      // Tabby bands across the back and shoulders, fading out towards the front.
       float back = Toon.smooth(0.5F, -1.5F, z);
       float band = Toon.smooth(0.45F, 0.8F, (float)Math.sin(y * 1.55F + Math.abs(x) * 0.35F));
       c = Colors.mix(c, FUR_DARK, back * band * 0.85F);
-      // Forehead stripes and cheek stripes on the head.
       if (y > 20.0F) {
          float side = Toon.smooth(3.0F, 3.6F, Math.abs(x)) * Toon.smooth(-0.5F, 0.8F, z);
          float rows = Math.min(Math.abs(y - 22.4F), Math.abs(y - 23.35F));
          c = Colors.mix(c, FUR_DARK, side * (1.0F - Toon.smooth(0.12F, 0.28F, rows)));
-         // White chin and lower cheeks.
          c = Colors.mix(c, WHITE, Toon.smooth(21.6F, 20.9F, y) * Toon.smooth(1.0F, 2.4F, z));
       } else {
-         // White bib down the chest and belly.
          float bib = (x * x) / (2.5F * 2.5F) + (y - 13.0F) * (y - 13.0F) / (5.3F * 5.3F);
          c = Colors.mix(c, WHITE, (1.0F - Toon.smooth(0.75F, 1.0F, bib)) * Toon.smooth(0.4F, 1.6F, z));
       }
@@ -144,17 +134,14 @@ public final class Tango extends CharacterDesign implements FourLegged {
       for (int side = -1; side <= 1; side += 2) {
          float ex = side * 1.75F;
          s.eye(ex, 23.45F, 0.82F, 0.86F, 0xFFB8E06A, 0xFF4E9E3A, 0.22F, 0.72F, INK);
-         // Whiskers on the muzzle and cheeks.
          for (int i = -1; i <= 1; i++) {
             s.curve(side * 1.55F, 21.9F + i * 0.18F, side * 2.6F, 22.0F + i * 0.32F, side * 3.6F, 21.85F + i * 0.55F, 0.05F, 0.025F, 0xCC4A2A18);
          }
       }
 
-      // Little "w" mouth under the nose and a pink tongue tip.
       s.curve(0.0F, 22.25F, 0.0F, 21.95F, 0.0F, 21.75F, 0.07F, 0.07F, INK);
       s.curve(0.0F, 21.75F, -0.3F, 21.45F, -0.65F, 21.72F, 0.07F, 0.05F, INK);
       s.curve(0.0F, 21.75F, 0.3F, 21.45F, 0.65F, 21.72F, 0.07F, 0.05F, INK);
-      // Tabby stripes on the forehead.
       for (int i = -1; i <= 1; i++) {
          s.c.fill(Shape2D.taper(s.u(i * 0.85F), s.v(26.6F), s.px(i == 0 ? 0.42F : 0.34F), s.u(i * 0.62F), s.v(24.75F - Math.abs(i) * 0.2F), s.px(0.08F)), 0xE0C4661C, 2.0F);
       }
@@ -232,8 +219,6 @@ public final class Tango extends CharacterDesign implements FourLegged {
          .joint(-2.05F, 4.4F, 0.2F, 0.8F);
       rig.part(Bone.LEFT_LEG).mirrorOf(right);
    }
-
-   // Four legs: a horizontal body with the head in front, front legs on the arm bones and hind legs on the leg bones.
 
    private static int furFour(float x, float y, float z) {
       int c = Colors.mix(FUR, FUR_LIGHT, Toon.smooth(10.0F, 7.5F, y) * 0.6F);

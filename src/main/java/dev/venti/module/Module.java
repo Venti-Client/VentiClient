@@ -8,11 +8,6 @@ import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * A toggleable feature with its own settings page in the click GUI.
- * Subclasses add settings in their constructor, then react in {@link #onEnable()},
- * {@link #onDisable()} and {@link #onTick()}.
- */
 public abstract class Module {
    protected static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    private final String id;
@@ -38,6 +33,20 @@ public abstract class Module {
 
    protected final <S extends Setting<?>> S add(String key, S setting) {
       return this.settings.add(key, setting);
+   }
+
+   protected final void group(String name, Setting<?>... settings) {
+      for (Setting<?> setting : settings) {
+         setting.group(name);
+      }
+
+      this.settings.moveToEnd(settings);
+   }
+
+   protected final void advanced(Setting<?>... settings) {
+      for (Setting<?> setting : settings) {
+         setting.advanced(true);
+      }
    }
 
    public final String id() {
@@ -75,7 +84,6 @@ public abstract class Module {
       }
    }
 
-   /** Whether turning this module on or off prints a chat line (its Notifications and Commands > Toggle Messages). */
    public final boolean announcesToggles() {
       return this.notifications.get() && VentiChat.toggleMessages();
    }
@@ -84,13 +92,11 @@ public abstract class Module {
       this.setEnabled(!this.settings.enabled);
    }
 
-   /** Re-reads this module's settings file (after it was edited on the Configs page) and starts or stops to match it. */
    public final void reloadSettings() {
       this.settings.load();
       this.sync();
    }
 
-   /** Starts or stops the module to match the saved enabled flag. */
    final void sync() {
       if (this.settings.enabled && !this.running) {
          this.running = true;
@@ -101,7 +107,6 @@ public abstract class Module {
       }
    }
 
-   /** Stops on game exit without touching the saved enabled flag. */
    final void shutdown() {
       if (this.running) {
          this.running = false;
@@ -132,7 +137,6 @@ public abstract class Module {
    protected void onTick() {
    }
 
-   /** A chat line from this module, with the shared Venti prefix (local only, never sent). */
    protected final void chat(Component message) {
       if (this.notifications.get()) {
          VentiChat.module(this.name, message);

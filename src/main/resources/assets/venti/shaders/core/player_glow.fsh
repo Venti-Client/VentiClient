@@ -4,7 +4,6 @@ uniform sampler2D MaskSampler;
 uniform sampler2D HaloSampler;
 
 layout(std140) uniform PlayerGlowConfig {
-    // x = outline width (px), y = glow strength (0..1), z = search radius (px)
     vec4 Shape;
 };
 
@@ -16,9 +15,6 @@ bool visibleAt(vec4 m) {
     return max(m.r, max(m.g, m.b)) > 0.01;
 }
 
-// Player Glow outline: a crisp band around the visible part of the mask plus a soft halo. Nothing is drawn on the
-// model itself, nor over any part of it that the world hides (mask alpha), so the outline never reveals what you
-// can't already see.
 void main() {
     vec4 mask = texture(MaskSampler, texCoord);
     if (visibleAt(mask) || mask.a > 0.5) {

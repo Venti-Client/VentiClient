@@ -3,7 +3,6 @@ package dev.venti.modules.streamhider;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
-/** The Random style's item pools, ported from Anubis. */
 final class FakeLoadout {
    private static final Item[] HOTBAR = new Item[]{
       Items.IRON_SWORD,
@@ -81,7 +80,6 @@ final class FakeLoadout {
    private FakeLoadout() {
    }
 
-   /** The Random style's item for an inventory slot (0-8 hotbar, 9-35 main, 36-39 armor feet to head, 40 offhand, 41 anything else). */
    static Item item(long seed, int slot) {
       if (slot < 9) {
          return pick(HOTBAR, seed, slot);

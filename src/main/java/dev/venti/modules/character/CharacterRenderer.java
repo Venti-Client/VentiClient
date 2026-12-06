@@ -64,7 +64,6 @@ final class CharacterRenderer {
       pm.root().translateAndRotate(stack);
       lift(stack, state, model);
       if (fourLegs && CharacterStance.squash > 0.0F) {
-         // Landing squash about the ground plane (model y 0 sits 1.5 blocks below the root here).
          float q = CharacterStance.squash;
          stack.translate(0.0F, 1.5F, 0.0F);
          stack.scale(1.0F + 0.06F * q, 1.0F - 0.1F * q, 1.0F + 0.06F * q);
@@ -326,7 +325,6 @@ final class CharacterRenderer {
             }
          }
 
-         // Secondary-motion scale about the pivot (Motion.scale); rigid parts only, bending parts keep their size.
          if (rotate && part.motion != null) {
             float k = Math.max(0.001F, scaleOf(part, angles));
             if (k != 1.0F) {
@@ -340,12 +338,10 @@ final class CharacterRenderer {
       return angles != null && part.motionSlot >= 0 ? angles[part.motionSlot * Motion.CHANNELS + 3] : part.motion.scaleRest();
    }
 
-   // A part scaled (nearly) to nothing by its secondary motion, such as a resting jetpack puff, isn't drawn at all.
    private static boolean shrunk(PartMesh part, float[] angles) {
       return part.motion != null && !part.bends() && scaleOf(part, angles) < 0.02F;
    }
 
-   // Four-legged bones ignore the vanilla biped offsets and angles: CharacterStance supplies pitch, yaw and a drop.
    private static void stance(PoseStack stack, PartMesh part, float s, float xRot) {
       int b = part.bone.ordinal();
       float yRot = CharacterStance.YAW[b];

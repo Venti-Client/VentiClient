@@ -39,11 +39,6 @@ import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
 //?}
 
-/**
- * The Venti click GUI: a tab bar (brand, category tabs, Theme and Configs) on the side Theme picks, a page header with search and the
- * list/grid switch, module tiles with a status edge, a pin star and a key chip, and per-module pages whose settings
- * sit in grouped cards under a header with the switch and the key bind.
- */
 final class ClickGui {
    static final int ROW_HOVER = 0x14FFFFFF;
    static final int CONTROL = 0xFF2C282E;
@@ -53,19 +48,17 @@ final class ClickGui {
    static final int TEXT_FAINT = 0xFF6E6A82;
    static final int DIVIDER = 0x1AFFFFFF;
    static final int DANGER = 0xFFF0707A;
-   /** Height of the top/bottom bar; the brand block sits in its left end exactly where the old sidebar had it. */
    private static final float TOP_BAR = 58.0F;
-   /** Width of the left/right bar, and of its slim icon rail on narrow windows (below {@link #SIDE_COMPACT_BELOW}). */
    private static final float SIDE_BAR = 140.0F;
    private static final float SIDE_BAR_COMPACT = 58.0F;
    private static final float SIDE_COMPACT_BELOW = 760.0F;
    private final float[] number = new float[1];
    private final float[] color = new float[4];
    private final ImString text = new ImString(512);
-   private final ImString search = new ImString(64);
-   /** The search box takes the keyboard when the menu opens, so you can type a module name straight away. */
-   private boolean focusSearch = true;
-   private boolean searchActive;
+   final ImString search = new ImString(64);
+   boolean focusSearch = true;
+   boolean searchActive;
+   String searchHint = "Search modules";
    private static final int PAGE_FADE = "venti.page.fade".hashCode();
    private static final int TAB_X = "venti.tab.x".hashCode();
    private static final int TAB_W = "venti.tab.w".hashCode();
@@ -74,24 +67,24 @@ final class ClickGui {
    private static final int BAR_IN = "venti.bar.in".hashCode();
    private static final int SIDE_W = "venti.bar.side".hashCode();
    private String lastBar = "";
-   /** Window corners the content area touches (the header banner rounds those), set by the tab bar each frame. */
    private int contentCorners = ImDrawFlags.RoundCornersNone;
    private String lastView = "";
-   private ModuleCategory category = ModuleCategory.RENDER;
-   private Module open;
-   private boolean configs;
+   ModuleCategory category = ModuleCategory.RENDER;
+   Module open;
+   boolean configs;
    private StringSetting picking;
-   private Module binding;
+   Module binding;
    private boolean[] keysAtBindStart;
-   private boolean closeRequested;
-   private final PanelsGui panels = new PanelsGui(this);
-   private final ConfigsPage configsPage = new ConfigsPage();
+   boolean closeRequested;
+   final PanelsGui panels = new PanelsGui(this);
+   final ConfigsPage configsPage = new ConfigsPage();
+   private final NewGui newGui = new NewGui(this);
+   private final NewPanelsGui newPanels = new NewPanelsGui(this, this.panels);
 
    boolean closeRequested() {
       return this.closeRequested;
    }
 
-   /** HUD layout editing: the Spotify, HUD or Hotkeys page is open. */
    boolean editingHud() {
       return this.open instanceof SpotifyHud || this.open instanceof HudModule || this.open instanceof HotkeysModule || this.open instanceof dev.venti.modules.hud.FpsCounterModule
          || this.open instanceof dev.venti.modules.rivals.RivalsModule;
@@ -106,7 +99,7 @@ final class ClickGui {
    void render() {
       Theme theme = Theme.get();
       float s = ImGuiManager.getInstance().uiScale();
-      int accent = abgr(theme.accent.argb());
+      int accent = abgr(theme.guiAccentArgb());
       this.takePickedFile();
       ImGui.setNextWindowPos(ImGui.getIO().getDisplaySizeX() * 0.5F, ImGui.getIO().getDisplaySizeY() * 0.5F, ImGuiCond.FirstUseEver, 0.5F, 0.5F);
       ImGui.setNextWindowSize(820.0F * s, 560.0F * s, ImGuiCond.FirstUseEver);
@@ -120,7 +113,7 @@ final class ClickGui {
       ImGui.pushStyleVar(ImGuiStyleVar.ItemSpacing, 8.0F * s, 0.0F);
       ImGui.pushStyleVar(ImGuiStyleVar.ScrollbarSize, 6.0F * s);
       ImGui.pushStyleVar(ImGuiStyleVar.WindowBorderSize, 1.0F);
-      int panel = abgr(withAlpha(theme.panel.argb(), theme.panelOpacity.get()));
+      int panel = abgr(withAlpha(theme.guiPanelArgb(), theme.panelOpacity.get()));
       ImGui.pushStyleColor(ImGuiCol.WindowBg, panel);
       ImGui.pushStyleColor(ImGuiCol.ChildBg, 0);
       ImGui.pushStyleColor(ImGuiCol.Border, abgr(0x26FFFFFF));
@@ -140,8 +133,12 @@ final class ClickGui {
       ImGui.pushStyleColor(ImGuiCol.ScrollbarGrab, abgr(0x40FFFFFF));
       ImGui.pushStyleColor(ImGuiCol.CheckMark, accent);
       int colors = 18;
-      if (theme.panelsStyle()) {
+      if (theme.panelsStyle() && theme.oldGui()) {
          this.panels.render(theme, s, accent);
+      } else if (theme.panelsStyle()) {
+         this.newPanels.render(theme, s, accent);
+      } else if (!theme.oldGui()) {
+         this.newGui.render(theme, s, accent);
       } else {
          if (ImGui.begin("Venti##venti_gui", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar)) {
             this.backgroundImage(theme, r);
@@ -175,7 +172,6 @@ final class ClickGui {
       ImGui.popStyleColor(colors);
       ImGui.popStyleVar(8);
       this.listenForBind();
-      // An empty, focused search box doesn't hold Escape back, so one press still closes the menu.
       boolean typing = ImGui.getIO().getWantTextInput() && !(this.searchActive && this.search.get().isEmpty());
       if (this.binding == null && ImGui.isKeyPressed(ImGuiKey.Escape) && !typing && !ImGui.isPopupOpen("", 384)) {
          if (this.configs && !theme.panelsStyle()) {
@@ -190,7 +186,7 @@ final class ClickGui {
       }
    }
 
-   private void backgroundImage(Theme theme, float rounding) {
+   void backgroundImage(Theme theme, float rounding) {
       ThemeImages.Texture texture = ThemeImages.get().texture(theme.backgroundImage.get());
       if (texture != null) {
          float x = ImGui.getWindowPosX();
@@ -203,9 +199,6 @@ final class ClickGui {
       }
    }
 
-   // ---- tab bar ----
-
-   /** The category the tabs highlight, or null (search, Configs or the Theme page). */
    private ModuleCategory selectedCategory() {
       if (!this.configs && this.search.get().isBlank()) {
          if (this.open == null) {
@@ -220,10 +213,6 @@ final class ClickGui {
       return null;
    }
 
-   /**
-    * Draws the tab bar on the side Theme > Tab Bar Position picks and returns the content area left over, as
-    * {x, y, width, height} relative to the window. Switching sides slides the bar in from its new edge.
-    */
    private float[] tabBar(Theme theme, float s, int accent) {
       String pos = theme.tabBar.get();
       if (!pos.equals(this.lastBar)) {
@@ -265,7 +254,6 @@ final class ClickGui {
       }
    }
 
-   /** The brand mark, name and subtitle, laid out from the bar's corner exactly as the top bar always had them. */
    private static void brand(ImDrawList dl, float x, float y, float s, int accent, boolean withName) {
       float markX = x + 22.0F * s;
       float markY = y + 26.0F * s;
@@ -279,11 +267,9 @@ final class ClickGui {
       }
    }
 
-   /** The top or bottom bar; {@code top} puts the accent strip on the lower edge, otherwise on the upper one. */
    private void horizontalBar(Theme theme, float s, int accent, float x, float y, float w, float h, boolean top) {
       ImDrawList dl = ImGui.getWindowDrawList();
       dl.addRectFilled(x, y, x + w, y + h, abgr(0x38000000), theme.rounding.get() * s, top ? ImDrawFlags.RoundCornersTop : ImDrawFlags.RoundCornersBottom);
-      // A soft accent strip along the edge facing the content, brightest in the middle.
       float mid = x + w * 0.5F;
       int clear = withAlphaAbgr(accent, 0.0F);
       int glow = withAlphaAbgr(accent, 0.55F);
@@ -295,7 +281,6 @@ final class ClickGui {
       brand(dl, x, y, s, accent, true);
       float brandEnd = x + 108.0F * s;
       dl.addLine(brandEnd, y + 16.0F * s, brandEnd, y + h - 16.0F * s, abgr(DIVIDER));
-      // Category tabs; a single highlight pill slides to the selected one.
       ImFont font = ImGuiManager.getInstance().categoryFont();
       float fontPx = 14.5F * s;
       ModuleCategory[] cats = ModuleCategory.values();
@@ -345,21 +330,15 @@ final class ClickGui {
          this.tab(cats[i], cats[i] == selectedCat, labels, xs[i], ty, ws[i], tabH, font, fontPx, s, accent);
       }
 
-      // Theme and Configs as round icon buttons on the right.
       float bx = x + w - 16.0F * s - 34.0F * s;
       this.configsButton(bx, ty - 1.0F * s, s, accent);
       bx -= 34.0F * s + 8.0F * s;
       this.themeButton(theme, bx, ty - 1.0F * s, s, accent);
    }
 
-   /**
-    * The left or right bar: the brand at the top, the category tabs stacked under it and Theme and Configs at the
-    * bottom. Without {@code labels} (narrow windows) it is a slim icon rail and the tabs name themselves on hover.
-    */
    private void verticalBar(Theme theme, float s, int accent, float x, float y, float w, float h, boolean left, boolean labels) {
       ImDrawList dl = ImGui.getWindowDrawList();
       dl.addRectFilled(x, y, x + w, y + h, abgr(0x38000000), theme.rounding.get() * s, left ? ImDrawFlags.RoundCornersLeft : ImDrawFlags.RoundCornersRight);
-      // The accent strip runs down the edge facing the content, brightest halfway down.
       float mid = y + h * 0.5F;
       int clear = withAlphaAbgr(accent, 0.0F);
       int glow = withAlphaAbgr(accent, 0.55F);
@@ -368,7 +347,6 @@ final class ClickGui {
       dl.addRectFilledMultiColor(sx, mid, sx + 1.5F * s, y + h, glow, glow, clear, clear);
       float lx = left ? x + w - 0.5F : x + 0.5F;
       dl.addLine(lx, y, lx, y + h, abgr(DIVIDER));
-      // Brand in the top corner (the mark alone, centred, on the slim rail).
       brand(dl, labels ? x : x + w * 0.5F - 22.0F * s, y, s, accent, labels);
       float brandEnd = y + 54.0F * s;
       dl.addLine(x + 16.0F * s, brandEnd, x + w - 16.0F * s, brandEnd, abgr(DIVIDER));
@@ -401,7 +379,6 @@ final class ClickGui {
          this.tab(cats[i], cats[i] == selectedCat, labels, tx, ty + i * (tabH + 4.0F * s), tabW, tabH, font, fontPx, s, accent);
       }
 
-      // Theme and Configs at the bottom: side by side, or stacked on the slim rail.
       float size = 34.0F * s;
       float by = y + h - 16.0F * s - size;
       if (labels) {
@@ -415,7 +392,6 @@ final class ClickGui {
       }
    }
 
-   /** One category tab: hover wash, icon and (if {@code labels} or selected and room allows) its name. */
    private void tab(ModuleCategory each, boolean selected, boolean labels, float x, float y, float w, float h, ImFont font, float fontPx, float s, int accent) {
       ImDrawList dl = ImGui.getWindowDrawList();
       ImGui.setCursorScreenPos(x, y);
@@ -487,8 +463,7 @@ final class ClickGui {
       return clicked;
    }
 
-   /** A faint "V" in the lower right of the content area (stays put while the page scrolls). */
-   private void watermark(float s, int accent) {
+   void watermark(float s, int accent) {
       float wx = ImGui.getWindowPosX() + ImGui.getWindowWidth();
       float wy = ImGui.getWindowPosY() + ImGui.getWindowHeight();
       float size = 120.0F * s;
@@ -500,8 +475,6 @@ final class ClickGui {
       dl.addLine(cx - size * 0.42F, top, cx, top + size * 0.82F, ink, t);
       dl.addLine(cx, top + size * 0.82F, cx + size * 0.42F, top, ink, t);
    }
-
-   // ---- module list ----
 
    private void moduleList(Theme theme, float s, int accent) {
       float pad = 24.0F * s;
@@ -519,7 +492,6 @@ final class ClickGui {
          }
       }
 
-      // Header: a glyph tile, the page title over a count line; search and the view switch on the right.
       ImGui.setCursorPos(pad, 20.0F * s);
       float hx = ImGui.getCursorScreenPosX();
       float hy = ImGui.getCursorScreenPosY();
@@ -563,7 +535,6 @@ final class ClickGui {
       }
 
       float width = ImGui.getContentRegionAvailX() - pad * 2.0F;
-      // Sections: pinned modules first; while searching, one section per category.
       List<String> labels = new ArrayList<>();
       List<List<Module>> groups = new ArrayList<>();
       for (Module module : shown) {
@@ -628,8 +599,7 @@ final class ClickGui {
       ImGui.dummy(0.0F, 22.0F * s);
    }
 
-   /** A small rounded label; returns its right edge. */
-   private float chip(ImDrawList dl, float x, float y, String label, int ink, int fill, float s) {
+   float chip(ImDrawList dl, float x, float y, String label, int ink, int fill, float s) {
       ImFont small = ImGuiManager.getInstance().smallFont();
       float px = 11.5F * s;
       float tw = small.calcTextSizeAX(px, Float.MAX_VALUE, 0.0F, label);
@@ -639,7 +609,7 @@ final class ClickGui {
       return x + tw + 14.0F * s;
    }
 
-   private void searchBox(float width, float s, int accent) {
+   void searchBox(float width, float s, int accent) {
       float x = ImGui.getCursorScreenPosX();
       float y = ImGui.getCursorScreenPosY();
       ImGui.setNextItemWidth(width);
@@ -653,7 +623,7 @@ final class ClickGui {
          this.focusSearch = false;
       }
 
-      ImGui.inputTextWithHint("##search", "Search modules", this.search);
+      ImGui.inputTextWithHint("##search", this.searchHint, this.search);
       this.searchActive = ImGui.isItemActive();
       float h = ImGui.getItemRectSizeY();
       ImGui.popStyleColor(3);
@@ -674,7 +644,6 @@ final class ClickGui {
       dl.addLine(ox + r * 0.72F, oy + r * 0.72F, ox + r * 1.6F, oy + r * 1.6F, color, 1.8F * s);
    }
 
-   /** One rounded track with List and Grid halves and a highlight that slides between them; returns the picked view. */
    private String viewSwitch(float x, float y, float w, boolean grid, float s, int accent) {
       float h = 32.0F * s;
       ImDrawList dl = ImGui.getWindowDrawList();
@@ -722,7 +691,7 @@ final class ClickGui {
       return picked;
    }
 
-   private void emptyState(boolean searching, float s, int accent) {
+   void emptyState(boolean searching, float s, int accent) {
       float w = ImGui.getContentRegionAvailX();
       float x = ImGui.getCursorScreenPosX();
       float y = ImGui.getCursorScreenPosY() + 40.0F * s;
@@ -754,8 +723,7 @@ final class ClickGui {
       ImGui.dummy(0.0F, 0.0F);
    }
 
-   /** Card background, the status edge and the enabled glow; returns the hover amount. */
-   private float cardFrame(Module module, float x, float y, float w, float h, float s, int accent, float rounding) {
+   float cardFrame(Module module, float x, float y, float w, float h, float s, int accent, float rounding) {
       ImDrawList dl = ImGui.getWindowDrawList();
       boolean hovered = ImGui.isMouseHoveringRect(x, y, x + w, y + h) && ImGui.isWindowHovered();
       float hover = GuiAnim.approach("##card_" + module.id() + "#hover", hovered ? 1.0F : 0.0F, 14.0F);
@@ -776,14 +744,13 @@ final class ClickGui {
       }
 
       dl.addRect(x0, y0, x1, y1, GuiAnim.mix(abgr(0x12FFFFFF), withAlphaAbgr(accent, 0.45F), lit), rounding, 0, 1.0F);
-      // Status edge: a short bar on the left that lights up in the accent colour.
       float edgeH = (h - 20.0F * s) * (0.55F + 0.45F * lit);
       float ey = y + (h - edgeH) * 0.5F;
       dl.addRectFilled(x0 + 1.0F, ey, x0 + 4.0F * s, ey + edgeH, GuiAnim.mix(abgr(0x30FFFFFF), accent, lit), 2.0F * s, ImDrawFlags.RoundCornersRight);
       return hover;
    }
 
-   private void glyphTile(Module module, float x, float y, float size, float s, int accent) {
+   void glyphTile(Module module, float x, float y, float size, float s, int accent) {
       float lit = GuiAnim.approach("##card_" + module.id() + "#on", module.isEnabled() ? 1.0F : 0.0F, 10.0F);
       ImDrawList dl = ImGui.getWindowDrawList();
       dl.addRectFilled(x, y, x + size, y + size, GuiAnim.mix(abgr(0x10FFFFFF), withAlphaAbgr(accent, 0.22F), lit), Math.min(9.0F * s, size * 0.3F));
@@ -801,7 +768,6 @@ final class ClickGui {
       this.glyphTile(module, x + 16.0F * s, y + (h - tile) * 0.5F, tile, s, accent);
       float textX = x + 16.0F * s + tile + 14.0F * s;
       float right = x + width - 16.0F * s;
-      // Right side, from the edge inwards: switch, star, key chip.
       float toggleW = 38.0F * s;
       float toggleH = 20.0F * s;
       ImGui.setCursorScreenPos(right - toggleW, y + (h - toggleH) * 0.5F);
@@ -879,8 +845,7 @@ final class ClickGui {
       ImGui.dummy(0.0F, 0.0F);
    }
 
-   /** The bound key as a small keycap, right-aligned at {@code right}; returns its left edge. */
-   private float keyChip(ImDrawList dl, float right, float cy, String key, float s, int accent) {
+   float keyChip(ImDrawList dl, float right, float cy, String key, float s, int accent) {
       ImFont small = ImGuiManager.getInstance().smallFont();
       float px = 11.0F * s;
       String label = ellipsizeWith(small, key, 80.0F * s, px);
@@ -895,8 +860,7 @@ final class ClickGui {
       return x;
    }
 
-   /** The pin star: filled in the favourite colour when pinned, an outline otherwise. */
-   private void starButton(Module module, Theme theme, float x, float y, float size, float s) {
+   void starButton(Module module, Theme theme, float x, float y, float size, float s) {
       ImGui.setCursorScreenPos(x, y);
       if (ImGui.invisibleButton("##star_" + module.id(), size, size)) {
          theme.toggleFavorite(module);
@@ -939,8 +903,6 @@ final class ClickGui {
       }
    }
 
-   // ---- module page ----
-
    private void modulePage(Module module, Theme theme, float s, int accent) {
       float pad = 24.0F * s;
       this.pageHeader(module, theme, s, accent);
@@ -963,7 +925,6 @@ final class ClickGui {
          return;
       }
 
-      // "Settings" title with Reset all on the right, then the settings in grouped cards.
       ImGui.setCursorPosX(pad);
       float sx = ImGui.getCursorScreenPosX();
       float sy = ImGui.getCursorScreenPosY();
@@ -1022,10 +983,14 @@ final class ClickGui {
       ImGui.dummy(0.0F, 18.0F * s);
    }
 
-   /** Groups settings by a "Group: Name" prefix (e.g. "Particle: Blood"); the Theme page has fixed groups. */
-   private static String groupOf(Module module, Setting<?> setting) {
+   static String groupOf(Module module, Setting<?> setting) {
       if (module instanceof Theme) {
          return Theme.groupOf(setting.key());
+      }
+
+      if (setting.group() != null) {
+         int slash = setting.group().indexOf('/');
+         return slash >= 0 ? setting.group().substring(slash + 1) : setting.group();
       }
 
       if (setting instanceof StringListSetting) {
@@ -1064,7 +1029,7 @@ final class ClickGui {
       ImGui.dummy(0.0F, 0.0F);
    }
 
-   private void note(String message, float width, float s, int accent) {
+   void note(String message, float width, float s, int accent) {
       float x = ImGui.getCursorScreenPosX();
       float y = ImGui.getCursorScreenPosY();
       ImDrawList dl = ImGui.getWindowDrawList();
@@ -1077,10 +1042,6 @@ final class ClickGui {
       ImGui.dummy(0.0F, 0.0F);
    }
 
-   /**
-    * The page header: the picture banner (Theme > Header Image) if one is set, then back, the module's glyph, name and
-    * category, with the key chip, pin star and switch on the right and the description underneath.
-    */
    private void pageHeader(Module module, Theme theme, float s, int accent) {
       float x = ImGui.getCursorScreenPosX();
       float y = ImGui.getCursorScreenPosY();
@@ -1092,7 +1053,6 @@ final class ClickGui {
       if (texture != null) {
          float bh = theme.headerHeight.get() * s;
          float[] uv = cover(texture, w, bh, theme.headerX.get(), theme.headerY.get());
-         // Without a bar above it the banner meets the window's own corners, so it rounds those.
          float corner = this.contentCorners == ImDrawFlags.RoundCornersNone || ImGui.getScrollY() > 0.5F ? 0.0F : theme.rounding.get() * s;
          dl.addImageRounded(texture.id(), x, y, x + w, y + bh, uv[0], uv[1], uv[2], uv[3], 0xFFFFFFFF, corner, this.contentCorners);
          int panel = abgr(withAlpha(theme.panel.argb(), theme.panelOpacity.get()));
@@ -1102,7 +1062,6 @@ final class ClickGui {
       }
 
       boolean toggleable = !(module instanceof Theme);
-      // Back button.
       float backX = x + pad;
       float bs = 30.0F * s;
       ImGui.setCursorScreenPos(backX, headTop + 5.0F * s);
@@ -1117,7 +1076,6 @@ final class ClickGui {
          this.open = null;
       }
 
-      // Glyph tile, name and category chip.
       float tile = 40.0F * s;
       float tileX = backX + bs + 12.0F * s;
       if (toggleable) {
@@ -1137,7 +1095,6 @@ final class ClickGui {
          this.chip(dl, chipEnd + 6.0F * s, headTop + 24.0F * s, state, module.isEnabled() ? abgr(TEXT) : abgr(TEXT_DIM), abgr(0x12FFFFFF), s);
       }
 
-      // Right side: switch, star, key bind.
       float right = x + w - pad;
       if (toggleable) {
          float tw = 44.0F * s;
@@ -1153,7 +1110,6 @@ final class ClickGui {
          this.bindButton(module, starX - 10.0F * s, headTop + tile * 0.5F, s, accent);
       }
 
-      // Description and a divider that fades out to the right.
       float descY = headTop + tile + 14.0F * s;
       ImGui.setCursorScreenPos(x + pad, descY);
       ImGui.pushStyleColor(ImGuiCol.Text, abgr(TEXT_DIM));
@@ -1167,8 +1123,7 @@ final class ClickGui {
       ImGui.dummy(0.0F, 0.0F);
    }
 
-   /** The key bind as a keycap button ("Key  R"), right-aligned at {@code right}; click, then press a key. */
-   private void bindButton(Module module, float right, float cy, float s, int accent) {
+   void bindButton(Module module, float right, float cy, float s, int accent) {
       ImFont small = ImGuiManager.getInstance().smallFont();
       boolean listening = this.binding == module;
       String key = listening ? "Press a key..." : keyName(module.settings().bind);
@@ -1201,7 +1156,7 @@ final class ClickGui {
       dl.addText(small, Math.round(px), kx + 1.0F * s, y + (h - px) * 0.5F - 0.5F * s, listening ? accent : abgr(TEXT), key);
    }
 
-   private void row(Module module, Setting<?> setting, float s, int accent, float width, boolean divider) {
+   void row(Module module, Setting<?> setting, float s, int accent, float width, boolean divider) {
       float rowH = 40.0F * s;
       float x = ImGui.getCursorScreenPosX();
       float y = ImGui.getCursorScreenPosY();
@@ -1297,7 +1252,6 @@ final class ClickGui {
       ImGui.dummy(0.0F, 0.0F);
    }
 
-   /** A picked picture: a small preview, its file name, and Browse / Clear. */
    private void fileControl(StringSetting field, float x, float y, float width, float rowH, float s) {
       String current = field.get();
       ThemeImages.Texture preview = current.isBlank() ? null : ThemeImages.get().preview(current);
@@ -1371,7 +1325,6 @@ final class ClickGui {
       ImGui.popID();
    }
 
-   /** Takes the next fresh key press as the module's toggle key; Escape or Backspace clears it. */
    private void listenForBind() {
       if (this.binding != null) {
          boolean[] now = keysDown();
@@ -1394,7 +1347,6 @@ final class ClickGui {
       }
    }
 
-   /** Opens the picture picker for this setting (shared with the Panels style). */
    void startPick(StringSetting field) {
       if (this.picking == null) {
          this.picking = field;
@@ -1406,7 +1358,6 @@ final class ClickGui {
       return this.picking == field;
    }
 
-   /** Waits for the next key press to become this module's toggle key (shared with the Panels style). */
    void startBind(Module module) {
       this.binding = module;
       this.keysAtBindStart = keysDown();
@@ -1416,7 +1367,6 @@ final class ClickGui {
       return this.binding == module;
    }
 
-   /** Opens a folder in the system file manager. */
    static void openFolder(Path dir) {
       try {
          java.nio.file.Files.createDirectories(dir);
@@ -1470,8 +1420,7 @@ final class ClickGui {
       ImGui.setNextItemWidth(controlW);
    }
 
-   /** A pill switch with a sliding knob; returns true when clicked. */
-   private boolean toggle(String id, boolean on, float w, float h, int accent) {
+   boolean toggle(String id, boolean on, float w, float h, int accent) {
       float x = ImGui.getCursorScreenPosX();
       float y = ImGui.getCursorScreenPosY();
       boolean clicked = ImGui.invisibleButton(id, w, h);
@@ -1492,7 +1441,6 @@ final class ClickGui {
       return clicked;
    }
 
-   /** UVs that fill a w×h box with the texture, cropping around the focus point instead of stretching. */
    static float[] cover(ThemeImages.Texture texture, float w, float h, float focusX, float focusY) {
       float imageAspect = (float)texture.width() / Math.max(1, texture.height());
       float boxAspect = w / Math.max(1.0F, h);

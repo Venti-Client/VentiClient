@@ -107,11 +107,15 @@ public final class AuroraSkyModule extends Module {
       this.aurora.visibleWhen(this::ownSky);
       this.auroraBrightness.visibleWhen(() -> !this.aurora.is("Off") && this.ownSky());
       this.auroraSpeed.visibleWhen(() -> !this.aurora.is("Off") && this.ownSky());
+      this.group("Sky", this.theme, this.gradientSky, this.keepInRain, this.celestialGlow, this.cloudColors, this.endSky, this.netherColors);
+      this.group("Colors", this.nightColor, this.sunsetColor, this.auroraColor, this.auroraTopColor);
+      this.group("Shader", this.skyShader, this.shaderDaytime, this.shaderBrightness, this.shaderSpeed, this.shaderStars, this.shaderEffect, this.shaderBand);
+      this.group("Stars", this.stars, this.starBrightness, this.milkyWay, this.milkyWayBrightness, this.shootingStars);
+      this.group("Aurora", this.aurora, this.auroraBrightness, this.auroraSpeed);
    }
 
    public static AuroraSkyModule get() {
       AuroraSkyModule module = Modules.get(AuroraSkyModule.class);
-      // Custom Sky wins: AuroraSky stands down whenever a custom sky picture is active.
       return module != null && module.isEnabled() && CustomSkyModule.active() == null ? module : null;
    }
 
@@ -182,7 +186,6 @@ public final class AuroraSkyModule extends Module {
       return !this.shaderOn();
    }
 
-   /** Theme glow colour for sky lyrics; exposed for a future "Sky Glow From Aurora Sky" option but not wired. */
    public int lyricGlow() {
       return this.currentTheme().auroraHigh;
    }

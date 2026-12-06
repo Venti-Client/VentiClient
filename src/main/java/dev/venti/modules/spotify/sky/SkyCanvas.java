@@ -93,7 +93,6 @@ public final class SkyCanvas implements SkyPaint {
       }
    }
 
-   /** Like {@link #band} but only the texture's horizontal slice from s0 to s1, placed where it falls between u0 and u1. */
    public void bandSlice(SkyImage texture, float u0, float u1, float top, float bottom, float s0, float s1, int color, boolean additive, int pieces) {
       if (s1 <= s0) {
          return;
@@ -112,10 +111,6 @@ public final class SkyCanvas implements SkyPaint {
       }
    }
 
-   /**
-    * Like {@link #bandSlice} but also only the texture rows from t0 to t1: the region s0..s1 by t0..t1 of the
-    * texture, placed where it falls in the band u0..u1 by top..bottom.
-    */
    public void bandRegion(
       SkyImage texture, float u0, float u1, float top, float bottom, float s0, float s1, float t0, float t1, int color, boolean additive, int pieces
    ) {
@@ -138,38 +133,15 @@ public final class SkyCanvas implements SkyPaint {
       }
    }
 
-   /** How the copies of a wrapped picture meet each other around the horizon. */
    public enum Seam {
-      /** Copies butt together; a picture whose left and right edges differ shows a hard line. */
       OFF,
-      /** The end of each copy fades into the start of the next, so there is no line (each copy shows 90% of the picture's width). */
       CROSS_FADE,
-      /** Every other copy is mirrored, so neighbouring edges always match (uses an even number of copies). */
       MIRROR
    }
 
-   /** Share of the picture's width that is cross-faded into the next copy. */
    private static final float CROSS_FADE = 0.1F;
    private static final float DEGREE = (float)(Math.PI / 180.0);
 
-   /**
-    * Wraps a picture around the sky. Elevations are in radians: 0 is the horizon, pi/2 straight up.
-    *
-    * @param copies copies side by side around the horizon (see {@link #copies})
-    * @param offset turn of the whole picture, in turns
-    * @param imageTop elevation of the picture's top edge
-    * @param imageBottom elevation of the picture's bottom edge
-    * @param t0 texture row shown at imageTop (0..1, above 0 when the picture is cropped)
-    * @param t1 texture row shown at imageBottom
-    * @param skyBottom lowest elevation drawn at all: the dome's rim, or -pi/2 for a full sphere
-    * @param dome true when only the upper sky is covered; the horizon fade is then one-sided
-    * @param horizonFade elevation range over which the picture fades out into the fog colour at the horizon (0 = hard edge)
-    * @param poleFade range over which the picture's top edge (and on a full sphere its bottom edge) fades into an
-    *     averaged colour that fills the rest of the way to the pole; this hides the pinch where every column meets
-    * @param shade colour multiplier (day/night), RGB
-    * @param topColor average colour of the picture's top rows, RGB
-    * @param bottomColor average colour of the picture's bottom rows, RGB
-    */
    public void wrap(
       SkyImage texture,
       int copies,
@@ -197,7 +169,6 @@ public final class SkyCanvas implements SkyPaint {
       float topCapEnd = imageTop - poleFade;
       float bottomCapEnd = imageBottom + poleFade;
 
-      // 1. The averaged-colour caps, under the picture.
       if (topCap || bottomCap) {
          SkyTexture white = plain();
          for (int r = 0; r + 1 < rows.length; r++) {
@@ -231,7 +202,6 @@ public final class SkyCanvas implements SkyPaint {
          }
       }
 
-      // 2. The picture, one band of rows at a time.
       float fadeShare = CROSS_FADE / (1.0F - CROSS_FADE);
       int fadeColumns = Math.max(6, (int)Math.ceil(perCopy * fadeShare * 2.0F));
       for (int r = 0; r + 1 < rows.length; r++) {
@@ -271,8 +241,6 @@ public final class SkyCanvas implements SkyPaint {
             }
 
             if (seam == Seam.CROSS_FADE) {
-               // The last 10% of the picture laid over the start of this copy and fading out, so each copy starts
-               // exactly where the previous one ended.
                for (int c = 0; c < fadeColumns; c++) {
                   float f0 = fadeShare * c / fadeColumns;
                   float f1 = fadeShare * (c + 1) / fadeColumns;
@@ -287,12 +255,10 @@ public final class SkyCanvas implements SkyPaint {
       }
    }
 
-   /** Width of the picture each copy shows, as a share of the picture (cross-fading tucks 10% under the next copy). */
    public static float shownWidth(Seam seam) {
       return seam == Seam.CROSS_FADE ? 1.0F - CROSS_FADE : 1.0F;
    }
 
-   /** Copies actually drawn for a Repeat Around value: Mirror needs an even number to close the circle. */
    public static int copies(int repeat, Seam seam) {
       int copies = Math.max(1, repeat);
       return seam == Seam.MIRROR && copies % 2 == 1 ? copies + 1 : copies;
@@ -305,7 +271,6 @@ public final class SkyCanvas implements SkyPaint {
       this.onSphere(out, u0, yb, s0, tb, withAlpha(shade, ab * h0));
    }
 
-   /** Row edges from the top down: an even ~3 degree grid plus every elevation where something starts or stops. */
    private static float[] rowElevations(float zenith, float skyBottom, float imageTop, float imageBottom, float poleFade, float horizonFade) {
       TreeSet<Float> edges = new TreeSet<>();
       int steps = Math.max(8, Math.round((zenith - skyBottom) / (3.0F * DEGREE)));
@@ -340,7 +305,6 @@ public final class SkyCanvas implements SkyPaint {
       return a;
    }
 
-   /** 0 at the horizon, where the vanilla fog colour (what the sky is cleared to) takes over, up to 1 at {@code fade}. */
    private static float horizon(float e, boolean dome, float fade) {
       return fade <= 0.0F ? 1.0F : smooth((dome ? e : Math.abs(e)) / fade);
    }

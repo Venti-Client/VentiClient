@@ -21,7 +21,6 @@ public final class ModeSetting extends Setting<String> {
       return this.modes;
    }
 
-   /** Replaces the option list (e.g. when files appear on disk); falls back to the default or first mode if the current one vanished. */
    public void setModes(List<String> modes) {
       this.modes = modes.toArray(new String[0]);
       if (!modes.contains(this.value)) {

@@ -28,10 +28,6 @@ import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * The Anubis client "Spotify HUD" module, without the Anubis module framework:
- * it is registered and driven like every other Venti module.
- */
 @Environment(EnvType.CLIENT)
 public final class SpotifyHud extends Module {
    private static final long KEY_COOLDOWN_MS = 200L;
@@ -59,7 +55,6 @@ public final class SpotifyHud extends Module {
    private final ColorSetting skyTitleColor = this.add("sky-title-color", new ColorSetting("Sky Title Color", -1447442));
    private final ColorSetting skyGlowColor = this.add("sky-glow-color", new ColorSetting("Sky Glow Color", -7713281));
    private final NumberSetting skyGlow = this.add("sky-glow", new NumberSetting("Sky Glow", 0.8F, 0.0F, 1.0F).step(0.05F));
-   // Sky Lyrics layout and effects: settings, visibility and getters kept together in one block.
    private final ModeSetting skyLayout = this.add("sky-layout", new ModeSetting("Sky Layout", "Single Line", "Single Line", "Multi Line"));
    private final NumberSetting skyMaxWords = this.add("sky-max-words", new NumberSetting("Sky Max Words Per Line", 3.0F, 2.0F, 6.0F).step(1.0F));
    private final NumberSetting skyStagger = this.add("sky-line-stagger", new NumberSetting("Sky Line Stagger", 0.5F, 0.0F, 1.0F).step(0.05F));
@@ -78,7 +73,6 @@ public final class SpotifyHud extends Module {
       this.skyEffectStrength.visibleWhen(() -> this.skyLyrics() && !this.skyEffect.is("None"));
    }
 
-   /** Wraps the sky lyric onto 2-3 staggered rows instead of one long line. */
    public boolean skyMultiLine() {
       return this.skyLayout.is("Multi Line");
    }
@@ -87,12 +81,10 @@ public final class SpotifyHud extends Module {
       return Math.round(this.skyMaxWords.get());
    }
 
-   /** How far each sky row shifts sideways from the one above, 0 (none) to 1. */
    public float skyStagger() {
       return this.skyStagger.get();
    }
 
-   /** How the multi-line sky rows line up: staggered poster, or all centred, left- or right-aligned. */
    public SpotifyHud.SkyLineAlign skyLineAlign() {
       return switch (this.skyAlign.get()) {
          case "Center" -> SpotifyHud.SkyLineAlign.CENTER;
@@ -118,7 +110,6 @@ public final class SpotifyHud extends Module {
       return this.skyEffectStrength.get();
    }
 
-   /** How the sky lyric letters move; only where they are drawn changes, never the text or its timing. */
    @Environment(EnvType.CLIENT)
    public static enum SkyEffect {
       NONE,
@@ -216,6 +207,21 @@ public final class SpotifyHud extends Module {
             running.lyricsService.setOnline(this.lyricsOnline.get());
          }
       });
+      this.group("Card/Layout", this.cardStyle, this.cardWidth, this.cornerRadius, this.shadow, this.verticalPosition);
+      this.group("Card/Show on card", this.showArtist, this.showAlbumArt, this.showProgress, this.showWhenIdle, this.scrollTitles);
+      this.group("Card/Card Colors", this.titleColor, this.artistColor, this.accentColor, this.backgroundColor, this.backgroundOpacity);
+      this.group("Card/Minimal Style", this.minimalTint, this.minimalTitle, this.minimalText, this.minimalAccent, this.minimalBackground, this.minimalBorder,
+         this.minimalBars, this.minimalTime);
+      this.group("Lyrics/Lyrics", this.showLyrics, this.lyricLines, this.lyricMotion, this.lyricHighlight, this.lyricsOnline);
+      this.group("Lyrics/Lyric Colors", this.lyricsColor, this.upcomingLyricsColor, this.highlightColor);
+      this.group("Sky Lyrics/Sky Lyrics", this.skyLyrics, this.skyTitle, this.skyFollow, this.skyHeight, this.skyOffset, this.skySize, this.skyTitleSize);
+      this.group("Sky Lyrics/Line Layout", this.skyLayout, this.skyMaxWords, this.skyAlign, this.skyStagger, this.skyEffect, this.skyEffectStrength);
+      this.group("Sky Lyrics/Emojis", this.skyEmojis, this.skyEmojiStyle, this.skyEmojiSize);
+      this.group("Screen Lyrics/Screen Lyrics", this.screenLyrics, this.screenTitle, this.screenX, this.screenY, this.screenSize);
+      this.group("Colors/Lyric Look", this.skyOpacity, this.skyTextColor, this.skyTitleColor, this.skyGlowColor, this.skyGlow);
+      this.group("Colors/Sung Words", this.wordHighlight, this.sungWordColor, this.sungWordGlow);
+      this.advanced(this.verticalPosition, this.minimalBorder, this.upcomingLyricsColor, this.skyOffset, this.skyTitleSize,
+         this.skyMaxWords, this.skyStagger, this.skyEffectStrength, this.skyEmojiSize, this.skyOpacity, this.skyGlowColor);
    }
 
    public static SpotifyHud get() {
@@ -356,7 +362,6 @@ public final class SpotifyHud extends Module {
       return this.skyHeight.get();
    }
 
-   /** Degrees to turn the sky text left (negative) or right of where it would sit. */
    public float skyOffset() {
       return this.skyOffset.get();
    }
@@ -421,7 +426,6 @@ public final class SpotifyHud extends Module {
       return this.lyricsOnline.get();
    }
 
-   /** Words already sung turn {@link #sungWordColor()} with their own glow, in the sky text and Screen Lyrics. */
    public boolean wordHighlight() {
       return this.wordHighlight.get();
    }
@@ -434,7 +438,6 @@ public final class SpotifyHud extends Module {
       return this.sungWordGlow.argb();
    }
 
-   /** The sky-lyrics look drawn flat on the HUD; it shares the sky text colors, glow and opacity. */
    public boolean screenLyrics() {
       return this.showLyrics.get() && this.screenLyrics.get();
    }
@@ -455,7 +458,6 @@ public final class SpotifyHud extends Module {
       return this.screenSize.get();
    }
 
-   /** Percent of the way down the screen; past 100 the card hangs below the bottom edge. */
    public float verticalPosition() {
       return this.verticalPosition.get();
    }
@@ -468,7 +470,6 @@ public final class SpotifyHud extends Module {
       return this.cardWidth.get();
    }
 
-   /** The one-row card: cover, title, artist with time, an equalizer and a thin progress line. */
    public boolean minimalStyle() {
       return this.cardStyle.is("Minimal");
    }
@@ -493,7 +494,6 @@ public final class SpotifyHud extends Module {
       return this.minimalBorder.argb();
    }
 
-   /** Background, accent, title and border follow the album cover's colour instead of the colour settings. */
    public boolean minimalTint() {
       return this.minimalTint.get();
    }

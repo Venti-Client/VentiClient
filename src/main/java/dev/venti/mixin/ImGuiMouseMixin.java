@@ -10,8 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// ImGui input on 26.3 (SDL3): mouse movement, buttons and wheel go to ImGui as well as to Minecraft, as the GLFW
-// backend's chained callbacks did before. Listed by VentiMixinPlugin.
 @Mixin(MouseHandler.class)
 public abstract class ImGuiMouseMixin {
    @Inject(method = "onMove(JDDDD)V", at = @At("HEAD"))

@@ -3,37 +3,21 @@ package dev.venti.modules.spotify.sky;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Breaks a lyric line into 1 to 3 shorter rows for the poster-style sky layout, and into the word units the sky
- * effects move. Pure text logic with no game classes, so it can be checked on its own.
- *
- * <p>Words are split at spaces. Scripts written without spaces (Chinese, Japanese, and Korean when the line has no
- * spaces at all) are split into single characters instead, keeping closing punctuation and small kana with the
- * character before them and opening brackets with the character after them.
- */
 public final class SkyLines {
-   /** How much one spaceless character counts against "max words per row". */
    private static final float CHAR_WEIGHT = 0.5F;
    private static final int MAX_ROWS = 3;
 
    private SkyLines() {
    }
 
-   /** A range of characters, {@code start} inclusive and {@code end} exclusive, in the original text. */
    public record Span(int start, int end) {
    }
 
-   /** Measures how wide some text draws; used to balance the rows. */
    @FunctionalInterface
    public interface Measure {
       float width(String text);
    }
 
-   /**
-    * Splits {@code text} at word (or character, for spaceless scripts) boundaries into up to three rows of about
-    * {@code maxWords} words each, as balanced in width as possible. Short lines come back as one row. The spans skip
-    * the spaces between rows.
-    */
    public static List<Span> split(String text, int maxWords, Measure measure) {
       List<Span> units = units(text, 0, text.length());
       List<Span> rows = new ArrayList<>();
@@ -105,10 +89,6 @@ public final class SkyLines {
       return rows;
    }
 
-   /**
-    * The word units between {@code from} and {@code to}: runs of non-space characters, with spaceless-script
-    * characters each made their own unit. Spaces belong to no unit.
-    */
    public static List<Span> units(String text, int from, int to) {
       List<Span> units = new ArrayList<>();
       boolean noSpaces = text.chars().noneMatch(Character::isWhitespace);
@@ -126,10 +106,8 @@ public final class SkyLines {
          }
 
          if (i < to && perChar(text.codePointAt(i), noSpaces)) {
-            // one spaceless character, with any opening brackets before it
             i += Character.charCount(text.codePointAt(i));
          } else {
-            // a run of letters (Latin, Hangul with spaces, digits...) up to a space, a spaceless character or a bracket
             while (i < to) {
                int c = text.codePointAt(i);
                if (Character.isWhitespace(c) || perChar(c, noSpaces) || opening(c) && i > start) {

@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// No Render: hide the totem animation. 26.3 starts it in LocalPlayer (GameRenderer before). Listed by VentiMixinPlugin.
 @Mixin(LocalPlayer.class)
 public abstract class ViewItemActivationMixin {
    @Inject(method = "displayItemActivation(Lnet/minecraft/world/item/ItemStack;)V", at = @At("HEAD"), cancellable = true)

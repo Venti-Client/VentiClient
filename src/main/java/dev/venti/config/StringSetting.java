@@ -3,7 +3,6 @@ package dev.venti.config;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 
-/** Free text, or a file path when {@link #files(String...)} names the extensions the picker offers. */
 public final class StringSetting extends Setting<String> {
    private final String fallback;
    private String value;

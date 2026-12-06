@@ -14,10 +14,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /*import net.minecraft.client.gui.GuiGraphics;
 *///?}
 
-/**
- * The 2D GUI drawing calls Venti uses, over {@code GuiGraphics} (up to 1.21.11) or {@code GuiGraphicsExtractor} (26.x),
- * so HUD and toast code is written once.
- */
 @Environment(EnvType.CLIENT)
 public final class Gfx {
    //? if >=26.2 {

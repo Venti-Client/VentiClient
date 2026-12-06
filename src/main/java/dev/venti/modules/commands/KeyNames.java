@@ -8,16 +8,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Key names for "-bind". Module binds are stored as GLFW key codes on every Minecraft version (26.3 translates them to
- * SDL scancodes in {@code compat/Keys}), so this table is plain Java and the same everywhere.
- */
 public final class KeyNames {
-   /** Returned by {@link #parse} for "none", "clear" and the like. */
    public static final int NONE = -1;
-   /** Returned by {@link #parse} for names that aren't keys. */
    public static final int UNKNOWN = Integer.MIN_VALUE;
-   /** Returned by {@link #parse} for mouse buttons, which module binds don't support. */
    public static final int MOUSE = Integer.MIN_VALUE + 1;
    private static final Map<String, Integer> BY_NAME = new HashMap<>();
    private static final Map<Integer, String> NAMES = new LinkedHashMap<>();
@@ -98,7 +91,6 @@ public final class KeyNames {
       key(161, "WORLD1");
    }
 
-   /** The GLFW key code for a typed name, or {@link #NONE}, {@link #MOUSE} or {@link #UNKNOWN}. */
    public static int parse(String typed) {
       if (typed == null) {
          return UNKNOWN;
@@ -133,7 +125,6 @@ public final class KeyNames {
       return code != null ? code : UNKNOWN;
    }
 
-   /** The short name of a stored key code ("RSHIFT"), or "None". */
    public static String name(int code) {
       if (code <= 0) {
          return "None";
@@ -143,7 +134,6 @@ public final class KeyNames {
       return name != null ? name : "KEY " + code;
    }
 
-   /** Every canonical key name, for tab completion. */
    public static List<String> all() {
       List<String> out = new ArrayList<>(NAMES.values());
       out.add("none");

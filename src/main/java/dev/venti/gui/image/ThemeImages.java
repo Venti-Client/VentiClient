@@ -64,12 +64,10 @@ public final class ThemeImages {
    private volatile boolean dialogOpen;
    private final List<Supplier<String>> users = new ArrayList<>();
 
-   /** Images the user picked live in config/venti/images. */
    public static Path dir() {
       return FabricLoader.getInstance().getConfigDir().resolve("venti").resolve("images");
    }
 
-   /** Something that may be showing an image; animations not named by any user are freed. */
    public void addUser(Supplier<String> fileName) {
       this.users.add(fileName);
    }
@@ -343,7 +341,6 @@ public final class ThemeImages {
       //? if >=26.3 {
       /*if (!this.dialogOpen) {
          this.dialogOpen = true;
-         // 26.3: SDL3's asynchronous file dialog (tinyfd is gone).
          try {
             SdlDialogs.open("Images (png, jpg, gif)", "png;jpg;jpeg;gif", null, result -> {
                try {

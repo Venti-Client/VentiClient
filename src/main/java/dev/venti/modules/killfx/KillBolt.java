@@ -5,10 +5,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.LightningBolt;
 
-/**
- * A lightning bolt that only exists in the client world. Its tick replaces vanilla's: no fire, no damage,
- * no built-in thunder (Kill Effects plays its own at the chosen volume), and the sky flash only when wanted.
- */
 @Environment(EnvType.CLIENT)
 final class KillBolt extends LightningBolt {
    static final int LIFE = 9;
@@ -23,7 +19,6 @@ final class KillBolt extends LightningBolt {
    @Override
    public void tick() {
       this.age++;
-      // Re-seed every couple of ticks so the bolt flickers between shapes like a real one.
       if (this.age % 3 == 0) {
          this.seed = this.random.nextLong();
       }

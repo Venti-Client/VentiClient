@@ -19,10 +19,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Player Glow: copies the models of an outlined entity (body, armor, cape, worn heads...) as vanilla submits them.
- * Vanilla's own drawing is untouched; nothing is captured for entities vanilla does not submit.
- */
 @Mixin(SubmitNodeCollection.class)
 public abstract class GlowSubmitNodeCollectionMixin {
    //? if >=26.3 {

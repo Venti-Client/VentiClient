@@ -30,13 +30,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Kill Effects: when you kill a player (or, optionally, any mob) a cosmetic effect plays where it died.
- * Purely client-side: the effects are local particles, local sounds and fake entities added only to your own
- * client world under negative ids, so only you see them and nothing is ever sent to the server.
- *
- * <p>Kills come from the shared {@link KillTracker} (best effort, see there).
- */
 @Environment(EnvType.CLIENT)
 public final class KillEffectsModule extends Module implements KillTracker.Listener {
    static final String LIGHTNING = "Lightning";
@@ -56,7 +49,6 @@ public final class KillEffectsModule extends Module implements KillTracker.Liste
    private final ModeSetting trigger = this.add("trigger", new ModeSetting("Trigger", "My Kills", "My Kills", "Every Death"));
    private final NumberSetting deathRange = this.add("death-range", new NumberSetting("Death Range", 48.0F, 8.0F, 128.0F).step(4.0F));
    private final BooleanSetting playersOnly = this.add("players-only", new BooleanSetting("Players Only", true));
-   /** Entity id -> when its effect played, so a death never plays twice (your kill and the death scan can both see it). */
    private final java.util.Map<Integer, Long> shown = new java.util.HashMap<>();
    private final NumberSetting scale = this.add("scale", new NumberSetting("Effect Scale", 1.0F, 0.5F, 2.5F).step(0.1F));
    private final NumberSetting duration = this.add("duration", new NumberSetting("Effect Duration", 3.0F, 1.0F, 8.0F).step(0.5F));
@@ -88,6 +80,9 @@ public final class KillEffectsModule extends Module implements KillTracker.Liste
       this.add("preview", new ActionSetting("Preview Effect", this::preview));
       KillTracker.register(this);
       this.deathRange.visibleWhen(this::everyDeath);
+      this.group("Effect", this.effect, this.trigger, this.deathRange, this.playersOnly, this.scale, this.duration);
+      this.group("Kill Text", this.alwaysText, this.textTemplate, this.chatMessage);
+      this.group("Sound", this.lightningVolume, this.hideFlash, this.killSound, this.killSoundVolume);
    }
 
    private static String[] soundModes() {
@@ -128,10 +123,6 @@ public final class KillEffectsModule extends Module implements KillTracker.Liste
       }
    }
 
-   /**
-    * Every Death: any player (or, with Players Only off, any mob) you can see that starts dying within range gets
-    * the effect, whoever caused it. Your own kills still count toward your streak through onKill.
-    */
    private void scanDeaths(ClientLevel level, Minecraft mc) {
       long now = System.currentTimeMillis();
       this.shown.values().removeIf(time -> now - time > 5000L);
@@ -189,12 +180,10 @@ public final class KillEffectsModule extends Module implements KillTracker.Liste
          MutableComponent line = Component.literal("☠ You killed ").withStyle(ChatFormatting.WHITE)
             .append(Component.literal(name).withStyle(ChatFormatting.RED))
             .append(Component.literal(" (streak " + this.streak + ")").withStyle(ChatFormatting.GRAY));
-         // Local only: Module.chat adds it to your own chat window (with the shared Venti prefix), never sent.
          this.chat(line);
       }
    }
 
-   /** Plays the chosen effect a few blocks in front of you, as if you had just killed someone there. */
    private void preview() {
       Minecraft mc = Minecraft.getInstance();
       if (mc.player == null || mc.level == null) {
@@ -208,8 +197,6 @@ public final class KillEffectsModule extends Module implements KillTracker.Liste
       this.play(mc.level, spot, 1.8F, "Steve", Math.max(1, this.streak));
       this.playKillSound(mc);
    }
-
-   // ---- effects ----
 
    private void play(ClientLevel level, Vec3 pos, float height, String victim, int streak) {
       String chosen = this.effect.get();
@@ -280,13 +267,11 @@ public final class KillEffectsModule extends Module implements KillTracker.Liste
       float w = 0.62F * size;
       float h = 0.9F * size;
       float d = 0.18F * size;
-      // Face whoever is looking: you.
       double dx = mc.player != null ? mc.player.getX() - pos.x : 0.0;
       double dz = mc.player != null ? mc.player.getZ() - pos.z : 1.0;
       float yaw = (float)Math.toDegrees(Math.atan2(-dx, dz));
       double fx = -Math.sin(Math.toRadians(yaw));
       double fz = Math.cos(Math.toRadians(yaw));
-      // Rises out of the ground, stands, then sinks back in.
       java.util.function.DoubleUnaryOperator lift = t -> {
          if (t < 0.1) {
             double k = 1.0 - t / 0.1;
@@ -316,8 +301,6 @@ public final class KillEffectsModule extends Module implements KillTracker.Liste
       level.addDestroyBlockEffect(net.minecraft.core.BlockPos.containing(pos.x, pos.y - 0.5, pos.z), Blocks.STONE_BRICKS.defaultBlockState());
    }
 
-   // ---- sounds ----
-
    private void playKillSound(Minecraft mc) {
       if (this.killSound.is(NO_SOUND) || mc.player == null) {
          return;
@@ -331,7 +314,6 @@ public final class KillEffectsModule extends Module implements KillTracker.Liste
       }
    }
 
-   /** Plays a local sound; above 100% the same sound is started several times at once, like Hit FX does. */
    private void playLoud(SoundEvent sound, SoundSource source, float volume, float pitch, Vec3 pos) {
       if (volume <= 0.0F) {
          return;

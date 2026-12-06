@@ -13,10 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Hit FX's custom sound file: serves the decoded file for its made-up path instead of reading a resource.
- * The buffer goes into the library's own cache, so the sound engine frees it on reload like any other.
- */
 @Mixin(SoundBufferLibrary.class)
 public abstract class SoundBufferLibraryMixin {
    @Shadow

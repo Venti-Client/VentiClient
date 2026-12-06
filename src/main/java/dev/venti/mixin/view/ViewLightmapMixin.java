@@ -13,10 +13,7 @@ import net.minecraft.client.renderer.Lightmap;
 /*import net.minecraft.client.renderer.LightTexture;
 *///?}
 
-/** Fullbright (lightmap gamma) and No Render (darkness pulse). */
 //? if >=26.2 {
-// 26.x: the darkness pulse and the brightness reach the lightmap through its render state; both are
-// written into the uniform block in Lightmap.render (darkness scale 4th, brightness 6th).
 @Mixin(Lightmap.class)
 public abstract class ViewLightmapMixin {
    @ModifyArg(
@@ -43,7 +40,6 @@ public abstract class ViewLightmapMixin {
    )
    private float venti$fullbrightGamma(float brightness) {
       if (NoRenderModule.hideBlindnessDarkness()) {
-         // Darkness also dims the brightness; without the pulse use the plain brightness option.
          brightness = Math.max(brightness, Minecraft.getInstance().options.gamma().get().floatValue());
       }
 

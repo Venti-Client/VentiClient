@@ -16,7 +16,6 @@ import java.util.function.Supplier;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.BufferUtils;
 
-/** Two-pass separable blur at half resolution that spreads the visible part of the Player Glow mask into a halo. */
 final class GlowBlur {
    private static final RenderPipeline PIPELINE = Gpu.pipeline("player_glow_spread")
          .shaders(Identifier.withDefaultNamespace("core/screenquad"), Identifier.fromNamespaceAndPath("venti", "core/glow_spread"))
@@ -45,7 +44,6 @@ final class GlowBlur {
       //?}
    }
 
-   /** Blurs the visible part of {@code mask}; returns the half-resolution halo (premultiplied colour, coverage). */
    GpuTextureView spread(CommandEncoder encoder, GpuTextureView mask, int width, int height, float reachPx) {
       int halfWidth = Math.max(1, (width + 1) / 2);
       int halfHeight = Math.max(1, (height + 1) / 2);

@@ -11,32 +11,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Finds listed words in a chat message while seeing through common evasion: case, accents and look-alike letters,
- * leetspeak ({@code 1→i 3→e 0→o 4→a 5→s 7→t @→a $→s !→i |→i}), repeated letters, and separators between letters
- * ({@code n.i.g}, {@code f a g}, {@code f-a-g}). Plain Java (no Minecraft classes) so it can be checked offline.
- *
- * <p>Terms use a small glob syntax that sets how much of a word must match, which is what keeps innocent words
- * that merely contain a short term from being flagged (the Scunthorpe problem):
- * <ul>
- *    <li>{@code word} — the whole word, optionally plural ({@code words}, {@code wordz});</li>
- *    <li>{@code word*} — any word that starts with it;</li>
- *    <li>{@code *word*} — anywhere, even inside another word (only for terms no innocent word contains);</li>
- *    <li>{@code two words} — a phrase: consecutive words, each matched by the rules above (earlier words without
- *        the plural);</li>
- *    <li>{@code you|u|ya} — alternative spellings of one word (works inside phrases too).</li>
- * </ul>
- * Words on the allowlist are skipped: built-in entries and {@code word*} user entries match a word's start,
- * other user entries the whole word.
- */
 public final class StaffMatcher {
    public static final String SLUR = "slur";
    public static final String THREAT = "threat";
 
-   /*
-    * The built-in lists are ROT13-encoded only so that the source code isn't full of slurs; this is not meant as
-    * protection of any kind (decode with ROT13 to read or edit them). Same glob syntax as user terms.
-    */
    private static final String[] BUILT_IN_SLURS = {
       "avtt*", "*avttre*", "*avttn*", "avt", "avtyrg*", "puvax", "tbbx", "fcvp", "jrgonpx*", "xvxr", "ornare", "pbba", "cnxv",
       "gbjryurnq*", "enturnq*", "wvtnobb*", "mvccreurnq*", "jbt", "erqfxva*", "cbepu zbaxrl", "fnaq avttre", "*snttbg*", "snt", "qlxr",
@@ -56,7 +34,6 @@ public final class StaffMatcher {
       "fjng* lbh|h|ln|lbhe|he", "trg lbh|h|ln fjnggrq", "qqbf* lbh|h|ln|lbhe|he", "qqbf* gur|guvf freire|argjbex|frei",
       "obbg* lbh|h|ln bss|bssyvar", "uvg lbh|h|ln bssyvar", "penfu lbhe|he vagrearg|jvsv|ebhgre"
    };
-   /** Innocent words that start with, or contain, a listed term (matched as a word start). Also ROT13. */
    private static final String[] BUILT_IN_ALLOW = {
       "favttre", "avttneq", "avtty", "ergneqnag", "fcvpx", "pbbaubhaq", "fphagubecr"
    };
@@ -65,7 +42,6 @@ public final class StaffMatcher {
       Map.entry('1', 'i'), Map.entry('3', 'e'), Map.entry('0', 'o'), Map.entry('4', 'a'), Map.entry('5', 's'), Map.entry('7', 't'),
       Map.entry('@', 'a'), Map.entry('$', 's'), Map.entry('!', 'i'), Map.entry('|', 'i')
    );
-   /** Cyrillic and Greek letters that look like Latin ones. */
    private static final Map<Character, Character> LOOK_ALIKE = Map.ofEntries(
       Map.entry('а', 'a'), Map.entry('в', 'b'), Map.entry('е', 'e'), Map.entry('ё', 'e'), Map.entry('к', 'k'), Map.entry('м', 'm'),
       Map.entry('н', 'h'), Map.entry('о', 'o'), Map.entry('р', 'p'), Map.entry('с', 'c'), Map.entry('т', 't'), Map.entry('у', 'y'),
@@ -82,7 +58,6 @@ public final class StaffMatcher {
       ANY
    }
 
-   /** A parsed term: its normalized parts and the patterns that match them. */
    public static final class Term {
       public final String source;
       public final String category;
@@ -92,7 +67,6 @@ public final class StaffMatcher {
       final Pattern loose;
       final int letters;
 
-      /** @param cores per word: the alternatives' regex ("(?:y+o+u+|u+)") and its glob mode; letters = shortest spelling */
       private Term(String source, String category, List<String> cores, List<Mode> modes, int letters) {
          this.source = source;
          this.category = category;
@@ -100,7 +74,6 @@ public final class StaffMatcher {
          this.mode = modes.get(n - 1);
          this.parts = new Pattern[n];
          for (int i = 0; i < n; i++) {
-            // Earlier words of a phrase: the whole word unless that word has its own "*".
             this.parts[i] = Pattern.compile(switch (modes.get(i)) {
                case WHOLE -> "^" + cores.get(i) + "$";
                case START -> "^" + cores.get(i);
@@ -127,7 +100,6 @@ public final class StaffMatcher {
       }
    }
 
-   /** One match: the term's category, the term as written, the original word(s) and their normalized form. */
    public record Hit(String category, String term, String word, String normalized) {
    }
 
@@ -141,10 +113,6 @@ public final class StaffMatcher {
    private final List<String> allowPrefixes = new ArrayList<>();
    private final Set<String> allowExact = new HashSet<>();
 
-   /**
-    * @param terms  what to look for, in priority order (the first matching term wins per word)
-    * @param ignore user allowlist: {@code word} skips that exact word (and its plural), {@code word*} every word starting with it
-    */
    public StaffMatcher(List<Term> terms, Collection<String> ignore) {
       this.terms = List.copyOf(terms);
       for (String encoded : BUILT_IN_ALLOW) {
@@ -167,7 +135,6 @@ public final class StaffMatcher {
       }
    }
 
-   /** The built-in terms of a category ({@link #SLUR} or {@link #THREAT}), decoded and parsed. */
    public static List<Term> builtIn(String category) {
       String[] source = THREAT.equals(category) ? BUILT_IN_THREATS : BUILT_IN_SLURS;
       List<Term> out = new ArrayList<>();
@@ -181,7 +148,6 @@ public final class StaffMatcher {
       return out;
    }
 
-   /** Parses one term in the glob syntax; null for a blank entry. */
    public static Term term(String entry, String category) {
       if (entry == null) {
          return null;
@@ -196,7 +162,6 @@ public final class StaffMatcher {
          boolean trail = word.endsWith("*");
          StringBuilder alt = new StringBuilder();
          int shortest = Integer.MAX_VALUE;
-         // "you|u|ya": any one of these spellings ("|" is split before leet reads it as an i).
          for (String option : word.replace("*", "").split("\\|")) {
             String n = leet(option);
             if (!n.isEmpty()) {
@@ -215,7 +180,6 @@ public final class StaffMatcher {
       return cores.isEmpty() ? null : new Term(e, category, cores, modes, letters);
    }
 
-   /** Every term that matches somewhere in the text, at most one hit per term, in term order. */
    public List<Hit> find(String text) {
       List<Token> tokens = this.tokens(text);
       Map<Term, Hit> hits = new LinkedHashMap<>();
@@ -229,14 +193,12 @@ public final class StaffMatcher {
       return new ArrayList<>(hits.values());
    }
 
-   /** The first hit, or null. */
    public Hit first(String text) {
       List<Hit> all = this.find(text);
       return all.isEmpty() ? null : all.get(0);
    }
 
    private Hit findSingle(Term term, List<Token> tokens) {
-      // 1. Each word on its own (with leet symbols read as letters, and with them dropped).
       for (Token token : tokens) {
          if (token.allowed) {
             continue;
@@ -249,8 +211,6 @@ public final class StaffMatcher {
          }
       }
 
-      // 2. A word split in two ("ni gger"). Whole-word terms must then be exactly the joined pair; word-start
-      //    and anywhere terms need five letters, so short ones don't form out of ordinary neighbouring words.
       if (term.mode == Mode.WHOLE || term.letters >= 5) {
          for (int i = 0; i + 1 < tokens.size(); i++) {
             Token a = tokens.get(i);
@@ -269,8 +229,6 @@ public final class StaffMatcher {
          }
       }
 
-      // 3. Letters spelled out one by one ("f a g", "n i g g e r"): three or more single-letter words in a row
-      //    are joined and searched anywhere, since nobody writes like that by accident.
       int i = 0;
       while (i < tokens.size()) {
          if (tokens.get(i).leet.length() != 1) {
@@ -353,9 +311,6 @@ public final class StaffMatcher {
          || word.endsWith("es") && this.allowExact.contains(word.substring(0, word.length() - 2));
    }
 
-   // ---- normalization ----
-
-   /** Lower case, accents removed, look-alike letters mapped to Latin. */
    static String fold(String raw) {
       String s = MARKS.matcher(Normalizer.normalize(raw, Normalizer.Form.NFKD)).replaceAll("").toLowerCase(Locale.ROOT);
       StringBuilder b = new StringBuilder(s.length());
@@ -367,7 +322,6 @@ public final class StaffMatcher {
       return b.toString();
    }
 
-   /** Letters a-z with leet symbols read as letters; other digits kept; everything else (separators) dropped. */
    public static String leet(String raw) {
       String s = fold(raw);
       StringBuilder b = new StringBuilder(s.length());
@@ -385,7 +339,6 @@ public final class StaffMatcher {
       return b.toString();
    }
 
-   /** Letters a-z only (catches "word!" where the "!" is punctuation, not an i). */
    static String plain(String raw) {
       String s = fold(raw);
       StringBuilder b = new StringBuilder(s.length());
@@ -399,7 +352,6 @@ public final class StaffMatcher {
       return b.toString();
    }
 
-   /** A regex for a normalized word where each letter may repeat: "gg" becomes g{2,}, "a" becomes a+. */
    static String core(String word) {
       StringBuilder b = new StringBuilder();
       int i = 0;
@@ -418,7 +370,6 @@ public final class StaffMatcher {
       return b.toString();
    }
 
-   /** Keeps the first and last letter of each matched word and stars out the rest: "n****r". */
    public static String mask(String word) {
       if (word == null || word.isEmpty()) {
          return "";
@@ -453,7 +404,6 @@ public final class StaffMatcher {
       return out.toString();
    }
 
-   /** Replaces every occurrence of the word in the text with its masked form. */
    public static String maskIn(String text, String word) {
       if (text == null || word == null || word.isBlank()) {
          return text;

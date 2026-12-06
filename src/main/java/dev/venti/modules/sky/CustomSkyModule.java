@@ -20,7 +20,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 
-/** Replaces the overworld sky with a picture or animated GIF wrapped around the whole sky. */
 public final class CustomSkyModule extends Module {
    private static final int MAX_SIDE = 2048;
    private static final int MAX_FRAMES = 120;
@@ -29,7 +28,6 @@ public final class CustomSkyModule extends Module {
    private static final String MIRROR = "Mirror";
    private static final String STRETCH = "Stretch";
    private static final String KEEP_ASPECT = "Keep Aspect";
-   /** The dome's rim, a little below the horizon (elevation in radians). */
    private static final float DOME_RIM = (0.72F - 0.95F) * (float)(Math.PI / 3.0);
    private static final float HALF_PI = (float)(Math.PI / 2.0);
    private static final float DEGREE = (float)(Math.PI / 180.0);
@@ -49,7 +47,6 @@ public final class CustomSkyModule extends Module {
    private final BooleanSetting gifSpeedSync = this.add("gif-speed", new BooleanSetting("Play GIF", true));
    private final List<SkyTexture> frames = new ArrayList<>();
    private final List<Integer> delays = new ArrayList<>();
-   /** Per frame: the average colour of the picture's top rows and of its bottom rows (for the pole caps). */
    private final List<int[]> edgeColors = new ArrayList<>();
    private SkyCanvas canvas;
    private String loaded = "";
@@ -63,6 +60,9 @@ public final class CustomSkyModule extends Module {
       this.seam.visibleWhen(() -> !this.image.get().isBlank());
       this.fit.visibleWhen(() -> !this.image.get().isBlank());
       this.image.onChange(() -> this.failed = false);
+      this.group("Picture", this.image, this.mapping, this.repeat, this.seam, this.fit, this.gifSpeedSync);
+      this.group("Look", this.horizonFade, this.poleFade, this.spin, this.opacity, this.darkenAtNight);
+      this.group("Hide", this.hideSunMoon, this.hideStars, this.hideSunset);
    }
 
    public static CustomSkyModule active() {
@@ -87,10 +87,6 @@ public final class CustomSkyModule extends Module {
       this.release();
    }
 
-   /**
-    * Called in place of the vanilla sky dome (after the sky is cleared to the fog colour, before the sunset glow, sun,
-    * moon and stars, which draw on top); draws nothing (and returns false) until the picture is ready.
-    */
    public boolean render(float tickDelta) {
       SkyTexture texture = this.currentFrame();
       if (texture == null) {
@@ -114,8 +110,6 @@ public final class CustomSkyModule extends Module {
          float t0 = 0.0F;
          float t1 = 1.0F;
          if (this.fit.is(KEEP_ASPECT)) {
-            // The picture's angular height follows from its width around the horizon; whatever doesn't fit is
-            // cropped evenly from top and bottom, and any sky left above it is filled by the pole colour.
             float width = (float)(Math.PI * 2.0) / copies * SkyCanvas.shownWidth(seam);
             float height = width * texture.height() / Math.max(1, texture.width());
             float span = dome ? HALF_PI - skyBottom : (float)Math.PI;
@@ -130,8 +124,6 @@ public final class CustomSkyModule extends Module {
             }
          }
 
-         // A short picture (Keep Aspect with many copies) would fade away entirely, so no fade takes more than a
-         // quarter of its height.
          float fadeLimit = (top - bottom) * 0.25F;
          float horizonFade = Math.min(this.horizonFade.get() * DEGREE, fadeLimit);
          float poleFade = Math.min(this.poleFade.get() * DEGREE, fadeLimit);
@@ -216,7 +208,6 @@ public final class CustomSkyModule extends Module {
       }
    }
 
-   /** Loads the picture again from disk on the next frame (the -reload chat command). */
    public void reloadPicture() {
       this.release();
       this.failed = false;
@@ -231,7 +222,6 @@ public final class CustomSkyModule extends Module {
       this.loading = null;
    }
 
-   /** Average colour (alpha-weighted, RGB) of the top or bottom few percent of a frame's rows. */
    private static int averageRows(PictureFrames.Frame frame, boolean top) {
       int w = frame.width();
       int h = frame.height();
@@ -259,7 +249,6 @@ public final class CustomSkyModule extends Module {
       return (int)(r / weight) << 16 | (int)(g / weight) << 8 | (int)(b / weight);
    }
 
-   /** 1 at midday, down to 0.25 at midnight, following the vanilla day cycle. */
    private static float daylight(ClientLevel world, float tickDelta) {
       if (world == null) {
          return 1.0F;

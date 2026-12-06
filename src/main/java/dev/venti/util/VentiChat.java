@@ -11,21 +11,12 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
 
-/**
- * The one place that formats Venti's chat lines: a styled "[Venti Client]" prefix (gradient, solid or rainbow, in the
- * chosen font) followed by the message. Everything here is local chat only; nothing is sent to the server.
- * The look is set on the Commands module page and applies even while commands are off.
- */
 public final class VentiChat {
    public static final int BLUE = 0x3D6FE8;
    public static final int ICE = 0xA9C4FF;
    public static final int GREEN = 0x6EE7A0;
    public static final int RED = 0xFF6B7A;
    public static final int MUTED = 0x8C88A3;
-   /**
-    * Font choices; each maps to font JSONs under assets/venti/font (regular, bold). Jersey 10 is already heavy, so its
-    * "bold" is the same file rather than Minecraft's doubled-glyph bold.
-    */
    public static final String[] FONTS = {"Minecraft", "Geist", "Manrope", "Rajdhani", "Silkscreen", "Jersey 10"};
    private static final String[][] FONT_FILES = {
       null,
@@ -39,7 +30,6 @@ public final class VentiChat {
    private VentiChat() {
    }
 
-   /** Adds a Venti line to chat: prefix, then the message in the message colour. */
    public static void send(Component message) {
       Minecraft mc = Minecraft.getInstance();
       if (mc.gui != null) {
@@ -59,12 +49,10 @@ public final class VentiChat {
       send(Component.literal(text).withStyle(color(GREEN)));
    }
 
-   /** A module's own message: "[Venti Client] Custom Sky couldn't load sky.png". */
    public static void module(String moduleName, Component message) {
       send(Component.literal(moduleName).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(accentLight()))).append(Component.literal(" ")).append(message));
    }
 
-   /** "[Venti Client] Toggled Waypoints on" with on/off in green/red. */
    public static void toggled(String moduleName, boolean on) {
       send(
          Component.literal("Toggled ")
@@ -74,13 +62,11 @@ public final class VentiChat {
       );
    }
 
-   /** Whether module toggles should be announced (Commands > Toggle Messages). */
    public static boolean toggleMessages() {
       CommandsModule c = CommandsModule.get();
       return c == null || c.toggleMessages();
    }
 
-   /** The whole line, ready for chat. */
    public static MutableComponent line(Component message) {
       CommandsModule c = CommandsModule.get();
       int font = c == null ? 0 : c.fontIndex();
@@ -95,7 +81,6 @@ public final class VentiChat {
       return Component.empty().append(prefix()).append(Component.literal(" ").withStyle(color(messageColor))).append(body);
    }
 
-   /** The styled prefix on its own, e.g. "[Venti Client]". */
    public static MutableComponent prefix() {
       CommandsModule c = CommandsModule.get();
       String text = c == null ? "Venti Client" : c.prefixText();
@@ -111,7 +96,6 @@ public final class VentiChat {
          to = mix(from, 0xFFFFFF, 0.55F);
       }
 
-      // A bold variant of a TTF font looks sharper than Minecraft's fake bold (the glyph drawn twice).
       boolean boldFile = bold && font > 0 && FONT_FILES[font][1] != null;
       Style base = withFont(Style.EMPTY, font, boldFile);
       Style bracketStyle = base.withColor(TextColor.fromRgb(bracketColor));
@@ -191,7 +175,6 @@ public final class VentiChat {
       return Style.EMPTY.withColor(TextColor.fromRgb(rgb));
    }
 
-   /** A light tint of the theme accent, for module names in messages. */
    public static int accentLight() {
       return mix(accent(), 0xFFFFFF, 0.35F);
    }
@@ -208,7 +191,6 @@ public final class VentiChat {
       return r << 16 | g << 8 | bl;
    }
 
-   /** A pastel colour around the hue wheel (0..1) at full brightness. */
    static int hue(float h, float saturation) {
       float x = (h - (float)Math.floor(h)) * 6.0F;
       int sector = (int)x;

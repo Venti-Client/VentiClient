@@ -17,11 +17,6 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 
-/**
- * The Staff Helper page: a Violations / Settings tab strip, the recent (or selected) violation card with the copy
- * buttons, and the searchable list. Drawn in both GUI styles; below ~320 px (the Panels style) it stacks into a
- * compact layout. Colours follow the click GUI (ARGB here, converted to ImGui's ABGR when drawn).
- */
 final class ViolationsPage {
    private static final int TEXT = 0xFFEDEDED;
    private static final int TEXT_DIM = 0xFF9C979E;
@@ -93,8 +88,6 @@ final class ViolationsPage {
       ImGui.popStyleVar(2);
    }
 
-   // ---- tabs ----
-
    private void tabs(float left, float width, float s, int accent, boolean narrow) {
       float h = 30.0F * s;
       float w = narrow ? width : Math.min(width, 300.0F * s);
@@ -159,8 +152,6 @@ final class ViolationsPage {
       return b.toString();
    }
 
-   // ---- recent violation card ----
-
    private void card(Violation v, float left, float width, float s, int accent, boolean narrow) {
       ImDrawList dl = ImGui.getWindowDrawList();
       float pad = (narrow ? 9.0F : 14.0F) * s;
@@ -217,7 +208,6 @@ final class ViolationsPage {
       ImDrawList dl = ImGui.getWindowDrawList();
       boolean reveal = this.revealed.contains(v.id);
       int count = this.module.store.count(v.player);
-      // Player, offence count and repeat-offender badge; category chip on the right.
       float y = ImGui.getCursorScreenPosY();
       ImFont nameFont = ImGuiManager.getInstance().categoryFont();
       float namePx = Math.round((narrow ? 15.0F : 18.0F) * s);
@@ -248,10 +238,8 @@ final class ViolationsPage {
          ImGui.setCursorScreenPos(ix, ny + chipHeight(s) + 6.0F * s);
       }
 
-      // Time, server, status.
       String meta = v.shortTime() + "  ·  " + Violation.ago(v.time) + (v.server.isBlank() ? "" : "  ·  " + v.server) + "  ·  " + v.status.label;
       this.wrapped(meta, inner, TEXT_DIM);
-      // Matched word (masked until revealed) or the rule that fired.
       ImGui.setCursorScreenPos(ix, ImGui.getCursorScreenPosY());
       if (!v.word.isBlank()) {
          ImGui.alignTextToFramePadding();
@@ -277,11 +265,9 @@ final class ViolationsPage {
          ImGui.textColored(abgr(v.category.color), v.detail);
       }
 
-      // The message itself.
       ImGui.setCursorScreenPos(ix, ImGui.getCursorScreenPosY() + 2.0F * s);
       String message = reveal ? v.message : StaffMatcher.maskIn(v.message, v.word);
       this.wrapped("\"" + message + "\"", inner, TEXT);
-      // Command preview, then the actions.
       String command = this.module.command(v);
       ImGui.setCursorScreenPos(ix, ImGui.getCursorScreenPosY() + 2.0F * s);
       this.wrapped("Command: " + (reveal ? command : StaffMatcher.maskIn(command, v.word)), inner, TEXT_FAINT);
@@ -375,8 +361,6 @@ final class ViolationsPage {
       return key.equals(this.copiedKey) && System.currentTimeMillis() - this.copiedAt < 1400L;
    }
 
-   // ---- list ----
-
    private void list(float left, float width, float s, int accent, boolean narrow) {
       ImDrawList dl = ImGui.getWindowDrawList();
       List<Violation> rows = this.filtered();
@@ -395,7 +379,6 @@ final class ViolationsPage {
          ImGui.setCursorScreenPos(left, ImGui.getCursorScreenPosY());
       }
 
-      // Search, category, scope, hide handled.
       float sp = ImGui.getStyle().getItemSpacingX();
       if (narrow) {
          ImGui.setNextItemWidth(width);
@@ -543,7 +526,6 @@ final class ViolationsPage {
             dl.addText(wx, ty, abgr(open ? TEXT_DIM : TEXT_FAINT), clip(word, room));
          }
 
-         // Inline actions on the right.
          float by = y + (h - ImGui.getFrameHeight()) * 0.5F;
          ImGui.setCursorScreenPos(x + width - buttonsW, by);
          boolean copied = this.flashing("row" + v.id);
@@ -579,7 +561,6 @@ final class ViolationsPage {
       ImGui.setCursorScreenPos(x, y + h);
    }
 
-   /** Newest first, filtered by the search text, category, scope and the hide-handled switch. Rebuilt only when something changed. */
    private List<Violation> filtered() {
       String query = this.search.get().strip().toLowerCase(Locale.ROOT);
       String state = this.module.store.version() + "|" + query + "|" + this.categoryFilter + "|" + this.scope + "|" + this.hideHandled;
@@ -611,14 +592,11 @@ final class ViolationsPage {
       return this.filtered;
    }
 
-   // ---- HUD counter ----
-
    boolean hudVisible() {
       Minecraft mc = Minecraft.getInstance();
       return mc.level != null && !Mc.hudHidden() && (Mc.screen() == null || Mc.screen() instanceof ChatScreen);
    }
 
-   /** A small pill with the number of unhandled violations, in the chosen screen corner. */
    void renderHudCounter() {
       if (!this.module.hasHudWork()) {
          return;
@@ -644,8 +622,6 @@ final class ViolationsPage {
       dl.addText(x + 22.0F * s, y + (h - ImGui.getTextLineHeight()) * 0.5F, abgr(TEXT), text);
    }
 
-   // ---- drawing helpers ----
-
    private void smallLabel(ImDrawList dl, float x, String text, float s) {
       ImFont small = ImGuiManager.getInstance().smallFont();
       dl.addText(small, Math.round(11.0F * s), x, ImGui.getCursorScreenPosY(), abgr(TEXT_FAINT), text);
@@ -667,7 +643,6 @@ final class ViolationsPage {
       return ImGui.calcTextSizeX(text) + 14.0F * s;
    }
 
-   /** A rounded tag: tinted fill, coloured text. Returns its width. */
    private float chip(ImDrawList dl, float x, float y, String text, int argb, float s) {
       float w = chipWidth(text, s);
       float h = chipHeight(s);

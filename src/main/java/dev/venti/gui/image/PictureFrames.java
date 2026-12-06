@@ -11,7 +11,6 @@ import org.lwjgl.stb.STBImage;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
-/** Decodes a picked picture into ARGB frames on the CPU, for textures that are not ImGui ones (sky, totem). */
 public final class PictureFrames {
    private PictureFrames() {
    }
@@ -19,8 +18,6 @@ public final class PictureFrames {
    public record Frame(int[] argb, int width, int height, int delayMs) {
    }
 
-   /** Loads a file from the Venti images folder; a still image is one frame. Never larger than maxSide on either edge. */
-   /** The frame scaled down (box filtered) so its longer side is at most {@code maxSide}; returned as is when it already fits. */
    public static Frame fit(Frame frame, int maxSide) {
       int[] size = fit(frame.width(), frame.height(), maxSide);
       if (size[0] == frame.width() && size[1] == frame.height()) {

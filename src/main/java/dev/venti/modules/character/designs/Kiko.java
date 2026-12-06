@@ -15,11 +15,6 @@ import dev.venti.modules.character.kit.Shapes;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
-/**
- * Kiko: a cream-and-orange pup standing upright, with perky ears, a blue bandana and a curly tail that wags on the
- * activity clock (quicker when walking, quickest when sprinting). With the Avatar module's Animal Pose set to Four Legs
- * it trots on all fours instead ({@link #fourLegs()}).
- */
 @Environment(EnvType.CLIENT)
 public final class Kiko extends CharacterDesign implements FourLegged {
    private static final int FUR = 0xFFE38B3C;
@@ -32,7 +27,6 @@ public final class Kiko extends CharacterDesign implements FourLegged {
    private static final int PINK = 0xFFF28C98;
    private static final int INK = 0xFF24160F;
 
-   /** The upright head, shrunk a little and set on the front of the four-legged body. */
    private static final Toon.Place ON_ALL_FOURS = new Toon.Place(0.85F, 23.4F, 14.8F, 7.2F);
    private final boolean four;
    private Kiko animal;
@@ -78,7 +72,6 @@ public final class Kiko extends CharacterDesign implements FourLegged {
    private static int fur(float x, float y, float z) {
       int c = Colors.mix(FUR, FUR_DARK, Toon.smooth(0.0F, -3.0F, z) * 0.45F);
       if (y > 19.0F) {
-         // Cream cheeks and muzzle, the classic "urajiro" pattern.
          float cheek = Toon.smooth(23.0F, 22.2F, y + Math.abs(x) * 0.12F) * Toon.smooth(0.3F, 1.6F, z);
          return Colors.mix(c, CREAM, cheek);
       } else {
@@ -115,7 +108,6 @@ public final class Kiko extends CharacterDesign implements FourLegged {
          s.ellipse(side * 2.6F, 22.7F, 0.5F, 0.28F, 0x55F2737F, 7.0F);
       }
 
-      // Open happy mouth with a tongue, under the nose.
       s.curve(0.0F, 22.4F, 0.0F, 22.1F, 0.0F, 21.95F, 0.07F, 0.07F, INK);
       Shape2D mouth = Shape2D.ellipse(s.u(0.0F), s.v(21.6F), s.px(0.85F), s.px(0.55F)).intersect(Shape2D.box(s.u(0.0F), s.v(21.25F), s.px(1.0F), s.px(0.4F), 0.0F));
       s.c.fill(mouth, 0xFF5A1E22, 1.0F);
@@ -183,8 +175,6 @@ public final class Kiko extends CharacterDesign implements FourLegged {
 
       return s.front(3.0F).depth(1.0F, 1.0F).maxAngle(70.0F);
    }
-
-   // Four legs: a horizontal body with the head in front, front legs on the arm bones and hind legs on the leg bones.
 
    private static int furFour(float x, float y, float z) {
       int c = Colors.mix(FUR, FUR_DARK, Toon.smooth(10.5F, 13.0F, y) * 0.35F);

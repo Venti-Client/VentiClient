@@ -23,13 +23,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-// (26.3: no GLFW)
 //? if >=26.3 {
 //?} else {
 import org.lwjgl.glfw.GLFW;
 //?}
 
-/** Press the Coord Snapper key (Controls > Venti, unbound by default) to copy coordinates to the clipboard. */
 public final class CopyCoordsModule extends Module {
    private final ModeSetting target = this.add("target", new ModeSetting("Target", "Looked At", "Looked At", "Own Position"));
    private final NumberSetting range = this.add("range", new NumberSetting("Range", 256.0F, 16.0F, 512.0F).step(1.0F));
@@ -93,7 +91,6 @@ public final class CopyCoordsModule extends Module {
       }
    }
 
-   /** Your own block position in this module's format (used by the -coords chat command). */
    public String ownPosition(LocalPlayer player, ClientLevel level) {
       return this.formatCoords(player.blockPosition(), level.dimension());
    }

@@ -23,10 +23,6 @@ import org.jspecify.annotations.Nullable;
 import org.joml.Vector4fc;
 import org.lwjgl.PointerBuffer;
 
-// The vanilla sky's render pass on 26.3. Up to 26.2 every part of the sky (disc, sunrise, sun, moon, stars) opened its
-// own pass, and Venti's sky modules drew their own passes in between. 26.3 draws the whole sky in one pass, and only one
-// pass may be open at a time; this pass can be suspended (closed) for Venti to draw, and reopens on the same targets
-// the next time vanilla draws into it.
 @Environment(EnvType.CLIENT)
 public final class SkyPass implements RenderPass {
    @Nullable
@@ -55,7 +51,6 @@ public final class SkyPass implements RenderPass {
       return sky;
    }
 
-   // Closes the open sky pass, if any, so Venti can draw its own passes.
    public static void suspend() {
       SkyPass sky = current;
       if (sky != null && sky.pass != null) {

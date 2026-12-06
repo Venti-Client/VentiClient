@@ -13,10 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 
-/**
- * Turns the camera and the player separately while the freelook key (default Left Alt) is held or toggled.
- * The third-person camera still collides with blocks like vanilla.
- */
 public final class FreelookModule extends Module {
    private static FreelookModule instance;
    private final ModeSetting keyMode = this.add("key-mode", new ModeSetting("Key Mode", "Hold", "Hold", "Toggle"));
@@ -124,7 +120,6 @@ public final class FreelookModule extends Module {
       //?}
    }
 
-   /** The running freelook, or null when the camera follows the player as usual. */
    public static FreelookModule looking() {
       FreelookModule module = instance;
       return module != null && module.isEnabled() && module.looking ? module : null;

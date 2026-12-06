@@ -15,14 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/**
- * Client-only text and block displays for Kill Text and Tombstone. Vanilla draws them (billboarded or fixed,
- * depth-tested so they never show through walls); these subclasses only move and fade them each tick and
- * remove themselves when done.
- */
 @Environment(EnvType.CLIENT)
 final class FloatingDisplays {
-   /** Text display flag: draw a drop shadow. Without the see-through flag the text is depth-tested. */
    private static final byte FLAG_SHADOW = 1;
 
    private FloatingDisplays() {
@@ -32,7 +26,6 @@ final class FloatingDisplays {
       return new Transformation(new Vector3f(tx, ty, tz), new Quaternionf(), new Vector3f(sx, sy, sz), new Quaternionf());
    }
 
-   /** Text that follows {@code lift(t)} (blocks above its start) and {@code alpha(t)} (0..1) over its life. */
    static final class Text extends Display.TextDisplay {
       private final int life;
       private final DoubleUnaryOperator lift;
@@ -84,7 +77,6 @@ final class FloatingDisplays {
       }
 
       private void applyOpacity(float a) {
-         // Alpha under 4 is drawn fully opaque and the text shader drops alpha under ~0.1, so 26 is the faintest useful step.
          int opacity = Math.round(26 + Math.max(0.0F, Math.min(1.0F, a)) * 229);
          if (opacity != this.lastOpacity) {
             this.lastOpacity = opacity;
@@ -93,7 +85,6 @@ final class FloatingDisplays {
       }
    }
 
-   /** A block that follows {@code lift(t)} over its life. */
    static final class Block extends Display.BlockDisplay {
       private final int life;
       private final DoubleUnaryOperator lift;

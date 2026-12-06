@@ -47,11 +47,6 @@ public final class Rig {
       return this;
    }
 
-   /**
-    * Marks a four-legged character: the arm bones are the front legs and the leg bones the hind legs, the body is
-    * modelled horizontally with the head at the front. The renderer then poses it with a trot instead of the biped
-    * animation (see CharacterStance).
-    */
    public Rig fourLegs() {
       this.fourLegs = true;
       return this;

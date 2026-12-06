@@ -8,6 +8,8 @@ public abstract class Setting<T> {
    private String key;
    private BooleanSupplier visibility = () -> true;
    private Runnable onChange;
+   private String group;
+   private boolean advanced;
 
    protected Setting(String name) {
       this.name = name;
@@ -31,6 +33,24 @@ public abstract class Setting<T> {
 
    public Setting<T> visibleWhen(BooleanSupplier condition) {
       this.visibility = condition;
+      return this;
+   }
+
+   public String group() {
+      return this.group;
+   }
+
+   public Setting<T> group(String name) {
+      this.group = name;
+      return this;
+   }
+
+   public boolean advanced() {
+      return this.advanced;
+   }
+
+   public Setting<T> advanced(boolean advanced) {
+      this.advanced = advanced;
       return this;
    }
 

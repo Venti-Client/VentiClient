@@ -6,7 +6,6 @@ import net.minecraft.world.entity.Display;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-/** Lets Kill Effects set up its client-only display entities (the setters are private, normally fed by the server). */
 @Mixin(Display.class)
 public interface DisplayInvoker {
    @Invoker("setTransformation")

@@ -12,9 +12,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// Fullscreen becomes a borderless window covering the monitor while No Inv Leak's Stream Only asks for it.
-// 26.3 (SDL3) already uses a borderless window on Windows unless exclusive fullscreen is chosen, so this only
-// overrides that choice while Stream Only wants it.
 @Mixin(Window.class)
 public abstract class BorderlessWindowMixin implements BorderlessFullscreen.Switchable {
    @Shadow
@@ -51,7 +48,6 @@ public abstract class BorderlessWindowMixin implements BorderlessFullscreen.Swit
 
    @Override
    public void venti$sync(boolean wanted) {
-      // Exclusive fullscreen is the only mode the override changes.
       if (this.fullscreen && (wanted ? this.exclusiveFullscreen && !this.venti$forced : this.venti$forced)) {
          this.venti$reapplyMode();
       }
@@ -78,7 +74,6 @@ import com.mojang.blaze3d.platform.MonitorManager;
 /*import com.mojang.blaze3d.platform.ScreenManager;
 *///?}
 
-/** Fullscreen becomes a borderless window covering the monitor while No Inv Leak's Stream Only asks for it. */
 //? if >=26.2 {
 @Mixin(Window.class)
 public abstract class BorderlessWindowMixin implements BorderlessFullscreen.Switchable {

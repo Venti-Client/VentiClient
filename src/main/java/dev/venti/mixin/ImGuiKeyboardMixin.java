@@ -10,8 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// ImGui input on 26.3 (SDL3): keys and typed text reach ImGui before Minecraft. A key ImGui takes while the
-// Venti GUI is open does not reach Minecraft, as with the GLFW key callback before. Listed by VentiMixinPlugin.
 @Mixin(KeyboardHandler.class)
 public abstract class ImGuiKeyboardMixin {
    @Inject(method = "keyPress(JILnet/minecraft/client/input/KeyEvent;)V", at = @At("HEAD"), cancellable = true)

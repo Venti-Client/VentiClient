@@ -12,7 +12,6 @@ import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
 //?}
 
-/** Every module, in GUI order. Register in {@link dev.venti.VentiClient}. */
 public final class Modules {
    private static final List<Module> ALL = new ArrayList<>();
    private static boolean[] bindDown = new boolean[0];
@@ -31,11 +30,9 @@ public final class Modules {
       return Collections.unmodifiableList(ALL);
    }
 
-   /** How menus and lists show modules: by category (in {@link ModuleCategory} order), then A to Z by display name. */
    public static final Comparator<Module> DISPLAY_ORDER = Comparator.<Module>comparingInt(module -> module.category().ordinal())
       .thenComparing(Module::name, String.CASE_INSENSITIVE_ORDER);
 
-   /** Every module in {@link #DISPLAY_ORDER}, independent of registration order. */
    public static List<Module> sorted() {
       List<Module> out = new ArrayList<>(ALL);
       out.sort(DISPLAY_ORDER);

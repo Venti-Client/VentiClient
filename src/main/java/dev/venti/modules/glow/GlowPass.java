@@ -40,19 +40,6 @@ import org.lwjgl.BufferUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Draws Player Glow's outlines.
- *
- * <ol>
- *   <li>Mask: every captured model is drawn into an off-screen target that uses the main depth buffer (test only,
- *       no writes). The depth-tested draw writes the entity's colour (RGB) where the model is visible; a second,
- *       untested draw writes alpha over the whole silhouette.</li>
- *   <li>Halo: the visible part is blurred at half resolution.</li>
- *   <li>Outline: a full-screen pass draws a crisp band (and the halo) around the visible part only, never on a
- *       pixel where the mask says the model is, visible or hidden.</li>
- * </ol>
- * The result: a model fully behind a wall leaves no visible pixels, so it gets no outline at all.
- */
 final class GlowPass {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    private static final RenderPipeline VISIBLE = maskPipeline("player_glow_mask", "core/glow_mask", true);
@@ -174,7 +161,6 @@ final class GlowPass {
       }
    }
 
-   /** One mesh and one pass per texture: the untested silhouette (alpha), then the depth-tested visible part (colour). */
    private static void drawMask(CommandEncoder encoder, RenderTarget main, GpuBufferSlice transforms, int count) {
       if (drawn.length < count) {
          drawn = new boolean[Math.max(count, drawn.length * 2)];
@@ -284,7 +270,6 @@ final class GlowPass {
       configData = null;
    }
 
-   /** Iris draws the world through its own targets, so the outlines are skipped while a shader pack is on. */
    private static boolean shaderPackInUse() {
       if (SHADER_PACK_IN_USE == null) {
          return false;

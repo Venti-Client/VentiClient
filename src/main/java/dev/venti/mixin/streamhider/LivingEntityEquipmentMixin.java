@@ -7,7 +7,6 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** While the inventory screen draws your own model, it is drawn without its held and worn items. */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityEquipmentMixin {
    @ModifyReturnValue(method = "getItemBySlot(Lnet/minecraft/world/entity/EquipmentSlot;)Lnet/minecraft/world/item/ItemStack;", at = @At("RETURN"))

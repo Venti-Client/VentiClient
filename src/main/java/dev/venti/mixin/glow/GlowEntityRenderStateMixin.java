@@ -5,7 +5,6 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
-/** Carries Player Glow's outline colour and bounding box on each entity's render state. */
 @Mixin(EntityRenderState.class)
 public abstract class GlowEntityRenderStateMixin implements GlowState {
    @Unique

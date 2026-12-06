@@ -11,7 +11,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Holds the cursor and game input while the ImGui click GUI is up. */
 public final class ClickGuiScreen extends Screen {
    private final ClickGui gui = new ClickGui();
 
@@ -23,7 +22,6 @@ public final class ClickGuiScreen extends Screen {
       return Mc.screen() instanceof ClickGuiScreen;
    }
 
-   /** HUD elements (Spotify card, Venti HUD, Hotkeys) show samples and can be dragged while the Spotify, HUD or Hotkeys page is open. */
    public static boolean editingHud() {
       return Mc.screen() instanceof ClickGuiScreen screen && screen.gui.editingHud();
    }

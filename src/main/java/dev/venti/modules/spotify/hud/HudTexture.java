@@ -5,7 +5,6 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
 
-/** A raw GL texture ImGui can draw directly (album art). */
 record HudTexture(int id, int width, int height) {
    static HudTexture fromPixels(ByteBuffer rgba, int width, int height, boolean pixelated) {
       return new HudTexture(createTexture(rgba, width, height, pixelated), width, height);

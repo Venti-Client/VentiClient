@@ -8,7 +8,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-/** Animated rows of the module list, widest name first (from the Anubis ModuleListRows). */
 final class ModuleListRows {
    private static final Comparator<ModuleListRows.Row> WIDEST_FIRST = Comparator.<ModuleListRows.Row>comparingDouble(row -> -row.nameW)
       .thenComparing(row -> row.module.name());
@@ -65,7 +64,6 @@ final class ModuleListRows {
       return this.view;
    }
 
-   /** The GUI theme and the HUD's own modules are always on, so they stay out of the list. */
    private static boolean listed(Module module) {
       return !(module instanceof Theme) && !(module instanceof HudModule) && !(module instanceof HotkeysModule);
    }

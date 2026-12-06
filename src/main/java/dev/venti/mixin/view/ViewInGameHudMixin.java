@@ -21,7 +21,6 @@ import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.Gui;
 *///?}
 
-/** Custom Crosshair; No Render (pumpkin/powder snow, portal and nausea overlays); Name Protect (titles, action bar, sidebar). */
 //? if >=26.2 {
 @Mixin(Hud.class)
 public abstract class ViewInGameHudMixin {

@@ -56,7 +56,6 @@ final class HudGlyphs {
       dl.addQuadFilled(cx - thickness * 0.5F, bar, cx + thickness * 0.5F, bar, cx + thickness * 1.1F, bottom, cx - thickness * 1.1F, bottom, abgr);
    }
 
-   /** The Venti V: two tapered strokes meeting at the bottom, like the logo. */
    static void vee(ImDrawList dl, float cx, float cy, float h, int abgr) {
       float top = cy - h * 0.5F;
       float bottom = cy + h * 0.5F;

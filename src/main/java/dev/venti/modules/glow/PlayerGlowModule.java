@@ -20,15 +20,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
-/**
- * Player Glow: a glowing outline around other players' models (and optionally a hitbox outline), in a friend colour
- * for friends.
- *
- * <p>Fair by construction. It only outlines models vanilla itself submitted for drawing this frame (so vanilla's
- * distance, frustum and visibility rules apply), never invisible players ({@code isInvisibleTo} you) or spectators,
- * and it does not use vanilla's glowing effect. The outline is built from a mask of the model drawn depth-tested
- * against the world, so only the parts you can already see get an outline: a player behind a wall gets none.
- */
 public final class PlayerGlowModule extends Module {
    static volatile PlayerGlowModule active;
    private static PlayerGlowModule instance;
@@ -72,16 +63,11 @@ public final class PlayerGlowModule extends Module {
       }
    }
 
-   /** Friend colour for other modules (the nametag star); the default green when this module was never set up. */
    public static int friendArgb() {
       PlayerGlowModule module = instance;
       return module == null ? DEFAULT_FRIEND : module.friendColor.argb() | 0xFF000000;
    }
 
-   /**
-    * Called at the end of LivingEntityRenderer.extractRenderState: decides this entity's outline colour (0 for none)
-    * and keeps its bounding box for the hitbox outline.
-    */
    public static void extract(LivingEntity entity, EntityRenderState state) {
       GlowState glow = (GlowState)state;
       PlayerGlowModule module = active;
@@ -106,7 +92,6 @@ public final class PlayerGlowModule extends Module {
          return 0;
       }
 
-      // Never anyone vanilla hides from you, and never spectators.
       if (entity.isInvisibleTo(me)) {
          return 0;
       }
@@ -135,10 +120,6 @@ public final class PlayerGlowModule extends Module {
       return theme == null ? this.glowColor.argb() : theme.accentRgb();
    }
 
-   /**
-    * End of the world's main pass (after entities and terrain): draws the outlines of this frame's captured models and
-    * queues the hitbox lines. {@code viewRotation} and {@code projection} are the camera's.
-    */
    public static void renderEndMain(Matrix4f viewRotation, Matrix4f projection) {
       PlayerGlowModule module = active;
       if (module == null) {
@@ -161,7 +142,6 @@ public final class PlayerGlowModule extends Module {
       }
    }
 
-   /** Thin box outlines for this frame's outlined entities, drawn depth-tested with the world quads. */
    private void hitboxes(Matrix4f viewRotation, Matrix4f projection, float scale) {
       int boxes = GlowCapture.boxCount();
       if (boxes == 0) {
@@ -170,7 +150,6 @@ public final class PlayerGlowModule extends Module {
 
       Vec3 eye = Mc.camera().position();
       int screenHeight = Math.max(1, Mc.mainTarget().height);
-      // World size of one pixel at distance 1 along the view axis.
       double pixel = 2.0 / (Math.abs(projection.m11()) * screenHeight);
       HitboxLines.begin(WorldQuads.layer(false), eye, viewRotation, pixel);
       double[] data = GlowCapture.boxData();

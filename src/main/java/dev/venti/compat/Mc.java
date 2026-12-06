@@ -13,10 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Version-neutral access to client state that moved between Minecraft versions
- * (26.2 moved screens, toasts and chat into {@code Gui}/{@code Hud}, and render targets into {@code GameRenderer}).
- */
 @Environment(EnvType.CLIENT)
 public final class Mc {
    private Mc() {
@@ -68,7 +64,6 @@ public final class Mc {
       *///?}
    }
 
-   /** The level's time of day in ticks (26.x: the overworld clock). */
    public static long dayTime(Level level) {
       //? if >=26.2 {
       return level.getOverworldClockTime();
@@ -77,7 +72,6 @@ public final class Mc {
       *///?}
    }
 
-   /** Adds a client-side system line to the chat. */
    public static void chatMessage(Component message) {
       //? if >=26.2 {
       chat().addClientSystemMessage(message);
@@ -86,7 +80,6 @@ public final class Mc {
       *///?}
    }
 
-   /** Whether the HUD is hidden (F1). */
    public static boolean hudHidden() {
       //? if >=26.2 {
       return mc().gui != null && mc().gui.hud.isHidden();
@@ -103,7 +96,6 @@ public final class Mc {
       *///?}
    }
 
-   /** Whether the game is rendering a panorama screenshot. */
    public static boolean panoramic() {
       //? if >=26.2 {
       return mc().gameRenderer.mainCamera().isPanoramicMode();
@@ -112,14 +104,9 @@ public final class Mc {
       *///?}
    }
 
-   /**
-    * Whether the game renders with OpenGL. 26.x can also run on Vulkan; the ImGui interface and the Stream Hider
-    * overlay draw with OpenGL directly and stay off there.
-    */
    public static boolean openGl() {
       //? if >=26.3 {
-      /*// 26.3: the window no longer exposes its backend; ask the device.
-      com.mojang.blaze3d.systems.GpuDevice device = com.mojang.blaze3d.systems.RenderSystem.tryGetDevice();
+      /*      com.mojang.blaze3d.systems.GpuDevice device = com.mojang.blaze3d.systems.RenderSystem.tryGetDevice();
       return device != null && "OpenGL".equals(device.getDeviceInfo().backendName());
       *///?} elif >=26.2 {
       return mc().getWindow() != null && mc().getWindow().backend() instanceof com.mojang.blaze3d.opengl.GlBackend;

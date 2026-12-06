@@ -7,14 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.lwjgl.system.MemoryUtil;
 
-/**
- * Hands ImGui its glyph ranges in native memory.
- *
- * imgui-java stores a pointer to the Java {@code short[]} passed as glyph ranges and ImGui only reads it when the
- * atlas is built. A garbage collection in between can move the array, and the build then reads garbage
- * ("src_range[0] <= src_range[1]" assertion, which ends the game). Here the ranges are copied to native memory and
- * that pointer is written into the font config instead; the memory lives until the next atlas build.
- */
 final class NativeGlyphRanges {
    private static final long UNKNOWN = -2L;
    private static final long UNAVAILABLE = -1L;
@@ -26,7 +18,6 @@ final class NativeGlyphRanges {
    private NativeGlyphRanges() {
    }
 
-   /** Call before adding the fonts of a new atlas build (after the atlas was cleared). */
    static void beginAtlas() {
       for (long address : RETIRED) {
          MemoryUtil.nmemFree(address);
@@ -53,7 +44,6 @@ final class NativeGlyphRanges {
       return io.getFonts().addFontFromMemoryTTF(data, sizePixels, config);
    }
 
-   /** Where ImFontConfig keeps its GlyphRanges pointer, found by watching which pointer slot setGlyphRanges changes. */
    private static long offset() {
       if (offset == UNKNOWN) {
          offset = UNAVAILABLE;

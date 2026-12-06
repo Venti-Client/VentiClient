@@ -81,6 +81,11 @@ public final class EffectParticlesModule extends Module {
       this.stepDensity.visibleWhen(this.footsteps::get);
       this.mainColor.visibleWhen(() -> this.colorMode.is("Manual"));
       this.secondColor.visibleWhen(() -> this.colorMode.is("Manual"));
+      this.group("Totem Pops", this.pops, this.popGlyph, this.popBurst, this.ownPops);
+      this.group("Projectile Trails", this.projectiles, this.pearls, this.arrows, this.tridents, this.trailGlyph, this.trailDensity);
+      this.group("Footsteps", this.footsteps, this.stepGlyph, this.stepDensity);
+      this.group("Look", this.size, this.lifetime, this.limit, this.halo, this.colorMode, this.mainColor, this.secondColor);
+      this.advanced(this.limit, this.halo);
    }
 
    @Override
