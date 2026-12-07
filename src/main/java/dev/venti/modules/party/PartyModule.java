@@ -1,5 +1,6 @@
 package dev.venti.modules.party;
 
+import dev.venti.util.SafeChat;
 import com.mojang.authlib.GameProfile;
 import dev.venti.compat.Mc;
 import dev.venti.config.ActionSetting;
@@ -21,6 +22,8 @@ import dev.venti.modules.commands.CommandsModule;
 import dev.venti.modules.friends.Friends;
 import dev.venti.modules.hitfx.HitFxSound;
 import dev.venti.util.VentiChat;
+import dev.venti.modules.friends.VentiRanksModule;
+import dev.venti.util.VentiRanks;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.flag.ImGuiInputTextFlags;
@@ -73,6 +76,10 @@ public final class PartyModule extends Module implements CustomPage {
    private List<Pattern> compiled;
    private boolean partyMode;
    private String lastWhisperer;
+   private String lastVanillaWhisperer;
+   private boolean lastWasVanilla;
+   private List<Pattern> outgoing;
+   static final String VANILLA_COMMAND = "minecraft:msg";
    private boolean connected;
    private String pageMessage = "";
    private long clearArmedAt;
@@ -95,19 +102,19 @@ public final class PartyModule extends Module implements CustomPage {
 
       ClientReceiveMessageEvents.ALLOW_CHAT.register((message, signed, sender, params, timestamp) -> {
          PartyModule m = get();
-         return m == null || !m.isEnabled() || !m.onChat(message, signed, sender, params);
+         return m == null || !m.isEnabled() || SafeChat.allow("Party & Whispers", () -> !m.onChat(message, signed, sender, params));
       });
       ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
          PartyModule m = get();
-         return m == null || !m.isEnabled() || overlay || !m.isOwnEcho(message);
+         return m == null || !m.isEnabled() || overlay || SafeChat.allow("Party & Whispers", () -> !m.isOwnEcho(message));
       });
       ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> {
          PartyModule m = get();
-         return m == null || !m.isEnabled() || overlay ? message : m.onGame(message);
+         return m == null || !m.isEnabled() || overlay ? message : SafeChat.modify("Party & Whispers", message, () -> m.onGame(message));
       });
       ClientSendMessageEvents.ALLOW_CHAT.register(message -> {
          PartyModule m = get();
-         return m == null || !m.isEnabled() || !m.routeToParty(message);
+         return m == null || !m.isEnabled() || SafeChat.allow("Party & Whispers", () -> !m.routeToParty(message));
       });
       ImGuiManager.getInstance().addHudRenderer(this::renderInputHint, this::hintVisible);
    }
@@ -136,6 +143,7 @@ public final class PartyModule extends Module implements CustomPage {
             this.queue.clear();
             this.partyMode = false;
             this.lastWhisperer = null;
+            this.lastVanillaWhisperer = null;
          }
 
          return;
@@ -153,6 +161,10 @@ public final class PartyModule extends Module implements CustomPage {
    }
 
    void whisper(String player, String message) {
+      this.whisper(player, message, null);
+   }
+
+   void whisper(String player, String message, String command) {
       if (!this.ready()) {
          return;
       }
@@ -162,7 +174,7 @@ public final class PartyModule extends Module implements CustomPage {
          return;
       }
 
-      PartyText.Built built = PartyText.whisper(this.whisperCommand.get(), player, message);
+      PartyText.Built built = PartyText.whisper(command != null ? command : this.whisperCommand.get(), player, message);
       this.queue.add(built.command());
       if (built.shortened()) {
          VentiChat.info("That message was too long for chat and was shortened.");
@@ -233,6 +245,14 @@ public final class PartyModule extends Module implements CustomPage {
       return true;
    }
 
+   String lastVanillaWhisperer() {
+      return this.lastVanillaWhisperer;
+   }
+
+   boolean lastWasVanilla() {
+      return this.lastWasVanilla;
+   }
+
    String lastWhisperer() {
       return this.lastWhisperer;
    }
@@ -283,7 +303,7 @@ public final class PartyModule extends Module implements CustomPage {
             body = signed != null ? signed.decoratedContent().getString() : message.getString();
          }
 
-         Component styled = this.received(name, body);
+         Component styled = this.received(name, body, true);
          if (this.restyle.get()) {
             Mc.chatMessage(styled);
             return true;
@@ -310,18 +330,23 @@ public final class PartyModule extends Module implements CustomPage {
    private Component onGame(Component message) {
       String key = key(message, null);
       if (INCOMING.equals(key)) {
-         Component styled = this.received(arg(message, 0), String.valueOf(arg(message, 1)));
+         Component styled = this.received(arg(message, 0), String.valueOf(arg(message, 1)), true);
          return this.restyle.get() ? styled : message;
       } else if (OUTGOING.equals(key)) {
          return this.restyle.get() ? this.outgoingLine(arg(message, 0), String.valueOf(arg(message, 1))) : message;
       }
 
       WhisperParser.Whisper whisper = WhisperParser.parse(message.getString(), this.patterns());
-      if (whisper == null || whisper.sender().equalsIgnoreCase(selfName())) {
+      if (whisper == null) {
+         WhisperParser.Whisper sent = WhisperParser.parse(message.getString(), this.outgoingPatterns());
+         return sent != null && this.restyle.get() ? this.outgoingLine(sent.sender(), sent.message()) : message;
+      }
+
+      if (whisper.sender().equalsIgnoreCase(selfName())) {
          return message;
       }
 
-      Component styled = this.received(whisper.sender(), whisper.message());
+      Component styled = this.received(whisper.sender(), whisper.message(), false);
       return this.restyle.get() ? styled : message;
    }
 
@@ -342,9 +367,22 @@ public final class PartyModule extends Module implements CustomPage {
       return WhisperParser.parse(text, this.patterns()) == null && this.queue.takeEchoLine(text, now);
    }
 
-   private Component received(String sender, String body) {
+   private List<Pattern> outgoingPatterns() {
+      if (this.outgoing == null) {
+         this.outgoing = WhisperParser.compile(List.of(WhisperParser.BUILTIN_OUTGOING), (source, error) -> LOGGER.warn("[Venti] Party & Whispers: bad pattern {}: {}", source, error));
+      }
+
+      return this.outgoing;
+   }
+
+   private Component received(String sender, String body, boolean vanilla) {
       String name = sender == null || sender.isBlank() ? "?" : WhisperParser.strip(sender);
       this.lastWhisperer = name;
+      this.lastWasVanilla = vanilla;
+      if (vanilla) {
+         this.lastVanillaWhisperer = name;
+      }
+
       String party = WhisperParser.partyBody(body, this.partyTag.get());
       this.playSound(party != null, false);
       return party != null ? this.partyLine(name, party, true) : this.whisperLine(name, WhisperParser.strip(body));
@@ -369,7 +407,9 @@ public final class PartyModule extends Module implements CustomPage {
 
    private List<Pattern> patterns() {
       if (this.compiled == null) {
-         this.compiled = WhisperParser.compile(this.patterns.get(), (source, error) -> LOGGER.warn("[Venti] Party & Whispers: bad whisper pattern {}: {}", source, error));
+         List<String> sources = new java.util.ArrayList<>(this.patterns.get());
+         sources.addAll(List.of(WhisperParser.BUILTIN_INCOMING));
+         this.compiled = WhisperParser.compile(sources, (source, error) -> LOGGER.warn("[Venti] Party & Whispers: bad whisper pattern {}: {}", source, error));
       }
 
       return this.compiled;
@@ -389,6 +429,7 @@ public final class PartyModule extends Module implements CustomPage {
       int color = this.whisperRgb();
       return Component.empty()
          .append(Component.literal("✉ ").withStyle(VentiChat.color(color)))
+         .append(this.rankTag(sender))
          .append(this.name(sender, mix(color, 0xFFFFFF, 0.4F), true))
          .append(Component.literal(" → ").withStyle(VentiChat.color(color)))
          .append(Component.literal("you").withStyle(VentiChat.color(VentiChat.MUTED)))
@@ -409,9 +450,15 @@ public final class PartyModule extends Module implements CustomPage {
          .append(Component.literal("✉ ").withStyle(VentiChat.color(color)))
          .append(Component.literal("you").withStyle(VentiChat.color(VentiChat.MUTED)))
          .append(Component.literal(" → ").withStyle(VentiChat.color(color)))
+         .append(this.rankTag(name))
          .append(this.name(name, mix(color, 0xFFFFFF, 0.4F), true))
          .append(Component.literal(": ").withStyle(VentiChat.color(VentiChat.MUTED)))
          .append(Component.literal(text).withStyle(VentiChat.color(TEXT)));
+   }
+
+   private MutableComponent rankTag(String name) {
+      VentiRanks.Rank rank = VentiRanksModule.showTags() && name != null ? VentiRanks.of(name) : null;
+      return rank == null ? Component.empty() : VentiRanks.tag(rank);
    }
 
    private MutableComponent name(String name, int rgb, boolean clickable) {

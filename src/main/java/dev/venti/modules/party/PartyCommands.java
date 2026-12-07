@@ -35,7 +35,7 @@ public final class PartyCommands {
             } else if (!Friends.validName(target[0])) {
                VentiChat.error("\"" + target[0] + "\" isn't a valid player name.");
             } else {
-               module.whisper(target[0], target[1]);
+               module.whisper(target[0], target[1], PartyModule.VANILLA_COMMAND);
             }
          }
          case "reply" -> {
@@ -43,9 +43,19 @@ public final class PartyCommands {
             if (line.rest().isEmpty()) {
                usage(p, spec);
             } else if (to == null) {
-               VentiChat.error("Nobody has whispered you yet.");
+               VentiChat.error("Nobody has messaged you yet.");
             } else {
-               module.whisper(to, line.rest());
+               module.whisper(to, line.rest(), module.lastWasVanilla() ? PartyModule.VANILLA_COMMAND : null);
+            }
+         }
+         case "wreply" -> {
+            String to = module.lastVanillaWhisperer();
+            if (line.rest().isEmpty()) {
+               usage(p, spec);
+            } else if (to == null) {
+               VentiChat.error("Nobody has messaged you with /minecraft:msg yet.");
+            } else {
+               module.whisper(to, line.rest(), PartyModule.VANILLA_COMMAND);
             }
          }
          case "partychat" -> {

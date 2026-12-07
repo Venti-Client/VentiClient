@@ -162,6 +162,10 @@ public final class VentiChat {
       return out;
    }
 
+   public static Style fontStyle(Style style, String fontName, boolean bold) {
+      return withFont(style, java.util.Arrays.asList(FONTS).indexOf(fontName), bold);
+   }
+
    private static Style withFont(Style style, int font, boolean bold) {
       if (font <= 0 || font >= FONT_FILES.length) {
          return style;

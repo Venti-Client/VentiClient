@@ -32,6 +32,9 @@ public final class KillTracker {
    public static final long DEATH_WINDOW_MS = 10000L;
    private static final long COUNTED_MS = 60000L;
    private static final long DEATH_MESSAGE_WAIT_MS = 1500L;
+   public static final long COMBAT_WINDOW_MS = 15000L;
+   private static final long PENDING_WAIT_MS = 600L;
+   private static final double NEARBY_RANGE = 8.0;
 
    public interface Listener {
       boolean listening();
@@ -49,6 +52,11 @@ public final class KillTracker {
    private static final List<Listener> LISTENERS = new ArrayList<>();
    private static final Map<Integer, Long> RECENT = new HashMap<>();
    private static final Map<Integer, Long> COUNTED = new HashMap<>();
+   private static final Map<Integer, Long> MY_HITS = new HashMap<>();
+   private static final Map<Integer, Long> THEIR_HITS = new HashMap<>();
+   private static final Map<Integer, Long> OTHER_HITS = new HashMap<>();
+   private static final Map<Integer, Long> PENDING = new HashMap<>();
+   private static final Map<Integer, Long> BLOCKED = new HashMap<>();
    private static boolean hooked;
    private static ClientLevel boundLevel;
    private static boolean wasDead;
@@ -125,11 +133,15 @@ public final class KillTracker {
       if (packet.entityId() == me) {
          if (mc.level.getEntity(packet.sourceCauseId()) instanceof Player attacker && attacker != mc.player) {
             lastHitBy = new Fighter(attacker.getUUID(), attacker.getGameProfile().name(), attacker.getId(), now);
+            THEIR_HITS.put(attacker.getId(), now);
          }
       } else if (packet.sourceCauseId() == me || packet.sourceDirectId() == me) {
          markDamaged(mc.level.getEntity(packet.entityId()));
-      } else if (packet.sourceCauseId() >= 0) {
+      } else if (packet.sourceCauseId() >= 0 && packet.sourceCauseId() != packet.entityId()) {
          RECENT.remove(packet.entityId());
+         if (mc.level.getEntity(packet.sourceCauseId()) instanceof Player) {
+            OTHER_HITS.put(packet.entityId(), now);
+         }
       }
    }
 
@@ -141,6 +153,7 @@ public final class KillTracker {
 
       long now = System.currentTimeMillis();
       RECENT.put(entity.getId(), now);
+      MY_HITS.put(entity.getId(), now);
       if (entity instanceof Player player) {
          lastHit = new Fighter(player.getUUID(), player.getGameProfile().name(), player.getId(), now);
       }
@@ -168,12 +181,58 @@ public final class KillTracker {
          } else {
             reportDeath(null, null);
          }
-      } else if (killer != null && isMe(killer)) {
+      } else {
          Player entity = playerNamed(victim);
-         if (entity != null && entity != mc.player) {
+         if (entity == null || entity == mc.player) {
+            return;
+         }
+
+         if (killer != null && isMe(killer)) {
             kill(entity);
+            return;
+         }
+
+         Player by = killer != null ? playerNamed(killer) : null;
+         boolean otherPlayer = by != null ? by != entity && by != mc.player : killer != null && !killer.equals(victim) && uuidFromTab(killer) != null;
+         if (otherPlayer) {
+            BLOCKED.put(entity.getId(), System.currentTimeMillis());
+            PENDING.remove(entity.getId());
+            RECENT.remove(entity.getId());
+         } else if (inCombat(entity.getId(), System.currentTimeMillis())) {
+            PENDING.putIfAbsent(entity.getId(), System.currentTimeMillis());
          }
       }
+   }
+
+   private static boolean inCombat(int id, long now) {
+      Long mine = MY_HITS.get(id);
+      Long theirs = THEIR_HITS.get(id);
+      return mine != null && now - mine <= COMBAT_WINDOW_MS || theirs != null && now - theirs <= COMBAT_WINDOW_MS;
+   }
+
+   private static boolean creditable(Player victim, long now) {
+      if (BLOCKED.containsKey(victim.getId()) || !inCombat(victim.getId(), now)) {
+         return false;
+      }
+
+      Long mine = MY_HITS.get(victim.getId());
+      Long other = OTHER_HITS.get(victim.getId());
+      if (other == null || now - other > COMBAT_WINDOW_MS) {
+         return true;
+      }
+
+      if (mine != null && mine >= other) {
+         return true;
+      }
+
+      Minecraft mc = Minecraft.getInstance();
+      for (Player player : mc.level.players()) {
+         if (player != victim && player != mc.player && !player.isSpectator() && player.distanceTo(victim) <= NEARBY_RANGE) {
+            return false;
+         }
+      }
+
+      return true;
    }
 
    private static String plain(Object arg) {
@@ -213,6 +272,11 @@ public final class KillTracker {
       if (level != boundLevel) {
          RECENT.clear();
          COUNTED.clear();
+         MY_HITS.clear();
+         THEIR_HITS.clear();
+         OTHER_HITS.clear();
+         PENDING.clear();
+         BLOCKED.clear();
          lastHit = null;
          lastHitBy = null;
          boundLevel = level;
@@ -253,7 +317,42 @@ public final class KillTracker {
          }
       }
 
+      for (Map.Entry<Integer, Long> entry : MY_HITS.entrySet()) {
+         watchDeath(level, entry.getKey(), now);
+      }
+
+      for (Map.Entry<Integer, Long> entry : THEIR_HITS.entrySet()) {
+         watchDeath(level, entry.getKey(), now);
+      }
+
+      Iterator<Map.Entry<Integer, Long>> pending = PENDING.entrySet().iterator();
+      while (pending.hasNext()) {
+         Map.Entry<Integer, Long> entry = pending.next();
+         if (now - entry.getValue() < PENDING_WAIT_MS) {
+            continue;
+         }
+
+         pending.remove();
+         if (level.getEntity(entry.getKey()) instanceof Player victim && creditable(victim, now)) {
+            kill(victim);
+         }
+      }
+
       COUNTED.values().removeIf(time -> now - time > COUNTED_MS);
+      MY_HITS.values().removeIf(time -> now - time > COMBAT_WINDOW_MS);
+      THEIR_HITS.values().removeIf(time -> now - time > COMBAT_WINDOW_MS);
+      OTHER_HITS.values().removeIf(time -> now - time > COMBAT_WINDOW_MS);
+      BLOCKED.values().removeIf(time -> now - time > 5000L);
+   }
+
+   private static void watchDeath(ClientLevel level, int id, long now) {
+      if (COUNTED.containsKey(id) || PENDING.containsKey(id) || BLOCKED.containsKey(id)) {
+         return;
+      }
+
+      if (level.getEntity(id) instanceof Player player && player != Minecraft.getInstance().player && player.isDeadOrDying() && inCombat(id, now)) {
+         PENDING.put(id, now);
+      }
    }
 
    private static void kill(LivingEntity victim) {
@@ -264,6 +363,7 @@ public final class KillTracker {
 
       COUNTED.put(victim.getId(), System.currentTimeMillis());
       RECENT.remove(victim.getId());
+      PENDING.remove(victim.getId());
       for (Listener listener : LISTENERS) {
          if (listener.listening()) {
             try {

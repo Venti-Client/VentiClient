@@ -16,7 +16,8 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       FRIEND_NAME,
       PLAYER,
       PARTY_ACTION,
-      PARTY_NAME
+      PARTY_NAME,
+      AI_ACTION
    }
 
    public static final List<String> FRIEND_ACTIONS = List.of("add", "remove", "list", "clear");
@@ -36,12 +37,13 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       new CommandSpec("clear", List.of("cls"), "", "Clears your chat window (only for you).", List.of()),
       new CommandSpec("reload", List.of("rl"), "", "Reloads Custom Sky and Custom Totem pictures and resource packs.", List.of()),
       new CommandSpec("friend", List.of("f", "friends"), "<add|remove|list|clear> [name]", "Adds or removes friends (Friends module).", List.of(Arg.FRIEND_ACTION, Arg.FRIEND_NAME)),
-      new CommandSpec("whisper", List.of("w", "msg", "tell"), "<player> <message>", "Sends a private message with the server's /msg (Party & Whispers).", List.of(Arg.PLAYER, Arg.TEXT)),
-      new CommandSpec("reply", List.of("r"), "<message>", "Replies to the last player who whispered you.", List.of(Arg.TEXT)),
+      new CommandSpec("whisper", List.of("w", "msg", "tell"), "<player> <message>", "Sends a private message with /minecraft:msg (Party & Whispers).", List.of(Arg.PLAYER, Arg.TEXT)),
+      new CommandSpec("reply", List.of("r"), "<message>", "Replies to the last player who messaged you, the same way they did (server /msg or /minecraft:msg).", List.of(Arg.TEXT)),
+      new CommandSpec("wreply", List.of("wr"), "<message>", "Replies with /minecraft:msg to the last player who messaged you that way.", List.of(Arg.TEXT)),
       new CommandSpec("party", List.of("p"), "<add|remove|list|clear|friends> [name]", "Manages your party list (online friends: friends).", List.of(Arg.PARTY_ACTION, Arg.PARTY_NAME)),
       new CommandSpec("partychat", List.of("pc"), "[message|on|off]", "Whispers each online party member; alone, toggles Party Chat Mode.", List.of(Arg.TEXT)),
       new CommandSpec("say", List.of("chat"), "<message>", "Sends a message as normal chat, even one starting with the prefix.", List.of(Arg.TEXT)),
-      new CommandSpec("ai", List.of(), "reset", "Sends /like something difficult with like 500 letters ??", List.of())
+      new CommandSpec("ai", List.of(), "reset", "Sends /like something difficult with like 500 letters ??", List.of(Arg.AI_ACTION))
    );
 
    public String usage(String prefix) {
@@ -112,6 +114,7 @@ public record CommandSpec(String name, List<String> aliases, String args, String
                   }
                }
                case PLAYER -> pool.addAll(players);
+               case AI_ACTION -> pool.add("reset");
                case PARTY_ACTION -> pool.addAll(PARTY_ACTIONS);
                case PARTY_NAME -> {
                   String action = words.size() > 1 ? words.get(1).toLowerCase(Locale.ROOT) : "";

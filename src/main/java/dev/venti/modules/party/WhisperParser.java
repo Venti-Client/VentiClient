@@ -19,6 +19,15 @@ public final class WhisperParser {
       "^From\\s+" + RANKS + NAME + "\\s*:\\s*(?<msg>.+)$",
       "^\\[(?:MSG|PM|DM|Whisper|W)\\]\\s*" + RANKS + NAME + "\\s*(?:" + ARROW + "\\s*(?:me|you)\\s*)?(?::|»|>>|" + ARROW + ")\\s*(?<msg>.+)$"
    };
+   public static final String[] BUILTIN_INCOMING = {
+      "^From\\s*●\\s*" + RANKS + NAME + "\\s*:\\s*(?<msg>.+)$"
+   };
+   public static final String[] BUILTIN_OUTGOING = {
+      "^To(?:\\s*●\\s*|\\s+)" + RANKS + NAME + "\\s*:\\s*(?<msg>.+)$",
+      "^\\[(?:me|you)\\s*" + ARROW + "\\s*" + RANKS + NAME + "\\]\\s*:?\\s*(?<msg>.+)$",
+      "^(?:me|you)\\s*" + ARROW + "\\s*" + RANKS + NAME + "\\s*(?::|»|>>)\\s*(?<msg>.+)$",
+      "^You\\s+whisper\\s+to\\s+" + RANKS + NAME + "\\s*:\\s*(?<msg>.+)$"
+   };
    private static final Pattern FORMATTING = Pattern.compile("§[0-9a-fk-orx]", Pattern.CASE_INSENSITIVE);
 
    public record Whisper(String sender, String message) {

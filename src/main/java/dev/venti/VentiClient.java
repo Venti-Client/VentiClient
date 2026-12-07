@@ -28,6 +28,8 @@ import dev.venti.modules.hud.FpsCounterModule;
 import dev.venti.modules.hud.HotkeysModule;
 import dev.venti.modules.hud.HudModule;
 import dev.venti.modules.hud.HudRenderer;
+import dev.venti.modules.hud.KillstreakModule;
+import dev.venti.modules.hud.MentionsModule;
 import dev.venti.modules.hud.WeatherNotifierModule;
 import dev.venti.modules.sky.CustomSkyModule;
 import dev.venti.modules.staff.StaffHelperModule;
@@ -57,6 +59,8 @@ import dev.venti.modules.world.MotionBlurModule;
 import dev.venti.modules.world.TimeChangerModule;
 import dev.venti.modules.world.TotemGhostModule;
 import dev.venti.util.VentiChat;
+import dev.venti.util.VentiRanks;
+import dev.venti.modules.friends.VentiRanksModule;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -81,6 +85,7 @@ public final class VentiClient implements ClientModInitializer {
 
    @Override
    public void onInitializeClient() {
+      VentiRanks.load();
       Modules.register(new Theme());
       Modules.register(new SpotifyHud());
       Modules.register(new AvatarModule());
@@ -109,6 +114,8 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new FpsCounterModule());
       Modules.register(new RivalsModule());
       Modules.register(new WeatherNotifierModule());
+      Modules.register(new KillstreakModule());
+      Modules.register(new MentionsModule());
       Modules.register(new ZoomModule());
       Modules.register(new CustomFovModule());
       Modules.register(new FreelookModule());
@@ -125,6 +132,7 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new EmojiModule());
       Modules.register(new StaffHelperModule());
       Modules.register(new FriendsModule());
+      Modules.register(new VentiRanksModule());
       Modules.register(new PartyModule());
       Modules.register(new CommandsModule());
       this.openGui = register("key.venti.gui", InputConstants.KEY_RSHIFT);

@@ -2,6 +2,7 @@ package dev.venti.mixin.view;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.venti.compat.Gfx;
+import dev.venti.modules.hud.PopupOverlay;
 import dev.venti.modules.view.CustomCrosshairModule;
 import dev.venti.modules.view.NameProtectModule;
 import dev.venti.modules.view.NoRenderModule;
@@ -34,6 +35,11 @@ public abstract class ViewInGameHudMixin {
       if (module != null && module.render(new Gfx(context))) {
          ci.cancel();
       }
+   }
+
+   @Inject(method = "extractTitle(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V", at = @At("RETURN"))
+   private void venti$popups(GuiGraphicsExtractor context, DeltaTracker tickCounter, CallbackInfo ci) {
+      PopupOverlay.render(new Gfx(context));
    }
 
    @Inject(method = "extractTextureOverlay(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/resources/Identifier;F)V", at = @At("HEAD"), cancellable = true)
@@ -101,6 +107,11 @@ public abstract class ViewInGameHudMixin {
       if (module != null && module.render(new Gfx(context))) {
          ci.cancel();
       }
+   }
+
+   @Inject(method = "renderTitle(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V", at = @At("RETURN"))
+   private void venti$popups(GuiGraphics context, DeltaTracker tickCounter, CallbackInfo ci) {
+      PopupOverlay.render(new Gfx(context));
    }
 
    @Inject(method = "renderTextureOverlay(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/resources/Identifier;F)V", at = @At("HEAD"), cancellable = true)

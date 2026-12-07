@@ -82,7 +82,7 @@ public final class ChatCommands {
          case "say" -> say(p, spec, line);
          case "ai" -> ai(p, spec, line);
          case "friend" -> friend(p, spec, line);
-         case "whisper", "reply", "party", "partychat" -> PartyCommands.run(p, spec, line);
+         case "whisper", "reply", "wreply", "party", "partychat" -> PartyCommands.run(p, spec, line);
          default -> unknown(p, line);
       }
    }

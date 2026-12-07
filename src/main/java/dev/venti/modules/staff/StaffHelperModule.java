@@ -1,5 +1,6 @@
 package dev.venti.modules.staff;
 
+import dev.venti.util.SafeChat;
 import com.mojang.authlib.GameProfile;
 import dev.venti.compat.Mc;
 import dev.venti.config.ActionSetting;
@@ -136,12 +137,12 @@ public final class StaffHelperModule extends Module implements CustomPage {
       ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, timestamp) -> {
          StaffHelperModule m = get();
          if (m != null && m.isEnabled()) {
-            m.onChat(message, signed, sender, params);
+            SafeChat.run("Staff Helper", () -> m.onChat(message, signed, sender, params));
          }
       });
       ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> {
          StaffHelperModule m = get();
-         return m != null && m.isEnabled() && !overlay ? m.onGame(message) : message;
+         return m != null && m.isEnabled() && !overlay ? SafeChat.modify("Staff Helper", message, () -> m.onGame(message)) : message;
       });
       ClientTickEvents.END_CLIENT_TICK.register(client -> this.store.tick());
       ImGuiManager.getInstance().addHudRenderer(this.page::renderHudCounter, this::hasHudWork);

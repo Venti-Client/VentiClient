@@ -1,0 +1,13 @@
+{
+  "ranks": {
+    "owner": { "label": "OWNER", "colors": ["#FF4D6D", "#FFB347"], "bold": true, "title": "Venti Client Owner" },
+    "admin": { "label": "ADMIN", "colors": ["#FF5A5A", "#FF8A65"], "bold": true, "title": "Venti Client Admin" },
+    "dev": { "label": "DEV", "colors": ["#7A4DFF", "#D06BFF"], "bold": true, "title": "Venti Client Developer" },
+    "mod": { "label": "MOD", "colors": ["#4FD1C5", "#6BD8FF"], "bold": true, "title": "Venti Client Moderator" },
+    "partner": { "label": "PARTNER", "colors": ["#FF6BD8", "#B46BFF"], "bold": true, "title": "Venti Client Partner" },
+    "vip": { "label": "VIP", "colors": ["#6EE7A0", "#C6F68D"], "bold": true, "title": "Venti Client VIP" }
+  },
+  "players": {
+    "7d60b3b1-f605-403e-9d9c-d56f3981408d": { "rank": "owner", "name": "HomeAlabama" }
+  }
+}
