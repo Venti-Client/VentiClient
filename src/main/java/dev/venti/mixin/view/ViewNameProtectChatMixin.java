@@ -1,7 +1,7 @@
 package dev.venti.mixin.view;
 
 import dev.venti.modules.view.NameProtectModule;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 //?} else {
 /*import net.minecraft.client.GuiMessage;

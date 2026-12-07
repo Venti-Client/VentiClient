@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 //?}
-//? if <26.2 {
+//? if <26.1 {
 /*import net.minecraft.client.model.geom.ModelPart;
 *///?}
 import org.spongepowered.asm.mixin.Mixin;
@@ -46,7 +46,7 @@ public abstract class GlowSubmitNodeCollectionMixin {
       GlowCapture.model(model, state, poseStack, renderType, sprite);
    }
    //?}
-   //? if <26.2 {
+   //? if <26.1 {
    /*@Inject(method = "submitModelPart", at = @At("HEAD"))
    private void venti$glowPart(
       ModelPart part,

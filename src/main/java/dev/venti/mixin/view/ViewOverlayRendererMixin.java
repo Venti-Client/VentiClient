@@ -10,9 +10,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.renderer.SubmitNodeCollector;
-//?} else {
+//?}
+//? if <26.2 {
 /*import net.minecraft.client.renderer.MultiBufferSource;
 *///?}
 
@@ -47,7 +48,34 @@ public abstract class ViewOverlayRendererMixin {
       }
    }
 }
-//?} else {
+//?} elif >=26.1 {
+/*@Mixin(ScreenEffectRenderer.class)
+public abstract class ViewOverlayRendererMixin {
+   @ModifyExpressionValue(
+      method = "renderScreenEffect(ZZFLnet/minecraft/client/renderer/SubmitNodeCollector;Z)V",
+      at = @At(value = "NEW", target = "()Lcom/mojang/blaze3d/vertex/PoseStack;")
+   )
+   private PoseStack venti$undoCustomFov(PoseStack matrices) {
+      float scale = CustomFovModule.screenEffectScale();
+      if (scale != 1.0F) {
+         matrices.last().pose().scale(scale, scale, 1.0F);
+      }
+
+      return matrices;
+   }
+
+   @Inject(
+      method = "renderFire(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)V",
+      at = @At("HEAD"),
+      cancellable = true
+   )
+   private static void venti$hideFireOverlay(PoseStack matrices, MultiBufferSource vertexConsumers, TextureAtlasSprite sprite, CallbackInfo ci) {
+      if (NoRenderModule.hideFireOverlay()) {
+         ci.cancel();
+      }
+   }
+}
+*///?} else {
 /*@Mixin(ScreenEffectRenderer.class)
 public abstract class ViewOverlayRendererMixin {
    @ModifyExpressionValue(

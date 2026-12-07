@@ -10,7 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.resources.model.cuboid.ItemTransform;
 //?} else {
 /*import net.minecraft.client.renderer.block.model.ItemTransform;

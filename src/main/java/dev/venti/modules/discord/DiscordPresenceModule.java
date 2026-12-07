@@ -33,7 +33,7 @@ import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.screens.worldselection.AbstractGameRulesScreen;
 //?} else {
 /*import net.minecraft.client.gui.screens.worldselection.EditGameRulesScreen;
@@ -295,7 +295,7 @@ public final class DiscordPresenceModule extends Module {
          return "Looking at title screen";
       } else if (screen instanceof SelectWorldScreen) {
          return "Selecting world";
-      //? if >=26.2 {
+      //? if >=26.1 {
       } else if (screen instanceof CreateWorldScreen || screen instanceof AbstractGameRulesScreen) {
       //?} else {
       /*} else if (screen instanceof CreateWorldScreen || screen instanceof EditGameRulesScreen) {

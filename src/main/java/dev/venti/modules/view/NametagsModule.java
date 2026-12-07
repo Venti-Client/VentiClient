@@ -15,7 +15,7 @@ import net.minecraft.client.gui.Font.DisplayMode;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.util.LightCoordsUtil;
 //?} else {
 /*import net.minecraft.client.renderer.LightTexture;
@@ -24,7 +24,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 //?} else {
 /*import net.minecraft.client.renderer.state.CameraRenderState;
@@ -208,7 +208,7 @@ public final class NametagsModule extends Module {
       float surface = Math.max(0.0F, Math.min(1.0F, module.backgroundAlpha.get())) * fade;
       float chrome = Math.min(1.0F, surface * 2.0F);
       boolean shadow = surface < 0.55F;
-      //? if >=26.2 {
+      //? if >=26.1 {
       int light = LightCoordsUtil.lightCoordsWithEmission(state.lightCoords, 2);
       //?} else {
       /*int light = LightTexture.lightCoordsWithEmission(state.lightCoords, 2);

@@ -6,7 +6,7 @@ import dev.venti.modules.view.FreelookModule;
 import net.minecraft.client.Camera;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-//? if >=26.2 {
+//? if >=26.1 {
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.venti.modules.view.CustomFovModule;
 import dev.venti.modules.view.NoRenderModule;
@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?}
 
-//? if >=26.2 {
+//? if >=26.1 {
 @Mixin(Camera.class)
 public abstract class ViewCameraMixin {
    @Shadow

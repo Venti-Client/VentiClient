@@ -36,7 +36,15 @@ import com.mojang.blaze3d.platform.CompareOp;
 import java.util.Optional;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import org.joml.Vector4f;
-//?} else {
+//?} elif >=26.1 {
+/*import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.blaze3d.textures.TextureFormat;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import java.util.Optional;
+import java.util.OptionalInt;
+*///?} else {
 /*import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.textures.TextureFormat;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -192,7 +200,24 @@ public final class Gpu {
          b.withCull(this.cull);
          b.withPrimitiveTopology(this.topology == Topology.QUADS ? PrimitiveTopology.QUADS : PrimitiveTopology.TRIANGLES);
          return b.build();
-         //?} else {
+         //?} elif >=26.1 {
+         /*RenderPipeline.Builder b = this.matrices
+            ? RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+            : RenderPipeline.builder();
+         b.withLocation(this.location).withVertexShader(this.vertex).withFragmentShader(this.fragment);
+         this.samplers.forEach(b::withSampler);
+         this.uniforms.forEach(u -> b.withUniform(u, UniformType.UNIFORM_BUFFER));
+         b.withColorTargetState(new ColorTargetState(
+            Optional.ofNullable(this.blend), (this.writeColor ? ColorTargetState.WRITE_COLOR : 0) | (this.writeAlpha ? ColorTargetState.WRITE_ALPHA : 0)
+         ));
+         b.withDepthStencilState(new DepthStencilState(this.depthTest ? CompareOp.LESS_THAN_OR_EQUAL : CompareOp.ALWAYS_PASS, this.depthWrite));
+         b.withCull(this.cull);
+         b.withVertexFormat(
+            this.format == null ? DefaultVertexFormat.EMPTY : this.format,
+            this.topology == Topology.QUADS ? VertexFormat.Mode.QUADS : VertexFormat.Mode.TRIANGLES
+         );
+         return b.build();
+         *///?} else {
          /*RenderPipeline.Builder b = this.matrices
             ? RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
             : RenderPipeline.builder();

@@ -50,7 +50,7 @@ public final class TimeChangerModule extends Module {
       }
    }
 
-   //? if >=26.2 {
+   //? if >=26.1 {
    private void applyForcedTime(ClientLevel level) {
       this.trackedLevel = level;
       long forced = this.forcedDayTime();

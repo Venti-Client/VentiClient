@@ -6,14 +6,14 @@ import dev.venti.modules.view.NoRenderModule;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Lightmap;
 //?} else {
 /*import net.minecraft.client.renderer.LightTexture;
 *///?}
 
-//? if >=26.2 {
+//? if >=26.1 {
 @Mixin(Lightmap.class)
 public abstract class ViewLightmapMixin {
    @ModifyArg(

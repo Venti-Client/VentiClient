@@ -16,7 +16,7 @@ import dev.venti.compat.Mc;
 import java.util.Arrays;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 //?} else {
 /*import net.minecraft.client.renderer.PerspectiveProjectionMatrixBuffer;
@@ -38,7 +38,7 @@ public final class WorldQuads {
    private static double originY;
    private static double originZ;
    private static ByteBufferBuilder bytes;
-   //? if >=26.2 {
+   //? if >=26.1 {
    private static ProjectionMatrixBuffer projectionBuffer;
    //?} else {
    /*private static PerspectiveProjectionMatrixBuffer projectionBuffer;
@@ -146,7 +146,7 @@ public final class WorldQuads {
    public static void render(Matrix4f viewRotation, Matrix4f projection) {
       if (TESTED.quads != 0 || TOP.quads != 0) {
          if (projectionBuffer == null) {
-            //? if >=26.2 {
+            //? if >=26.1 {
             projectionBuffer = new ProjectionMatrixBuffer("venti world quads");
             //?} else {
             /*projectionBuffer = new PerspectiveProjectionMatrixBuffer("venti world quads");

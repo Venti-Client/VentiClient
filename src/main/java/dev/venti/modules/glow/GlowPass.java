@@ -26,7 +26,7 @@ import java.nio.ByteBuffer;
 import java.util.function.Supplier;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 //?} else {
 /*import net.minecraft.client.renderer.PerspectiveProjectionMatrixBuffer;
@@ -69,7 +69,7 @@ final class GlowPass {
    private static ByteBuffer configData;
    private static ByteBufferBuilder bytes;
    private static boolean[] drawn = new boolean[64];
-   //? if >=26.2 {
+   //? if >=26.1 {
    private static ProjectionMatrixBuffer projectionBuffer;
    //?} else {
    /*private static PerspectiveProjectionMatrixBuffer projectionBuffer;
@@ -123,7 +123,7 @@ final class GlowPass {
       CommandEncoder encoder = Gpu.encoder();
       Gpu.clearColorAndDepth(encoder, mask.getColorTexture(), mask.getDepthTexture());
       if (projectionBuffer == null) {
-         //? if >=26.2 {
+         //? if >=26.1 {
          projectionBuffer = new ProjectionMatrixBuffer("venti player glow");
          //?} else {
          /*projectionBuffer = new PerspectiveProjectionMatrixBuffer("venti player glow");

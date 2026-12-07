@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.server.level.ParticleStatus;
 *///?}
 import net.minecraft.client.renderer.WeatherEffectRenderer;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.renderer.state.level.WeatherRenderState;
 //?} else {
 /*import net.minecraft.client.renderer.state.WeatherRenderState;
@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-//? if >=26.2 {
+//? if >=26.1 {
 @Mixin(WeatherEffectRenderer.class)
 public abstract class ViewNoRenderWeatherMixin {
    @Inject(
@@ -42,6 +42,18 @@ public abstract class ViewNoRenderWeatherMixin {
          ci.cancel();
       }
    }
+   //? if <26.2 {
+   /*@Inject(
+      method = "tickRainParticles(Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/client/Camera;ILnet/minecraft/server/level/ParticleStatus;I)V",
+      at = @At("HEAD"),
+      cancellable = true
+   )
+   private void venti$hideRainSplashes(ClientLevel world, Camera camera, int ticks, ParticleStatus particlesMode, int weatherRadius, CallbackInfo ci) {
+      if (NoRenderModule.hideWeather()) {
+         ci.cancel();
+      }
+   }
+   *///?}
 }
 //?} else {
 /*@Mixin(WeatherEffectRenderer.class)

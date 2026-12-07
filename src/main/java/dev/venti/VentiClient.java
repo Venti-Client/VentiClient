@@ -153,7 +153,7 @@ public final class VentiClient implements ClientModInitializer {
       RivalsModule rivals = RivalsModule.get();
       ImGuiManager.getInstance().addHudRenderer(() -> rivals.render(ClickGuiScreen.editingHud()), () -> rivals.hasWork(ClickGuiScreen.editingHud()));
       ImGuiManager.getInstance().addHudRenderer(() -> spotify.render(ClickGuiScreen.editingHud()), () -> spotify.hasWork(ClickGuiScreen.editingHud()));
-      //? if >=26.2 {
+      //? if >=26.1 {
       dev.venti.compat.LevelHooks.register();
       //?}
       ClientLifecycleEvents.CLIENT_STARTED.register(client -> Modules.startAll());

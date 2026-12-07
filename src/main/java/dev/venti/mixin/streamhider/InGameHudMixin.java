@@ -16,16 +16,23 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.Hud;
 //?} else {
 /*import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.Gui;
+*///?}
+//? if >=26.2 {
+import net.minecraft.client.gui.Hud;
+//?} else {
+/*import net.minecraft.client.gui.Gui;
 *///?}
 
+//? if >=26.1 {
 //? if >=26.2 {
 @Mixin(Hud.class)
+//?} else {
+/*@Mixin(Gui.class)
+*///?}
 public abstract class InGameHudMixin {
    @Unique
    private static final Identifier VENTI$SELECTION = Identifier.withDefaultNamespace("hud/hotbar_selection");

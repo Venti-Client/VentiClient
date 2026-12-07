@@ -6,7 +6,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.world.level.CardinalLighting;
 //?} else {
 /*import net.minecraft.world.level.dimension.DimensionType.CardinalLightType;
@@ -45,7 +45,7 @@ public final class CharacterLighting {
 
    private static boolean nether() {
       ClientLevel level = Minecraft.getInstance().level;
-      //? if >=26.2 {
+      //? if >=26.1 {
       return level != null && level.dimensionType().cardinalLightType() == CardinalLighting.Type.NETHER;
       //?} else {
       /*return level != null && level.dimensionType().cardinalLightType() == CardinalLightType.NETHER;

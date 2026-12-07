@@ -3,7 +3,7 @@ package dev.venti.gui;
 import dev.venti.compat.Mc;
 import dev.venti.imgui.ImGuiManager;
 import net.minecraft.client.Minecraft;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
 /*import net.minecraft.client.gui.GuiGraphics;
@@ -44,7 +44,7 @@ public final class ClickGuiScreen extends Screen {
       this.gui.saveAll();
    }
 
-   //? if >=26.2 {
+   //? if >=26.1 {
    @Override
    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
    }

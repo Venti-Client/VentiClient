@@ -1,7 +1,7 @@
 package dev.venti.mixin.hand;
 
 import java.util.function.Supplier;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.resources.model.cuboid.ItemTransform;
 //?} else {
 /*import net.minecraft.client.renderer.block.model.ItemTransform;
@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(ItemStackRenderState.LayerRenderState.class)
 public interface AccessorHandItemLayer {
-   //? if >=26.2 {
+   //? if >=26.1 {
    @Accessor("itemTransform")
    //?} else {
    /*@Accessor("transform")

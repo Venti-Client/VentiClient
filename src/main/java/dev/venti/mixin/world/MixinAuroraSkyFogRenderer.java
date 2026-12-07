@@ -13,7 +13,7 @@ import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-//? if >=26.2 {
+//? if >=26.1 {
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?} else {
 /*import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -26,7 +26,7 @@ public abstract class MixinAuroraSkyFogRenderer {
       method = {"computeFogColor"},
       at = {@At("RETURN")}
    )
-   //? if >=26.2 {
+   //? if >=26.1 {
    private void venti$fogColour(Camera camera, float partialTick, ClientLevel level, int renderDistance, float darkness, Vector4f color, CallbackInfo ci) {
    //?} else {
    /*private void venti$fogColour(

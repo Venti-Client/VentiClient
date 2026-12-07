@@ -1,4 +1,4 @@
-//? if <26.2 {
+//? if <26.1 {
 /*package dev.venti.mixin.world;
 
 import com.llamalad7.mixinextras.sugar.Local;

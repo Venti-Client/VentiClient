@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3x2fStack;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
 /*import net.minecraft.client.gui.GuiGraphics;
@@ -16,7 +16,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 @Environment(EnvType.CLIENT)
 public final class Gfx {
-   //? if >=26.2 {
+   //? if >=26.1 {
    public final GuiGraphicsExtractor raw;
 
    public Gfx(GuiGraphicsExtractor raw) {
@@ -47,7 +47,7 @@ public final class Gfx {
    }
 
    public void text(Font font, Component text, int x, int y, int color, boolean shadow) {
-      //? if >=26.2 {
+      //? if >=26.1 {
       this.raw.text(font, text, x, y, color, shadow);
       //?} else {
       /*this.raw.drawString(font, text, x, y, color, shadow);
@@ -55,7 +55,7 @@ public final class Gfx {
    }
 
    public void text(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow) {
-      //? if >=26.2 {
+      //? if >=26.1 {
       this.raw.text(font, text, x, y, color, shadow);
       //?} else {
       /*this.raw.drawString(font, text, x, y, color, shadow);
@@ -63,7 +63,7 @@ public final class Gfx {
    }
 
    public void fakeItem(ItemStack stack, int x, int y) {
-      //? if >=26.2 {
+      //? if >=26.1 {
       this.raw.fakeItem(stack, x, y);
       //?} else {
       /*this.raw.renderFakeItem(stack, x, y);

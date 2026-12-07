@@ -14,16 +14,23 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.Hud;
 //?} else {
 /*import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.Gui;
+*///?}
+//? if >=26.2 {
+import net.minecraft.client.gui.Hud;
+//?} else {
+/*import net.minecraft.client.gui.Gui;
 *///?}
 
+//? if >=26.1 {
 //? if >=26.2 {
 @Mixin(Hud.class)
+//?} else {
+/*@Mixin(Gui.class)
+*///?}
 public abstract class ViewInGameHudMixin {
    @Inject(
       method = "extractCrosshair(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
@@ -88,7 +95,11 @@ public abstract class ViewInGameHudMixin {
 
    @ModifyExpressionValue(
       method = "displayScoreboardSidebar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V",
+      //? if >=26.2 {
       at = @At(value = "FIELD", opcode = 180, target = "Lnet/minecraft/client/gui/Hud$1DisplayEntry;name:Lnet/minecraft/network/chat/Component;")
+      //?} else {
+      /*at = @At(value = "FIELD", opcode = 180, target = "Lnet/minecraft/client/gui/Gui$1DisplayEntry;name:Lnet/minecraft/network/chat/Component;")
+      *///?}
    )
    private Component venti$protectSidebarLine(Component original) {
       return NameProtectModule.protect(original);

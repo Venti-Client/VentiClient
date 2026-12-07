@@ -7,7 +7,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.KeyMapping;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 //?} else {
@@ -21,7 +21,7 @@ public final class Fapi {
    }
 
    public static KeyMapping registerKey(KeyMapping key) {
-      //? if >=26.2 {
+      //? if >=26.1 {
       return KeyMappingHelper.registerKeyMapping(key);
       //?} else {
       /*return KeyBindingHelper.registerKeyBinding(key);
@@ -29,7 +29,7 @@ public final class Fapi {
    }
 
    public static LiteralArgumentBuilder<FabricClientCommandSource> literal(String name) {
-      //? if >=26.2 {
+      //? if >=26.1 {
       return ClientCommands.literal(name);
       //?} else {
       /*return ClientCommandManager.literal(name);
@@ -37,7 +37,7 @@ public final class Fapi {
    }
 
    public static <T> RequiredArgumentBuilder<FabricClientCommandSource, T> argument(String name, ArgumentType<T> type) {
-      //? if >=26.2 {
+      //? if >=26.1 {
       return ClientCommands.argument(name, type);
       //?} else {
       /*return ClientCommandManager.argument(name, type);

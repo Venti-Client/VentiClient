@@ -6,7 +6,7 @@ import dev.venti.compat.Mc;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
 /*import net.minecraft.client.gui.GuiGraphics;
@@ -80,7 +80,7 @@ final class WeatherToast implements Toast {
       }
    }
 
-   //? if >=26.2 {
+   //? if >=26.1 {
    @Override
    public void extractRenderState(GuiGraphicsExtractor raw, Font font, long visibleFor) {
    //?} else {

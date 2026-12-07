@@ -65,7 +65,7 @@ public final class Mc {
    }
 
    public static long dayTime(Level level) {
-      //? if >=26.2 {
+      //? if >=26.1 {
       return level.getOverworldClockTime();
       //?} else {
       /*return level.getDayTime();
@@ -73,7 +73,7 @@ public final class Mc {
    }
 
    public static void chatMessage(Component message) {
-      //? if >=26.2 {
+      //? if >=26.1 {
       chat().addClientSystemMessage(message);
       //?} else {
       /*chat().addMessage(message);
@@ -99,7 +99,9 @@ public final class Mc {
    public static boolean panoramic() {
       //? if >=26.2 {
       return mc().gameRenderer.mainCamera().isPanoramicMode();
-      //?} else {
+      //?} elif >=26.1 {
+      /*return mc().gameRenderer.getMainCamera().isPanoramicMode();
+      *///?} else {
       /*return mc().gameRenderer.isPanoramicMode();
       *///?}
    }
@@ -108,7 +110,7 @@ public final class Mc {
       //? if >=26.3 {
       /*      com.mojang.blaze3d.systems.GpuDevice device = com.mojang.blaze3d.systems.RenderSystem.tryGetDevice();
       return device != null && "OpenGL".equals(device.getDeviceInfo().backendName());
-      *///?} elif >=26.2 {
+      *///?} elif >=26.1 {
       return mc().getWindow() != null && mc().getWindow().backend() instanceof com.mojang.blaze3d.opengl.GlBackend;
       //?} else {
       /*return true;

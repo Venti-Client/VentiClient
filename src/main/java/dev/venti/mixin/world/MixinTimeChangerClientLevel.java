@@ -5,7 +5,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-//? if >=26.2 {
+//? if >=26.1 {
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.client.ClientClockManager;
 //?} else {
@@ -25,7 +25,7 @@ public abstract class MixinTimeChangerClientLevel {
       return timeChanger == null ? ticks : timeChanger.shownDayTime();
    }
 }
-*///?} elif >=26.2 {
+*///?} elif >=26.1 {
 @Mixin({ClientClockManager.class})
 public abstract class MixinTimeChangerClientLevel {
 

@@ -1,4 +1,4 @@
-//? if <26.2 {
+//? if <26.1 {
 /*package dev.venti.mixin.waypoints;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;

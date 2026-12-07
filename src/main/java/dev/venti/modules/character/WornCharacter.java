@@ -20,7 +20,7 @@ public final class WornCharacter {
       this.decal = RenderTypes.entityTranslucent(texture);
       //? if >=26.3 {
       /*      this.ghost = RenderTypes.entityTranslucentCull(texture);
-      *///?} elif >=26.2 {
+      *///?} elif >=26.1 {
       this.ghost = RenderTypes.entityTranslucentCullItemTarget(texture);
       //?} else {
       /*this.ghost = RenderTypes.itemEntityTranslucentCull(texture);

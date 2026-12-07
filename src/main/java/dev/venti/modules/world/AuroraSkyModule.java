@@ -17,7 +17,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.renderer.state.level.SkyRenderState;
 //?} else {
 /*import net.minecraft.client.renderer.state.SkyRenderState;

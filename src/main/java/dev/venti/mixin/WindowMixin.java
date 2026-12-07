@@ -12,7 +12,10 @@ import dev.venti.compat.Mc;
 *///?} elif >=26.2 {
 import com.mojang.blaze3d.systems.GpuSurface;
 import dev.venti.compat.Mc;
-//?} else {
+//?} elif >=26.1 {
+/*import com.mojang.blaze3d.systems.GpuDevice;
+import dev.venti.compat.Mc;
+*///?} else {
 /*import com.mojang.blaze3d.platform.Window;
 *///?}
 
@@ -39,7 +42,18 @@ public abstract class WindowMixin {
       }
    }
 }
-//?} else {
+//?} elif >=26.1 {
+/*@Mixin(GpuDevice.class)
+public abstract class WindowMixin {
+   @Inject(method = "presentFrame()V", at = @At("HEAD"))
+   private void venti$beforeSwap(CallbackInfo ci) {
+      if (Mc.openGl()) {
+         StreamOverlay.endFrame();
+         ImGuiManager.getInstance().renderIfActive();
+      }
+   }
+}
+*///?} else {
 /*@Mixin(Window.class)
 public abstract class WindowMixin {
    @Inject(method = "updateDisplay", at = @At("HEAD"))

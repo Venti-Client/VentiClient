@@ -1,7 +1,7 @@
 package dev.venti.mixin;
 
 import dev.venti.modules.staff.StaffHelperModule;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 //?} else {
 /*import net.minecraft.client.GuiMessage;

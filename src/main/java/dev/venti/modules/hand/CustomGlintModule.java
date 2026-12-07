@@ -14,7 +14,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
 //?} else {
 /*import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -35,7 +35,7 @@ public final class CustomGlintModule extends Module {
    private final NumberSetting intensity = this.add("intensity", new NumberSetting("Intensity", 1.0F, 0.05F, 1.0F).step(0.05F));
    private final NumberSetting speed = this.add("speed", new NumberSetting("Speed", 1.0F, 0.1F, 4.0F).step(0.1F));
    private final NumberSetting patternSize = this.add("pattern-size", new NumberSetting("Pattern Size", 1.0F, 0.25F, 4.0F).step(0.25F));
-   //? if >=26.2 {
+   //? if >=26.1 {
    private final GlintTexture items = new GlintTexture(ItemFeatureRenderer.ENCHANTED_GLINT_ITEM);
    private final GlintTexture armor = new GlintTexture(ItemFeatureRenderer.ENCHANTED_GLINT_ARMOR);
    //?} else {

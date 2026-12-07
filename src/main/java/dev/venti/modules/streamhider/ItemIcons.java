@@ -8,7 +8,17 @@ import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 import net.minecraft.world.level.block.BeaconBeamBlock;
 import net.minecraft.world.level.block.HalfTransparentBlock;
 import net.minecraft.world.level.block.NetherPortalBlock;
-//?} else {
+//?} elif >=26.1 {
+/*import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.Projection;
+import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.world.level.block.BeaconBeamBlock;
+import net.minecraft.world.level.block.HalfTransparentBlock;
+import net.minecraft.world.level.block.NetherPortalBlock;
+*///?} else {
 /*import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import net.minecraft.client.renderer.CachedOrthoProjectionMatrixBuffer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -85,7 +95,12 @@ public final class ItemIcons {
    //? if >=26.2 {
    private static ProjectionMatrixBuffer projection;
    private static final Projection ORTHO = new Projection();
-   //?} else {
+   //?} elif >=26.1 {
+   /*private static ProjectionMatrixBuffer projection;
+   private static final Projection ORTHO = new Projection();
+   private static FeatureRenderDispatcher features;
+   private static BufferSource buffers;
+   *///?} else {
    /*private static CachedOrthoProjectionMatrixBuffer projection;
    private static FeatureRenderDispatcher features;
    private static BufferSource buffers;
@@ -297,7 +312,7 @@ public final class ItemIcons {
    }
 
    private static boolean seeThrough(Item item) {
-      //? if >=26.2 {
+      //? if >=26.1 {
       return item instanceof BlockItem block
          && (block.getBlock() instanceof BeaconBeamBlock || block.getBlock() instanceof HalfTransparentBlock || block.getBlock() instanceof NetherPortalBlock);
       //?} else {
@@ -363,7 +378,22 @@ public final class ItemIcons {
       if (submits == null) {
          submits = new SubmitNodeStorage();
       }
-      //?} else {
+      //?} elif >=26.1 {
+      /*if (features == null) {
+         buffers = MultiBufferSource.immediate(new ByteBufferBuilder(262144));
+         submits = new SubmitNodeStorage();
+         features = new FeatureRenderDispatcher(
+            submits,
+            mc.getModelManager(),
+            buffers,
+            mc.getAtlasManager(),
+            mc.renderBuffers().outlineBufferSource(),
+            mc.renderBuffers().crumblingBufferSource(),
+            mc.font,
+            mc.gameRenderer.getGameRenderState()
+         );
+      }
+      *///?} else {
       /*if (features == null) {
          buffers = MultiBufferSource.immediate(new ByteBufferBuilder(262144));
          submits = new SubmitNodeStorage();
@@ -403,7 +433,16 @@ public final class ItemIcons {
          RenderSystem.setProjectionMatrix(projection.getBuffer(ORTHO), ProjectionType.ORTHOGRAPHIC);
          Entry light = model.usesBlockLight() ? Entry.ITEMS_3D : Entry.ITEMS_FLAT;
          mc.gameRenderer.lighting().setupFor(light);
-         //?} else {
+         //?} elif >=26.1 {
+         /*if (projection == null) {
+            projection = new ProjectionMatrixBuffer("Venti icons");
+         }
+
+         ORTHO.setupOrtho(-1000.0F, 1000.0F, side, side, true);
+         RenderSystem.setProjectionMatrix(projection.getBuffer(ORTHO), ProjectionType.ORTHOGRAPHIC);
+         Entry light = model.usesBlockLight() ? Entry.ITEMS_3D : Entry.ITEMS_FLAT;
+         mc.gameRenderer.getLighting().setupFor(light);
+         *///?} else {
          /*if (projection == null) {
             projection = new CachedOrthoProjectionMatrixBuffer("Venti icons", -1000.0F, 1000.0F, true);
          }

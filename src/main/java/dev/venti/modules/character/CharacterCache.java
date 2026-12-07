@@ -42,7 +42,7 @@ final class CharacterCache {
    static void listen() {
       if (!listening) {
          listening = true;
-         //? if >=26.2 {
+         //? if >=26.1 {
          ResourceLoader.get(PackType.CLIENT_RESOURCES)
             .registerReloadListener(Identifier.fromNamespaceAndPath("venti", "character_textures"), (ResourceManagerReloadListener)manager -> releaseTextures());
          //?} else {

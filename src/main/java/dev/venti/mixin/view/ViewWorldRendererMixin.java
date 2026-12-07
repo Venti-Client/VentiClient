@@ -28,7 +28,21 @@ public abstract class ViewWorldRendererMixin {
       }
    }
 }
-//?} else {
+//?} elif >=26.1 {
+/*@Mixin(LevelRenderer.class)
+public abstract class ViewWorldRendererMixin {
+   @Inject(
+      method = "extractEntity(Lnet/minecraft/world/entity/Entity;F)Lnet/minecraft/client/renderer/entity/state/EntityRenderState;",
+      at = @At("RETURN")
+   )
+   private void venti$hideEntityFire(Entity entity, float tickProgress, CallbackInfoReturnable<EntityRenderState> cir) {
+      EntityRenderState state = cir.getReturnValue();
+      if (state != null && NoRenderModule.hideEntityFire()) {
+         state.displayFireAnimation = false;
+      }
+   }
+}
+*///?} else {
 /*@Mixin(LevelRenderer.class)
 public abstract class ViewWorldRendererMixin {
    @Inject(method = "doesMobEffectBlockSky(Lnet/minecraft/client/Camera;)Z", at = @At("HEAD"), cancellable = true)

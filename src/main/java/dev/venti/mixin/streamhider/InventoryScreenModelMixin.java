@@ -9,7 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-//? if >=26.2 {
+//? if >=26.1 {
 @Mixin(InventoryScreen.class)
 public abstract class InventoryScreenModelMixin {
    @WrapOperation(

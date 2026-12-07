@@ -19,7 +19,9 @@ public final class VentiMixinPlugin implements IMixinConfigPlugin {
       "dev.venti.mixin.view", List.of("ViewNoRenderRainTickMixin"),
       "dev.venti.mixin.hand", List.of("MixinHandAuraGameRenderer")
    );
-   //?} else {
+   //?} elif >=26.1 {
+   /*private static final Map<String, List<String>> VERSION_MIXINS = Map.of();
+   *///?} else {
    /*private static final Map<String, List<String>> VERSION_MIXINS = Map.of(
       "dev.venti.mixin.waypoints", List.of("MixinWaypointsWorldRenderer"),
       "dev.venti.mixin.world", List.of("MixinBlockOverlayLevelRenderer", "MixinWorldVisualsRenderer")
