@@ -166,6 +166,16 @@ public final class VentiChat {
       return withFont(style, java.util.Arrays.asList(FONTS).indexOf(fontName), bold);
    }
 
+   public static Style popupStyle(Style style, String fontName, boolean bold) {
+      int font = java.util.Arrays.asList(FONTS).indexOf(fontName);
+      if (font <= 0 || font >= FONT_FILES.length) {
+         return style.withBold(bold);
+      }
+
+      String file = bold && FONT_FILES[font][1] != null ? FONT_FILES[font][1] : FONT_FILES[font][0];
+      return style.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("venti", "popup_" + file.substring(5))));
+   }
+
    private static Style withFont(Style style, int font, boolean bold) {
       if (font <= 0 || font >= FONT_FILES.length) {
          return style;

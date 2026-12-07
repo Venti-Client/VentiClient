@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 final class CooldownTray {
-   private static final int READY_MARK = 0xFF7FD4FF;
+   private static final int READY_MARK = 0xFF6EE7A0;
    private static final int READY_INK = 0xFF0B2230;
    private static final float APPEAR_TIME = 0.18F;
    private static final float READY_TIME = 0.45F;
@@ -543,27 +543,30 @@ final class CooldownTray {
       float glow = slot.ready;
       float stroke = Math.max(1.0F, 1.5F * s);
       if (glow > 0.0F) {
-         float grow = (1.0F - glow) * 6.0F * s;
+         float grow = (1.0F - glow) * 7.0F * s;
+         dl.addRectFilled(tx - grow, ty - grow, tx + tile + grow, ty + tile + grow, HudGlyphs.ink(READY_MARK, a * glow * 0.22F), r + grow);
          dl.addRect(tx - grow, ty - grow, tx + tile + grow, ty + tile + grow, HudGlyphs.ink(READY_MARK, a * glow * 0.85F), r + grow, 0, stroke);
       }
 
-      dl.addRectFilled(tx, ty, tx + tile, ty + tile, HudChrome.scaleAlpha(0x26FFFFFF, a), r);
+      int base = ready ? HudChrome.abgr(READY_MARK) & 0xFFFFFF | 0x2E000000 : 0x22FFFFFF;
+      dl.addRectFilled(tx, ty, tx + tile, ty + tile, HudChrome.scaleAlpha(base, a), r);
       int icon = (int)GameIcons.pixels(16.0F * s);
-      drawItem(dl, slot, cx - icon * 0.5F, cy - icon * 0.5F, icon, s, a);
       float left = ready ? 0.0F : fraction(slot);
+      drawItem(dl, slot, cx - icon * 0.5F, cy - icon * 0.5F, icon, s, a * (ready ? 1.0F : 0.85F));
       if (left > 0.0F) {
-         wedge(dl, cx, cy, half - 0.5F, Math.max(0.0F, r - 0.5F), TOP + TAU * (1.0F - left), TAU * left, HudChrome.scaleAlpha(0x99000000, a));
+         wedge(dl, cx, cy, half - 0.5F, Math.max(0.0F, r - 0.5F), TOP + TAU * (1.0F - left), TAU * left, HudChrome.scaleAlpha(0xA6000000, a));
       }
 
-      if (ready || glow > 0.0F) {
-         float tint = Math.max(ready ? 0.2F : 0.0F, glow * 0.55F);
-         dl.addRectFilled(tx, ty, tx + tile, ty + tile, HudGlyphs.ink(READY_MARK, a * tint), r);
+      int border = ready ? HudChrome.abgr(READY_MARK) : HudChrome.mix(accent | 0xFF000000, HudChrome.abgr(READY_MARK), glow);
+      dl.addRect(tx, ty, tx + tile, ty + tile, HudChrome.scaleAlpha(border, a * (ready ? 0.9F : 1.0F)), r, 0, stroke);
+      if (!ready && left > 0.0F) {
+         float bw = (tile - 2.0F * r) * left;
+         float by = ty + tile - Math.max(1.0F, 1.5F * s);
+         dl.addRectFilled(tx + r, by, tx + r + bw, ty + tile, HudChrome.scaleAlpha(HudChrome.lift(accent | 0xFF000000, 0.25F), a));
       }
 
-      int border = HudChrome.mix(accent | 0xFF000000, HudChrome.abgr(READY_MARK), ready ? 1.0F : glow);
-      dl.addRect(tx, ty, tx + tile, ty + tile, HudChrome.scaleAlpha(border, a), r, 0, stroke);
       if (ready) {
-         HudGlyphs.vee(dl, cx, cy, tile * 0.4F, HudGlyphs.ink(READY_MARK, a));
+         badge(dl, tx + tile - 1.5F * s, ty + 1.5F * s, Math.max(4.0F, 5.5F * s), a);
       } else {
          ImFont font = valueFont();
          int px = valuePx(s);
@@ -583,6 +586,12 @@ final class CooldownTray {
             HudChrome.text(dl, label, px, Math.round(cx - nw * 0.5F), ty + tile + Math.round(3.0F * s), color, name, guard);
          }
       }
+   }
+
+   private static void badge(ImDrawList dl, float cx, float cy, float r, float a) {
+      dl.addCircleFilled(cx, cy, r + 1.5F, HudChrome.scaleAlpha(0xE0101010, a), 20);
+      dl.addCircleFilled(cx, cy, r, HudGlyphs.ink(READY_MARK, a), 20);
+      HudGlyphs.vee(dl, cx, cy + r * 0.05F, r * 1.05F, HudGlyphs.ink(READY_INK, a));
    }
 
    private static void wedge(ImDrawList dl, float cx, float cy, float half, float r, float from, float sweep, int abgr) {
@@ -677,28 +686,36 @@ final class CooldownTray {
          dl.addRect(cx - grow, cy - grow, cx + cw + grow, cy + ch + grow, HudGlyphs.ink(READY_MARK, a * glow * 0.8F), r + grow, 0, Math.max(1.0F, 1.5F * s));
       }
 
-      int fill = ready ? HudChrome.abgr(READY_MARK) & 0xFFFFFF | 0xF2000000 : surface;
-      HudChrome.card(dl, fill, cx, cy, cw, ch, r, a, shadow, s);
-      if (!ready) {
+      HudChrome.card(dl, surface, cx, cy, cw, ch, r, a, shadow, s);
+      int mark = HudChrome.abgr(READY_MARK);
+      if (ready) {
+         dl.addRectFilled(cx, cy, cx + cw, cy + ch, HudChrome.scaleAlpha(mark & 0xFFFFFF | 0xFF000000, a * 0.16F), r);
+         dl.addRect(cx, cy, cx + cw, cy + ch, HudChrome.scaleAlpha(mark, a * 0.85F), r, 0, Math.max(1.0F, 1.2F * s));
+      } else {
          float left = fraction(slot);
          if (left > 0.0F) {
             dl.pushClipRect(cx, cy, cx + cw * left, cy + ch, true);
-            dl.addRectFilled(cx, cy, cx + cw, cy + ch, HudChrome.scaleAlpha(solid, a * 0.34F), r);
+            dl.addRectFilled(cx, cy, cx + cw, cy + ch, HudChrome.scaleAlpha(solid, a * 0.28F), r);
+            float lineH = Math.max(1.0F, 2.0F * s);
+            dl.addRectFilled(cx, cy + ch - lineH, cx + cw, cy + ch, HudChrome.scaleAlpha(HudChrome.lift(solid, 0.3F), a), r, 192);
             dl.popClipRect();
          }
 
-         dl.addRect(cx, cy, cx + cw, cy + ch, HudChrome.scaleAlpha(solid, a * 0.55F), r, 0, 1.0F);
+         dl.addRect(cx, cy, cx + cw, cy + ch, HudChrome.scaleAlpha(solid, a * 0.5F), r, 0, 1.0F);
       }
 
       int icon = (int)GameIcons.pixels(16.0F * s);
       float ix = cx + Math.round(5.0F * s);
-      drawItem(dl, slot, ix, cy + Math.round((ch - icon) * 0.5F), icon, s, a);
+      float iy = cy + Math.round((ch - icon) * 0.5F);
+      drawItem(dl, slot, ix, iy, icon, s, a);
       float tx = ix + icon + Math.round(4.0F * s);
       ImFont font = valueFont();
       int px = valuePx(s);
       if (ready) {
-         float vh = px * 0.8F;
-         HudGlyphs.vee(dl, tx + vh * 0.5F + 2.0F * s, cy + ch * 0.5F, vh, HudGlyphs.ink(READY_INK, a));
+         ImFont label = labelFont();
+         int lp = HudChrome.px(13.0F, s);
+         float vy = Math.round(cy + (ch - HudChrome.ascent(label, lp) * 1.25F) * 0.5F);
+         HudChrome.text(dl, label, lp, tx, vy, HudGlyphs.ink(READY_MARK, a), "Ready", HudChrome.needsTextGuard(surface));
       } else {
          String value = seconds(slot.remaining / this.tickRate, true);
          float vy = Math.round(cy + (ch - HudChrome.ascent(font, px) * 1.25F) * 0.5F);

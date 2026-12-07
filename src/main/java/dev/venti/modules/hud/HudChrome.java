@@ -38,6 +38,16 @@ final class HudChrome {
       return a << 24 | r << 16 | g << 8 | b;
    }
 
+   static int wave(int fromAbgr, int toAbgr, float t) {
+      float k = t - (float)Math.floor(t);
+      k = k < 0.5F ? k * 2.0F : 2.0F - k * 2.0F;
+      return mix(fromAbgr, toAbgr, k);
+   }
+
+   static int lift(int abgr, float k) {
+      return mix(abgr, abgr | 0x00FFFFFF, k);
+   }
+
    static void card(ImDrawList dl, int fill, float x, float y, float w, float h, float r, float alpha, boolean shadow, float scale) {
       if (!(alpha <= 0.001F)) {
          if (shadow) {

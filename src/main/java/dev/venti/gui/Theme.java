@@ -69,6 +69,10 @@ public final class Theme extends Module {
       return this.guiStyle.is("Panels");
    }
 
+   public int accent2Argb() {
+      return this.accent2.argb() | 0xFF000000;
+   }
+
    public boolean oldGui() {
       return this.oldGui.get();
    }

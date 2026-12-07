@@ -24,15 +24,12 @@ public final class StaffMatcher {
    private static final String[] BUILT_IN_THREATS = {
       "xlf", "xvyy lbhefrys|hefrys|lbfrys|lnfrys|hfrys|lbhefryirf", "xvyy lbhe|he|lb frys", "arpx lbhefrys|hefrys|lbfrys",
       "unat lbhefrys|hefrys|lbfrys", "hanyvir lbhefrys|hefrys|lbfrys", "qevax oyrnpu", "fyvg lbhe|he jevfg", "tb pbzzvg fhvpvqr|fhpvqr",
-      "qvr vey", "qvr va erny yvsr", "xvyy|zheqre|fgno|fubbg|uheg|orng|fgenatyr|encr lbh|h|ln vey",
-      "xvyy|zheqre|fgno|fubbg|uheg|orng lbh|h|ln va erny yvsr",
-      "xvyy|zheqre|fgno|fubbg|uheg lbhe|he snzvyl|zbz|zbgure|qnq|sngure|fvfgre|oebgure|xvqf", "encr lbh|h|ln|lbhe|he", "svaq lbh|h|ln vey",
-      "svaq lbh|h|ln naq xvyy|uheg|zheqre|fgno|encr lbh|h|ln", "fubj hc ng lbhe|he ubhfr|ubzr|qbbe|fpubby",
-      "chyy hc gb|ng lbhe|he ubhfr|ubzr|fpubby", "xabj jurer lbh|h|ln yvir|fgnl", "svaq|sbhaq jurer lbh|h|ln yvir|fgnl",
-      "xabj|tbg|unir lbhe|he nqqerff|nqerff|nqql|vc|ybpngvba", "yrnx* lbhe|he nqqerff|nqerff|nqql|vc|vasb|ybpngvba|snpr|cvpf",
-      "cbfg* lbhe|he nqqerff|nqerff|nqql|vc", "qbk* lbh|h|ln|lbhe|he", "genpx|genpr lbhe|he vc|nqqerff|nqerff|ybpngvba|ubhfr",
-      "fjng* lbh|h|ln|lbhe|he", "trg lbh|h|ln fjnggrq", "qqbf* lbh|h|ln|lbhe|he", "qqbf* gur|guvf freire|argjbex|frei",
-      "obbg* lbh|h|ln bss|bssyvar", "uvg lbh|h|ln bssyvar", "penfu lbhe|he vagrearg|jvsv|ebhgre"
+      "xvyy|zheqre|fgno|fubbg|fgenatyr|encr lbh|h|ln vey", "xvyy|zheqre|fgno|fubbg lbh|h|ln va erny yvsr",
+      "xvyy|zheqre|fgno|fubbg lbhe|he snzvyl|zbz|zbgure|qnq|sngure|fvfgre|oebgure|xvqf", "encr lbh|h|ln|lbhe|he",
+      "svaq lbh|h|ln naq xvyy|zheqre|fgno|encr lbh|h|ln", "fubj hc ng lbhe|he ubhfr|ubzr|qbbe|fpubby",
+      "xabj|tbg|unir lbhe|he vc|nqqerff|nqerff|nqql|ybpngvba", "yrnx* lbhe|he nqqerff|nqerff|nqql|vc|ybpngvba|snpr|cvpf",
+      "cbfg* lbhe|he nqqerff|nqerff|nqql|vc", "qbk* lbh|h|ln|lbhe|he", "fjng* lbh|h|ln|lbhe|he", "trg lbh|h|ln fjnggrq",
+      "qqbf* lbh|h|ln|lbhe|he", "qqbf* gur|guvf freire|argjbex|frei"
    };
    private static final String[] BUILT_IN_ALLOW = {
       "favttre", "avttneq", "avtty", "ergneqnag", "fcvpx", "pbbaubhaq", "fphagubecr"

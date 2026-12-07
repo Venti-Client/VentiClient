@@ -18,15 +18,15 @@ import net.minecraft.world.entity.player.Player;
 @Environment(EnvType.CLIENT)
 public final class KillstreakModule extends PopupModule implements KillTracker.Listener {
    private final ModeSetting style = this.add("title-style", new ModeSetting("Title Style", "Count", "Count", "Names"));
-   private final StringSetting titleText = this.add("title-text", new StringSetting("Title Text", "{streak} KILLSTREAK"));
+   private final StringSetting titleText = this.add("popup-title", new StringSetting("Title Text", "{streak} kill streak"));
    private final StringListSetting names = this.add(
-      "streak-names", new StringListSetting("Streak Names", "KILL", "DOUBLE KILL", "TRIPLE KILL", "QUAD KILL", "RAMPAGE", "UNSTOPPABLE", "DOMINATING", "GODLIKE")
+      "streak-titles", new StringListSetting("Streak Names", "First blood", "Double kill", "Triple kill", "Quad kill", "Rampage", "Unstoppable", "Dominating", "Godlike")
    );
    private final NumberSetting minimum = this.add("minimum", new NumberSetting("Minimum Streak", 1.0F, 1.0F, 10.0F).step(1.0F));
    private final BooleanSetting playersOnly = this.add("players-only", new BooleanSetting("Players Only", true));
    private final BooleanSetting resetOnDeath = this.add("reset-on-death", new BooleanSetting("Reset On Death", true));
    private final BooleanSetting showVictim = this.add("show-victim", new BooleanSetting("Show Subtitle", true));
-   private final StringSetting subtitle = this.add("subtitle", new StringSetting("Subtitle", "You killed {victim}!"));
+   private final StringSetting subtitle = this.add("popup-subtitle", new StringSetting("Subtitle", "You took out {victim}"));
    private final BooleanSetting risingPitch = this.add("rising-pitch", new BooleanSetting("Higher Ding Each Kill", true));
    private int streak;
 
@@ -91,7 +91,7 @@ public final class KillstreakModule extends PopupModule implements KillTracker.L
       String head = this.titleText.get();
       if (this.style.is("Names")) {
          List<String> list = this.names.get().stream().filter(name -> !name.isBlank()).toList();
-         head = list.isEmpty() ? "{streak} KILLSTREAK" : list.get(Math.min(count, list.size()) - 1);
+         head = list.isEmpty() ? "{streak} kill streak" : list.get(Math.min(count, list.size()) - 1);
       }
 
       head = fill(head, count, victim);

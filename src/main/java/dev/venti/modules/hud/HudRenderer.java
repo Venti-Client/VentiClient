@@ -461,7 +461,7 @@ public final class HudRenderer {
    }
 
    private static float rowWidth(float nameW, float s) {
-      return Math.round(12.0F * s + nameW);
+      return Math.round(17.0F * s + nameW);
    }
 
    private HudRenderer.ListPlan planModuleList(HudLayoutStore.HudElementState state, boolean editMode, float dt) {
@@ -537,6 +537,27 @@ public final class HudRenderer {
          this.drawRows(dl, steps, fill(state), x, y, w, h, rowsRadius(s), s, shadow);
          float textInset = (float)Math.floor((rowFull - t.textPx()) * 0.5F);
          float pad = 6.0F * s;
+         float bar = Math.max(2.0F, Math.round(2.5F * s));
+         float barPad = pad + bar + 3.0F * s;
+         int count = plan.rows().size();
+
+         for (HudRenderer.Step q : steps) {
+            if (q.item() < 0) {
+               continue;
+            }
+
+            int tone = this.rowTone(q.item(), count);
+            float glowW = (q.r() - q.l()) * 0.7F;
+            int strong = HudChrome.scaleAlpha(tone, q.alpha() * 0.22F);
+            int clear = HudChrome.scaleAlpha(tone, 0.0F);
+            if (right) {
+               dl.addRectFilledMultiColor(q.r() - glowW, q.t(), q.r(), q.b(), clear, strong, strong, clear);
+               dl.addRectFilled(q.r() - bar, q.t(), q.r(), q.b(), HudChrome.scaleAlpha(tone, q.alpha()));
+            } else {
+               dl.addRectFilledMultiColor(q.l(), q.t(), q.l() + glowW, q.b(), strong, clear, clear, strong);
+               dl.addRectFilled(q.l(), q.t(), q.l() + bar, q.b(), HudChrome.scaleAlpha(tone, q.alpha()));
+            }
+         }
 
          for (HudRenderer.Step q : steps) {
             if (q.item() < 0) {
@@ -555,15 +576,16 @@ public final class HudRenderer {
             } else {
                ModuleListRows.Row row = plan.rows().get(q.item());
                float stepH = q.b() - q.t();
-               float tx = right ? q.r() - pad - row.nameW() : q.l() + pad;
+               float tx = right ? q.r() - barPad - row.nameW() : q.l() + barPad;
                float ty = q.t() + textInset - (rowFull - stepH) * 0.5F;
                boolean clip = stepH < rowFull - 0.5F;
                if (clip) {
                   dl.pushClipRect(q.l(), q.t(), q.r(), q.b(), true);
                }
 
+               int ink = HudChrome.lift(this.rowTone(q.item(), count), 0.55F);
                HudChrome.text(
-                  dl, t.text(), t.textPx(), Math.round(tx), Math.round(ty), HudChrome.scaleAlpha(-1, a * row.anim() * row.anim()), row.module().name(), true
+                  dl, t.text(), t.textPx(), Math.round(tx), Math.round(ty), HudChrome.scaleAlpha(ink, a * row.anim() * row.anim()), row.module().name(), true
                );
                if (clip) {
                   dl.popClipRect();
@@ -728,8 +750,8 @@ public final class HudRenderer {
          float w = editMode ? 8.0F * s * 2.0F + HudChrome.width(t.label(), t.labelPx(), "No keys bound") : 1.0F;
          return new HudRenderer.HotkeyPlan(lines, t, (float)Math.round(w), (float)Math.round(rowFull));
       } else {
-         float rows = this.hotkeyNameColumn + 16.0F * s + keycapWidth(this.hotkeyKeyColumn, s);
-         float target = 8.0F * s * 2.0F + Math.max(this.hotkeyHeaderW, rows);
+         float rows = 12.0F * s + this.hotkeyNameColumn + 16.0F * s + keycapWidth(this.hotkeyKeyColumn, s);
+         float target = 8.0F * s * 2.0F + Math.max(this.hotkeyHeaderW + 52.0F * s, rows);
          float w = this.slot("hotkeys", t.textPx(), (float)Math.ceil(target), dt);
          return new HudRenderer.HotkeyPlan(lines, t, (float)Math.round(w), (float)Math.round(20.0F * s + rowFull * lines.size()));
       }
@@ -806,15 +828,46 @@ public final class HudRenderer {
             HudRenderer.Step head = steps.get(0);
             float countTop = head.t() + (float)Math.floor((head.b() - head.t() - t.textPx()) * 0.5F);
             float labelTop = countTop + HudChrome.baselineOffset(t.text(), t.textPx(), t.label(), t.labelPx());
-            HudChrome.text(dl, t.label(), t.labelPx(), x + pad, labelTop, HudChrome.scaleAlpha(HudChrome.TEXT_LABEL, a), "HOTKEYS", true);
+            int accent = this.hudAccent();
+            int accent2 = this.hudAccent2();
+            float dotR = 3.0F * s;
+            float dotY = head.t() + (head.b() - head.t()) * 0.5F;
+            dl.addCircleFilled(x + pad + dotR, dotY, dotR * 2.2F, HudChrome.scaleAlpha(accent, a * 0.18F), 16);
+            dl.addCircleFilled(x + pad + dotR, dotY, dotR, HudChrome.scaleAlpha(HudChrome.wave(accent, accent2, this.wavePhase()), a), 16);
+            HudChrome.text(dl, t.label(), t.labelPx(), x + pad + dotR * 2.0F + 6.0F * s, labelTop, HudChrome.scaleAlpha(HudChrome.lift(accent, 0.55F), a), "HOTKEYS", true);
+            int onCount = 0;
+            for (HudRenderer.HotkeyLine each : plan.lines()) {
+               if (each.on()) {
+                  onCount++;
+               }
+            }
+
+            String tally = onCount + "/" + plan.lines().size();
+            float tallyW = HudChrome.width(t.label(), t.labelPx(), tally);
+            HudChrome.text(dl, t.label(), t.labelPx(), x + w - pad - tallyW, labelTop, HudChrome.scaleAlpha(HudChrome.TEXT_LABEL, a * 0.8F), tally, true);
+            float lineY = Math.round(head.b() - 1.0F);
+            dl.addRectFilledMultiColor(
+               x + pad, lineY, x + w - pad, lineY + 1.0F,
+               HudChrome.scaleAlpha(accent, a * 0.7F), HudChrome.scaleAlpha(accent2, a * 0.15F), HudChrome.scaleAlpha(accent2, a * 0.15F), HudChrome.scaleAlpha(accent, a * 0.7F)
+            );
             float capW = keycapWidth(this.hotkeyKeyColumn, s);
             float textInset = (float)Math.floor((rowFull - t.textPx()) * 0.5F);
 
             for (int i = 1; i < steps.size(); i++) {
                HudRenderer.Step q = steps.get(i);
                HudRenderer.HotkeyLine line = plan.lines().get(q.item());
+               float stateR = 2.5F * s;
+               float stateX = q.l() + pad + stateR;
+               float stateY = (q.t() + q.b()) * 0.5F;
+               if (line.on()) {
+                  dl.addCircleFilled(stateX, stateY, stateR * 2.0F, HudChrome.scaleAlpha(HudChrome.abgr(0xFF6EE7A0), a * 0.16F), 16);
+                  dl.addCircleFilled(stateX, stateY, stateR, HudChrome.scaleAlpha(HudChrome.abgr(0xFF6EE7A0), a), 16);
+               } else {
+                  dl.addCircle(stateX, stateY, stateR, HudChrome.scaleAlpha(HudChrome.TEXT_LABEL, a * 0.7F), 16, Math.max(1.0F, s));
+               }
+
                HudChrome.text(
-                  dl, t.text(), t.textPx(), q.l() + pad, q.t() + textInset, HudChrome.scaleAlpha(line.on() ? -1 : HudChrome.TEXT_LABEL, a), line.name(), true
+                  dl, t.text(), t.textPx(), q.l() + pad + stateR * 2.0F + 7.0F * s, q.t() + textInset, HudChrome.scaleAlpha(line.on() ? -1 : HudChrome.TEXT_LABEL, a), line.name(), true
                );
                this.drawKeycap(dl, t, line, q.r() - pad, (q.t() + q.b()) * 0.5F, capW, s, a);
             }
@@ -827,15 +880,27 @@ public final class HudRenderer {
       float l = Math.round(right - capW);
       float top = Math.round(centerY - capH * 0.5F);
       float r = Math.min(hudRounding(), 4.0F) * s;
-      dl.addRectFilled(l, top, l + capW, top + capH, HudChrome.scaleAlpha(452984831, a), r);
-      dl.addRect(l, top, l + capW, top + capH, HudChrome.scaleAlpha(402653183, a), r, 0, 1.0F);
+      if (line.on()) {
+         int accent = this.hudAccent();
+         int accent2 = this.hudAccent2();
+         int from = HudChrome.scaleAlpha(accent, a * 0.42F);
+         int to = HudChrome.scaleAlpha(accent2, a * 0.42F);
+         dl.addRectFilled(l, top, l + capW, top + capH, HudChrome.scaleAlpha(accent, a * 0.2F), r);
+         dl.addRectFilledMultiColor(l + 1.0F, top + 1.0F, l + capW - 1.0F, top + capH - 1.0F, from, to, to, from);
+         dl.addRect(l, top, l + capW, top + capH, HudChrome.scaleAlpha(HudChrome.lift(accent, 0.3F), a * 0.9F), r, 0, 1.0F);
+      } else {
+         dl.addRectFilled(l, top, l + capW, top + capH, HudChrome.scaleAlpha(452984831, a), r);
+         dl.addRect(l, top, l + capW, top + capH, HudChrome.scaleAlpha(402653183, a), r, 0, 1.0F);
+         dl.addRectFilled(l + 1.0F, top + capH - Math.max(1.0F, s), l + capW - 1.0F, top + capH - 1.0F, HudChrome.scaleAlpha(0x40000000, a), r);
+      }
+
       HudChrome.text(
          dl,
          t.text(),
          t.labelPx(),
          Math.round(l + (capW - line.keyW()) * 0.5F),
          Math.round(top + capH * 0.5F - this.hotkeyCapMid),
-         HudChrome.scaleAlpha(HudChrome.TEXT_LABEL, a),
+         HudChrome.scaleAlpha(line.on() ? -1 : HudChrome.TEXT_LABEL, a),
          line.key(),
          true
       );
@@ -914,6 +979,19 @@ public final class HudRenderer {
 
    private int hudAccent() {
       return HudChrome.abgr(this.hudModule != null ? this.hudModule.accentArgb() : HudModule.themeAccent());
+   }
+
+   private int hudAccent2() {
+      return HudChrome.abgr(this.hudModule != null ? this.hudModule.accent2Argb() : HudModule.themeAccent2());
+   }
+
+   private float wavePhase() {
+      return this.hudModule != null && this.hudModule.wave() ? (float)(ImGui.getTime() * 0.22) : 0.0F;
+   }
+
+   private int rowTone(int index, int count) {
+      float t = count <= 1 ? 0.0F : index / (float)(count - 1) * 0.5F;
+      return HudChrome.wave(this.hudAccent(), this.hudAccent2(), t + this.wavePhase());
    }
 
    static int fill(HudLayoutStore.HudElementState state) {
@@ -1064,7 +1142,7 @@ public final class HudRenderer {
             oy - e,
             ox + state.width + e,
             oy + state.height + e,
-            HudChrome.scaleAlpha(this.hudAccent(), emphasis),
+            HudChrome.scaleAlpha(HudChrome.wave(this.hudAccent(), this.hudAccent2(), this.wavePhase() + oy * 0.001F), emphasis),
             hudRounding() * scaleOf(state) + e,
             0,
             active ? 1.5F : 1.0F
@@ -1111,9 +1189,11 @@ public final class HudRenderer {
       placed.add(chip);
       float chipX = chip[0];
       float chipY = chip[1];
-      float r = 6.0F * u;
+      float r = chipH * 0.5F;
+      int accent = this.hudAccent();
       dl.addRectFilled(chipX, chipY, chipX + chipW, chipY + chipH, HudChrome.scaleAlpha(HudChrome.CHIP_FILL, a), r);
-      dl.addRect(chipX, chipY, chipX + chipW, chipY + chipH, HudChrome.scaleAlpha(402653183, a), r, 0, 1.0F);
+      dl.addRectFilled(chipX, chipY, chipX + chipW, chipY + chipH, HudChrome.scaleAlpha(accent, a * (state.visible ? 0.16F : 0.05F)), r);
+      dl.addRect(chipX, chipY, chipX + chipW, chipY + chipH, HudChrome.scaleAlpha(state.visible ? accent : 402653183, a * 0.8F), r, 0, 1.0F);
       int textColor = HudChrome.scaleAlpha(HudChrome.TEXT_VALUE, a);
       HudChrome.text(dl, font, size, chipX + padX, chipY + (float)Math.floor((chipH - size) * 0.5F), textColor, label, false);
       float eyeX = chipX + padX + textW + 8.0F * u;

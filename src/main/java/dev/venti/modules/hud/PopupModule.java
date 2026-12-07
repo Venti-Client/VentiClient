@@ -22,10 +22,13 @@ import net.minecraft.sounds.SoundEvents;
 
 @Environment(EnvType.CLIENT)
 public abstract class PopupModule extends Module {
-   private final ModeSetting font = this.add("font", new ModeSetting("Font", "Jersey 10", VentiChat.FONTS));
+   private final ModeSetting font = this.add("popup-font", new ModeSetting("Font", "Manrope", VentiChat.FONTS));
    private final NumberSetting scale = this.add("popup-scale", new NumberSetting("Popup Scale", 1.0F, 0.4F, 2.0F).step(0.05F));
    private final NumberSetting duration = this.add("popup-duration", new NumberSetting("Popup Duration", 2.5F, 1.0F, 6.0F).step(0.25F));
    private final BooleanSetting shadow = this.add("shadow", new BooleanSetting("Text Shadow", true));
+   private final ModeSetting effect = this.add("effect", new ModeSetting("Text Effect", "None", PopupOverlay.EFFECTS));
+   private final BooleanSetting effectSub = this.add("effect-subtitle", new BooleanSetting("Animate Subtitle", true));
+   private final NumberSetting effectSpeed = this.add("effect-speed", new NumberSetting("Effect Speed", 1.0F, 0.4F, 2.5F).step(0.05F));
    private final ColorSetting titleColor;
    private final BooleanSetting gradient = this.add("gradient", new BooleanSetting("Gradient Title", true));
    private final ColorSetting titleColor2;
@@ -42,10 +45,13 @@ public abstract class PopupModule extends Module {
       this.nameColor = this.add("name-color", new ColorSetting("Name Color", highlight));
       this.sound = this.add("sound", new ModeSetting("Sound", defaultSound, "Ding", "Pling", "Chime", "Experience Orb", "Pop", "None"));
       this.titleColor2.visibleWhen(this.gradient::get);
+      this.effectSub.visibleWhen(() -> !this.effect.is("None"));
+      this.effectSpeed.visibleWhen(() -> !this.effect.is("None"));
    }
 
    protected final void groupPopupSettings() {
       this.group("Look/Text", this.font, this.scale, this.duration, this.shadow);
+      this.group("Look/Effect", this.effect, this.effectSub, this.effectSpeed);
       this.group("Look/Colors", this.titleColor, this.gradient, this.titleColor2, this.textColor, this.nameColor);
       this.group("Sound/Sound", this.sound, this.volume);
       this.group("Look/Preview", this.preview);
@@ -54,7 +60,7 @@ public abstract class PopupModule extends Module {
    protected abstract void preview();
 
    protected final MutableComponent title(String text) {
-      Style base = VentiChat.fontStyle(Style.EMPTY, this.font.get(), true).withBold(true);
+      Style base = VentiChat.popupStyle(Style.EMPTY, this.font.get(), true);
       int from = this.titleColor.argb() & 0xFFFFFF;
       if (!this.gradient.get() || text.length() < 2) {
          return Component.literal(text).withStyle(base.withColor(TextColor.fromRgb(from)));
@@ -72,11 +78,11 @@ public abstract class PopupModule extends Module {
    }
 
    protected final MutableComponent text(String text) {
-      return Component.literal(text).withStyle(VentiChat.fontStyle(Style.EMPTY, this.font.get(), false).withColor(TextColor.fromRgb(this.textColor.argb() & 0xFFFFFF)));
+      return Component.literal(text).withStyle(VentiChat.popupStyle(Style.EMPTY, this.font.get(), false).withColor(TextColor.fromRgb(this.textColor.argb() & 0xFFFFFF)));
    }
 
    protected final MutableComponent name(String text) {
-      return Component.literal(text).withStyle(VentiChat.fontStyle(Style.EMPTY, this.font.get(), false).withColor(TextColor.fromRgb(this.nameColor.argb() & 0xFFFFFF)));
+      return Component.literal(text).withStyle(VentiChat.popupStyle(Style.EMPTY, this.font.get(), false).withColor(TextColor.fromRgb(this.nameColor.argb() & 0xFFFFFF)));
    }
 
    protected final MutableComponent template(String template, String key, String value) {
@@ -100,7 +106,7 @@ public abstract class PopupModule extends Module {
    }
 
    protected final void popup(Component title, Component subtitle, float pitch) {
-      PopupOverlay.show(title, subtitle, this.scale.get(), this.duration.get(), this.shadow.get());
+      PopupOverlay.show(title, subtitle, this.scale.get(), this.duration.get(), this.shadow.get(), this.effect.get(), this.effectSub.get(), this.effectSpeed.get());
       this.ding(pitch);
    }
 

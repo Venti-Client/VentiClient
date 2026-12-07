@@ -26,16 +26,19 @@ public final class HudModule extends Module {
    private final BooleanSetting cooldownNames = this.add("cooldown-names", new BooleanSetting("Show Names", true));
    private final NumberSetting cooldownMax = this.add("cooldown-max", new NumberSetting("Max Entries", 6.0F, 1.0F, 12.0F).step(1.0F));
    private final BooleanSetting shadow = this.add("shadow", new BooleanSetting("Shadow", true));
-   private final ColorSetting background = this.add("background", new ColorSetting("Background Color", 0xFF16181D));
+   private final ColorSetting background = this.add("background", new ColorSetting("Background Color", 0xFF140F22));
+   private final BooleanSetting wave = this.add("gradient-wave", new BooleanSetting("Moving Gradient", true));
    private final NumberSetting rowOpacity = this.add("row-opacity", new NumberSetting("List Opacity", 0.6F, 0.2F, 1.0F).step(0.01F));
    private final NumberSetting rounding = this.add("rounding", new NumberSetting("Corner Radius", 8.0F, 0.0F, 16.0F).step(1.0F));
    private final BooleanSetting customAccent = this.add("custom-accent", new BooleanSetting("Custom Accent", false));
    private final ColorSetting accentColor = this.add("accent-color", new ColorSetting("Accent Color", -13338378));
+   private final ColorSetting accentColor2 = this.add("accent-color-2", new ColorSetting("Accent Gradient End", 0xFFD06BFF));
    private final ActionSetting resetLayout = this.add("reset-layout", new ActionSetting("Reset Layout", HudRenderer::requestLayoutReset));
 
    public HudModule() {
       super("hud", "HUD", "Module list, potions, armor and item cooldowns. Drag and scroll the elements while this page is open.", ModuleCategory.HUD, true);
       this.accentColor.visibleWhen(this.customAccent::get);
+      this.accentColor2.visibleWhen(this.customAccent::get);
       this.armorLayout.visibleWhen(this.armorStatus::get);
       this.armorWear.visibleWhen(this.armorStatus::get);
       this.armorHands.visibleWhen(this.armorStatus::get);
@@ -108,17 +111,30 @@ public final class HudModule extends Module {
       return this.customAccent.get() ? this.accentColor.argb() | 0xFF000000 : themeAccent();
    }
 
-   static int themeAccent() {
-      Theme theme = Theme.get();
-      if (theme != null) {
-         for (Setting<?> setting : theme.settings().all()) {
-            if (setting instanceof ColorSetting color && "accent".equals(setting.key())) {
-               return color.argb() | 0xFF000000;
-            }
-         }
+   int accent2Argb() {
+      if (this.customAccent.get()) {
+         return this.accentColor2.argb() | 0xFF000000;
       }
 
-      return DEFAULT_ACCENT;
+      return themeAccent2();
+   }
+
+   boolean wave() {
+      return this.wave.get();
+   }
+
+   static int themeAccent() {
+      Theme theme = Theme.get();
+      return theme != null ? theme.guiAccentArgb() | 0xFF000000 : DEFAULT_ACCENT;
+   }
+
+   static int themeAccent2() {
+      Theme theme = Theme.get();
+      if (theme == null) {
+         return 0xFFD06BFF;
+      }
+
+      return theme.oldGui() ? HudChrome.mix(themeAccent(), 0xFFFFFFFF, 0.35F) : theme.accent2Argb();
    }
 
    ArmorWear armorWear() {

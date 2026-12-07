@@ -24,8 +24,8 @@ public final class MentionsModule extends PopupModule {
    private final BooleanSetting username = this.add("match-username", new BooleanSetting("Match My Username", true));
    private final StringListSetting nicknames = this.add("nicknames", new StringListSetting("Nicknames"));
    private final NumberSetting cooldown = this.add("cooldown", new NumberSetting("Cooldown Seconds", 2.0F, 0.0F, 15.0F).step(0.5F));
-   private final StringSetting titleText = this.add("title-text", new StringSetting("Title Text", "MENTIONED"));
-   private final StringSetting subtitle = this.add("subtitle", new StringSetting("Subtitle", "You were mentioned by {player}!"));
+   private final StringSetting titleText = this.add("popup-title", new StringSetting("Title Text", "{player} mentioned you"));
+   private final StringSetting subtitle = this.add("popup-subtitle", new StringSetting("Subtitle", "Open chat to see what they said"));
    private long lastShown;
 
    public MentionsModule() {
@@ -174,7 +174,7 @@ public final class MentionsModule extends PopupModule {
       }
 
       this.lastShown = now;
-      String head = (this.titleText.get().isBlank() ? "MENTIONED" : this.titleText.get()).replace("{player}", sender);
+      String head = (this.titleText.get().isBlank() ? "{player} mentioned you" : this.titleText.get()).replace("{player}", sender);
       this.popup(this.title(head), this.subtitle.get().isBlank() ? null : this.template(this.subtitle.get(), "{player}", sender), 1.4F);
    }
 }
