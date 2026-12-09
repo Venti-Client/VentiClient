@@ -24,19 +24,16 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 
-/** Runs the Venti chat commands listed in {@link CommandSpec}. Output is local chat only. */
 public final class ChatCommands {
    private static boolean sendingRaw;
 
    private ChatCommands() {
    }
 
-   /** True while "-say" sends its text, so the chat hooks (and Party Chat Mode) let it through. */
    public static boolean sendingRaw() {
       return sendingRaw;
    }
 
-   /** Every module a command can name, A to Z within each category (the Theme page isn't a module you toggle). */
    public static List<Module> modules() {
       List<Module> out = new ArrayList<>();
       for (Module module : Modules.sorted()) {
@@ -48,7 +45,6 @@ public final class ChatCommands {
       return out;
    }
 
-   /** Module ids for tab completion. */
    public static List<String> moduleIds() {
       return modules().stream().map(Module::id).toList();
    }
@@ -200,7 +196,6 @@ public final class ChatCommands {
 
       module.setEnabled(target);
       if (!module.announcesToggles()) {
-         // The module's own toggle message is off; a typed command still deserves an answer.
          VentiChat.toggled(module.name(), target);
       }
    }
@@ -259,7 +254,6 @@ public final class ChatCommands {
       }
    }
 
-   /** Saves a bind the same way the menu's Bind button does. */
    private static void setBind(Module module, int key) {
       module.settings().bind = key;
       module.settings().save();
@@ -490,7 +484,6 @@ public final class ChatCommands {
       return theme == null ? VentiChat.BLUE : theme.accentRgb();
    }
 
-   /** Clickable text that puts {@code command} in the chat box. */
    public static MutableComponent suggest(String command) {
       return suggest(command, command);
    }

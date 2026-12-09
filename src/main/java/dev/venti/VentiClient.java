@@ -64,7 +64,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-// (26.3: no GLFW)
 //? if >=26.3 {
 //?} else {
 import org.lwjgl.glfw.GLFW;
@@ -73,13 +72,11 @@ import org.lwjgl.glfw.GLFW;
 public final class VentiClient implements ClientModInitializer {
    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("venti", "keys"));
    private KeyMapping openGui;
-   /** Opens chat with the Venti command prefix typed, like vanilla's / key. Only while the Commands module is on. */
    private KeyMapping openCommand;
    private KeyMapping playPause;
    private KeyMapping next;
    private KeyMapping previous;
    private static boolean openRequested;
-   /** Dev runs pass -Dventi.openGui=true to open the GUI on the title screen once, for screenshots. */
    private boolean devOpenPending = Boolean.getBoolean("venti.openGui");
 
    @Override
@@ -130,7 +127,6 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new FriendsModule());
       Modules.register(new PartyModule());
       Modules.register(new CommandsModule());
-      // VENTI-MODULES: further modules are registered here.
       this.openGui = register("key.venti.gui", InputConstants.KEY_RSHIFT);
       this.openCommand = register("key.venti.command", InputConstants.KEY_MINUS);
       //? if >=26.3 {
@@ -155,7 +151,6 @@ public final class VentiClient implements ClientModInitializer {
       ClientLifecycleEvents.CLIENT_STARTED.register(client -> Modules.startAll());
       ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Modules.stopAll());
       ClientTickEvents.END_CLIENT_TICK.register(this::tick);
-      // Opening a screen from inside a chat command gets undone when chat closes, so the command only asks for it.
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(
          Fapi.literal("venti").executes(context -> {
             openRequested = true;
@@ -164,10 +159,6 @@ public final class VentiClient implements ClientModInitializer {
       ));
    }
 
-   /**
-    * Opens the Venti menu on the next tick with no screen open. Chat commands use this: a screen opened while chat is
-    * still closing would be closed with it.
-    */
    public static void requestMenu() {
       openRequested = true;
    }
@@ -199,7 +190,6 @@ public final class VentiClient implements ClientModInitializer {
          if (Mc.openGl()) {
             Mc.setScreen(new ClickGuiScreen());
          } else if (client.player != null) {
-            // 26.x on the Vulkan renderer: the ImGui menu needs OpenGL.
             VentiChat.error("The menu needs the OpenGL renderer (Video Settings > Graphics API).");
          }
       }

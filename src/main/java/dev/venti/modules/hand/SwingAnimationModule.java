@@ -17,7 +17,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 
-/** Swing Animation: replaces the first-person swing with one of several styles (ported from Anubis by 4ldenz). */
 public final class SwingAnimationModule extends Module {
    public static volatile SwingAnimationModule active;
    private static final String KHOPESH = "Slash";
@@ -34,7 +33,6 @@ public final class SwingAnimationModule extends Module {
    private final BooleanSetting combatOnly = this.add("combat-only", new BooleanSetting("Combat Only", false));
    private int styleIndex;
    private boolean styled;
-   // Replaces Anubis's CombatTarget.lastHit(): the entity the local player last attacked, and when.
    private static Entity lastHit;
    private static long lastHitAt;
 
@@ -90,8 +88,7 @@ public final class SwingAnimationModule extends Module {
    }
 
    //? if >=26.3 {
-   /*// 26.3: the swing duration for a swing that is about to start, with the style it will latch.
-   public int latchedSwingTicks(int ticks) {
+   /*   public int latchedSwingTicks(int ticks) {
       boolean styled = !this.combatOnly.get() || inCombat();
       return !styled ? ticks : Math.max(1, Math.round(ticks / this.tempo.get()));
    }

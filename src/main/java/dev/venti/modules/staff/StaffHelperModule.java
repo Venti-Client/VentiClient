@@ -44,11 +44,6 @@ import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 
-/**
- * Staff assistant: watches incoming chat for slurs and other rule breaks, plays an alert, logs each violation to
- * the Violations page and prepares a punishment command. It never sends a command or chat message itself: commands
- * and evidence only reach the clipboard when you click a Copy button (or a [Copy] link in your local alert line).
- */
 public final class StaffHelperModule extends Module implements CustomPage {
    static final String DETECTION = "Detection";
    static final String ALERTS = "Alerts";
@@ -61,14 +56,12 @@ public final class StaffHelperModule extends Module implements CustomPage {
    private static final String[] SOUNDS = {"Pling", "Bell", "Chime", "Experience Orb", "Anvil", "Bring", "Pop", "Glass", "Click", "Soft"};
 
    final ModeSetting section = this.add("section", new ModeSetting("Show Settings", DETECTION, DETECTION, ALERTS, COMMANDS, HISTORY));
-   // Detection
    private final BooleanSetting slurs = this.add("slurs", new BooleanSetting("Slurs & Hate Terms", true));
    private final StringListSetting customWords = this.add("custom-words", new StringListSetting("Custom Words"));
    private final BooleanSetting threats = this.add("threats", new BooleanSetting("Threats", true));
    final StringListSetting ignoreWords = this.add("ignore-words", new StringListSetting("Ignore Words"));
    private final StringListSetting ignorePlayers = this.add("ignore-players", new StringListSetting("Ignore Players"));
    private final StringListSetting senderPatterns = this.add("sender-patterns", new StringListSetting("Sender Patterns", SenderParser.DEFAULT_PATTERNS));
-   // Alerts
    private final BooleanSetting sound = this.add("sound", new BooleanSetting("Alert Sound", true));
    private final ModeSetting soundType = this.add("sound-type", new ModeSetting("Sound", "Pling", SOUNDS));
    private final NumberSetting volume = this.add("volume", new NumberSetting("Volume %", 70.0F, 0.0F, 100.0F).step(5.0F));
@@ -83,7 +76,6 @@ public final class StaffHelperModule extends Module implements CustomPage {
    private final ModeSetting counterPosition = this.add(
       "counter-position", new ModeSetting("Counter Position", "Top Left", "Top Left", "Top Right", "Bottom Left", "Bottom Right")
    );
-   // Commands
    private final StringSetting commandTemplate = this.add("command", new StringSetting("Command Template", "/tempban {user} 3d {reason}"));
    private final StringSetting muteTemplate = this.add("mute", new StringSetting("Mute Template", "/mute {user} 1h {reason}"));
    final NumberSetting repeatOffender = this.add("repeat-offender", new NumberSetting("Repeat Offender At", 3.0F, 2.0F, 10.0F).step(1.0F));
@@ -93,14 +85,12 @@ public final class StaffHelperModule extends Module implements CustomPage {
    private final Map<StaffCategory, StringSetting> commands = new EnumMap<>(StaffCategory.class);
    private final Map<StaffCategory, StringSetting> firstCommands = new EnumMap<>(StaffCategory.class);
    private final Map<StaffCategory, StringSetting> muteCommands = new EnumMap<>(StaffCategory.class);
-   // History
    private final NumberSetting keep = this.add("keep", new NumberSetting("Keep Last", 500.0F, 50.0F, 5000.0F).step(50.0F));
    private final ActionSetting export = this.add("export", new ActionSetting("Export Log", this::exportLog));
    private final ActionSetting clear = this.add("clear", new ActionSetting("Clear History", this::clearHistory));
 
    final ViolationStore store = new ViolationStore();
    private final ViolationsPage page = new ViolationsPage(this);
-   /** Chat lines to mark (looked up by the chat line mixin); weak so old lines don't pile up. */
    private final Set<Component> flagged = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
    private StaffMatcher matcher;
    private List<Pattern> patterns;
@@ -157,7 +147,6 @@ public final class StaffHelperModule extends Module implements CustomPage {
       ImGuiManager.getInstance().addHudRenderer(this.page::renderHudCounter, this::hasHudWork);
    }
 
-   /** Groups the settings under "Show Settings" and hides what doesn't apply. */
    private void groups() {
       for (Setting<?> s : List.of(this.slurs, this.threats, this.ignoreWords, this.ignorePlayers, this.senderPatterns)) {
          s.visibleWhen(() -> this.section.is(DETECTION));
@@ -199,8 +188,6 @@ public final class StaffHelperModule extends Module implements CustomPage {
       this.store.saveNow();
    }
 
-   // ---- incoming chat ----
-
    private void onChat(Component message, PlayerChatMessage signed, GameProfile sender, ChatType.Bound params) {
       String line = message.getString();
       String name;
@@ -235,7 +222,6 @@ public final class StaffHelperModule extends Module implements CustomPage {
       return message;
    }
 
-   /** Checks one player message; returns true when it was logged as a violation. */
    private boolean process(String rawName, String uuid, String rawBody) {
       String name = ChatRules.cleanName(SenderParser.strip(rawName));
       String body = SenderParser.strip(rawBody);
@@ -252,7 +238,6 @@ public final class StaffHelperModule extends Module implements CustomPage {
       StaffCategory category = StaffCategory.byKey(hit.category());
       String word = hit.word();
       String detail = hit.term();
-      // The same player tripping the same term twice within 5 s (an echo, a double send) is logged once.
       String key = name.toLowerCase(Locale.ROOT) + "|" + category + "|" + word.toLowerCase(Locale.ROOT);
       if (key.equals(this.lastKey) && now - this.lastKeyAt < 5000L) {
          return true;
@@ -341,8 +326,6 @@ public final class StaffHelperModule extends Module implements CustomPage {
       return mc.hasSingleplayerServer() ? "singleplayer" : "";
    }
 
-   // ---- alerts (all local: nothing here is sent to the server) ----
-
    private void alert(Violation v) {
       this.playSound(false);
       String copied = this.autoCopy.get() ? this.autoCopy(v) : null;
@@ -375,11 +358,6 @@ public final class StaffHelperModule extends Module implements CustomPage {
       }
    }
 
-   /**
-    * Auto Copy: puts the chosen text for this violation on the clipboard (never sends or types it). At most one copy
-    * per Sound Cooldown window: during a wave the newest violation waits and is copied when the window ends
-    * (see {@link #onTick()}). Returns the note for the chat line.
-    */
    private String autoCopy(Violation v) {
       long now = System.currentTimeMillis();
       String what = this.autoCopyWhat.is(COPY_MUTE) ? "mute" : this.autoCopyWhat.is(COPY_EVIDENCE) ? "evidence" : "command";
@@ -414,7 +392,6 @@ public final class StaffHelperModule extends Module implements CustomPage {
       }
    }
 
-   /** A chat link that copies text to the clipboard when clicked; hovering shows what it copies. */
    private static MutableComponent copyLink(String label, String value, ChatFormatting color) {
       return Component.literal(label).withStyle(style -> style.withColor(color)
          .withClickEvent(new ClickEvent.CopyToClipboard(value))
@@ -449,12 +426,10 @@ public final class StaffHelperModule extends Module implements CustomPage {
       Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(event, pitch, vol));
    }
 
-   /** The red marker put in front of a flagged chat line. */
    private static MutableComponent marker() {
       return Component.literal("⚠ ").withStyle(ChatFormatting.RED);
    }
 
-   /** Chat line mixin hook: prefixes the marker to lines whose message was flagged (signed chat). */
    public static FormattedText highlightChatLine(Component content, FormattedText text) {
       StaffHelperModule m = get();
       if (m == null || content == null || m.flagged.isEmpty() || !m.flagged.contains(content)) {
@@ -472,18 +447,11 @@ public final class StaffHelperModule extends Module implements CustomPage {
       return this.counterPosition.get();
    }
 
-   // ---- commands ----
-
    String reason(Violation v) {
       String r = this.reasons.get(v.category).get();
       return r.isBlank() ? v.category.defaultReason : r;
    }
 
-   /**
-    * Placeholder values for a violation. {player.count} / {player.violations} / {count} count this game session;
-    * {player.total} counts the whole saved history (both leave out false positives). {duration} is the category's
-    * Durations step for the player's all-time offence number, so repeats escalate.
-    */
    Map<String, String> values(Violation v) {
       int total = Math.max(1, this.store.count(v.player));
       String session = Integer.toString(Math.max(1, this.store.sessionCount(v.player)));
@@ -505,7 +473,6 @@ public final class StaffHelperModule extends Module implements CustomPage {
       return values;
    }
 
-   /** The punishment command: the category's First Offence command for a first offence, else its Command, else the main template. */
    String command(Violation v) {
       int total = Math.max(1, this.store.count(v.player));
       String first = this.firstCommands.get(v.category).get();
@@ -519,7 +486,6 @@ public final class StaffHelperModule extends Module implements CustomPage {
       return ChatRules.command(own.isBlank() ? this.muteTemplate.get() : own, this.values(v));
    }
 
-   /** Puts text on the clipboard, on the client thread. */
    static void copy(String text) {
       Minecraft mc = Minecraft.getInstance();
       if (mc.isSameThread()) {
@@ -529,7 +495,6 @@ public final class StaffHelperModule extends Module implements CustomPage {
       }
    }
 
-   /** Marks it a false positive and puts the word on Ignore Words so it isn't flagged again. */
    void ignoreWord(Violation v) {
       v.status = Violation.Status.FALSE_POSITIVE;
       this.store.changed();
@@ -566,12 +531,9 @@ public final class StaffHelperModule extends Module implements CustomPage {
       local(Component.literal("History cleared.").withStyle(ChatFormatting.GRAY));
    }
 
-   /** A line in your own chat only. */
    static void local(Component message) {
       dev.venti.util.VentiChat.module("Staff Helper", message);
    }
-
-   // ---- GUI page ----
 
    @Override
    public boolean pageFirst() {

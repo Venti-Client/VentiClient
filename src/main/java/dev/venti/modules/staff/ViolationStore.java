@@ -22,7 +22,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Every violation (oldest first), saved to config/venti/staff-violations.json a moment after each change. */
 final class ViolationStore {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -109,7 +108,6 @@ final class ViolationStore {
       this.changed();
    }
 
-   /** Call after changing a violation in place. */
    void changed() {
       this.counts.clear();
       for (Violation v : this.all) {
@@ -123,17 +121,14 @@ final class ViolationStore {
       this.version++;
    }
 
-   /** Bumped on every change, so the page knows when to rebuild its filtered list. */
    int version() {
       return this.version;
    }
 
-   /** Violations by this player across the whole history, not counting false positives. */
    int count(String player) {
       return this.counts.getOrDefault(player.toLowerCase(Locale.ROOT), 0);
    }
 
-   /** Violations by this player logged this game session, not counting false positives. */
    int sessionCount(String player) {
       int n = 0;
       for (Violation v : this.all) {
@@ -156,7 +151,6 @@ final class ViolationStore {
       return n;
    }
 
-   /** Saves when something changed at least a second ago (so a spam wave is one write). */
    void tick() {
       if (this.dirty && System.currentTimeMillis() - this.changedAt > 1000L) {
          this.saveNow();
@@ -182,7 +176,6 @@ final class ViolationStore {
       }
    }
 
-   /** Writes the log, newest first, to a text file next to the history and returns its path. */
    Path export() throws IOException {
       Path out = this.file.resolveSibling("staff-violations-" + DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").format(LocalDateTime.now()) + ".txt");
       StringBuilder b = new StringBuilder();

@@ -20,10 +20,6 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * The saved party (config/venti/party.json): player names, matched without case. Party chat goes to the members that
- * are in the tab list at the time. Local only; nobody is told they were added.
- */
 public final class Party {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -33,7 +29,6 @@ public final class Party {
    private Party() {
    }
 
-   /** Every member, in the order they were added. */
    public static List<String> names() {
       ensureLoaded();
       return new ArrayList<>(LIST);
@@ -44,7 +39,6 @@ public final class Party {
       return LIST.size();
    }
 
-   /** The stored spelling of this member (any case), or null. */
    public static String find(String name) {
       ensureLoaded();
       for (String each : LIST) {
@@ -60,7 +54,6 @@ public final class Party {
       return name != null && find(name) != null;
    }
 
-   /** Adds a member, spelled as in the tab list when online. Returns the stored name, or null when already there. */
    public static String add(String typed) {
       ensureLoaded();
       if (find(typed) != null) {
@@ -80,7 +73,6 @@ public final class Party {
       return name;
    }
 
-   /** Removes a member (any case); returns the removed name or null. */
    public static String remove(String name) {
       String found = find(name);
       if (found != null) {
@@ -99,7 +91,6 @@ public final class Party {
       return n;
    }
 
-   /** Whether this member is in the tab list right now. */
    public static boolean isOnline(String name) {
       ClientPacketListener connection = Minecraft.getInstance().getConnection();
       if (connection == null) {
@@ -115,7 +106,6 @@ public final class Party {
       return false;
    }
 
-   /** Updates stored spellings from the tab list ("steve" becomes "Steve" once seen). */
    static void respell() {
       ensureLoaded();
       if (LIST.isEmpty()) {

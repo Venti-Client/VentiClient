@@ -21,7 +21,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 26.3 draws the whole sky in one render pass; Aurora Sky suspends it (SkyPass) before drawing its own passes.
 @Environment(EnvType.CLIENT)
 @Mixin({SkyRenderer.class})
 public abstract class MixinAuroraSkySkyRenderer {

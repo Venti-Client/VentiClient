@@ -11,11 +11,6 @@ import dev.venti.module.Modules;
 import dev.venti.util.VentiChat;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 
-/**
- * Chat commands that start with a prefix ("-toggle zoom") and never leave your client, plus the look of every Venti
- * chat line (the "[Venti Client]" prefix, its colours and font). With the module off, "-" messages are sent as normal
- * chat; the chat style still applies.
- */
 public final class CommandsModule extends Module {
    private final StringSetting prefix = this.add("prefix", new StringSetting("Prefix", CommandLine.DEFAULT_PREFIX));
    private final BooleanSetting toggleMessages = this.add("toggle-messages", new BooleanSetting("Toggle Messages", true));
@@ -78,12 +73,10 @@ public final class CommandsModule extends Module {
       }
    }
 
-   /** The command prefix in use (the setting, or "-" when the setting isn't a valid prefix). */
    public String prefix() {
       return CommandLine.sanitizePrefix(this.prefix.get());
    }
 
-   /** Whether "-" commands are handled now (for tab completion). */
    public boolean commandsActive() {
       return this.isEnabled();
    }
@@ -109,7 +102,6 @@ public final class CommandsModule extends Module {
       return this.colorTo.argb() & 0xFFFFFF;
    }
 
-   /** One of "[ ]", "⟨ ⟩", "« »", "» Arrow", "None" (the chat characters, whatever the menu label). */
    public String bracketStyle() {
       return switch (this.brackets.get()) {
          case "< >" -> "⟨ ⟩";
@@ -126,7 +118,6 @@ public final class CommandsModule extends Module {
       return this.bold.get();
    }
 
-   /** Index into {@link VentiChat#FONTS}; 0 is Minecraft's font. */
    public int fontIndex() {
       String chosen = this.font.get();
       for (int i = 0; i < VentiChat.FONTS.length; i++) {

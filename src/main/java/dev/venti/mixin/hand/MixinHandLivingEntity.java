@@ -14,8 +14,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// Swing Animation (tempo + combat latch) and Slow Swing (duration) on the local player's hand swing.
-// 26.3 fixes a swing's duration when it starts (LivingEntity.SwingState).
 @Mixin(LivingEntity.class)
 public abstract class MixinHandLivingEntity {
    @Inject(method = "getModifiedSwingDuration(Lnet/minecraft/world/item/component/SwingAnimation;)I", at = @At("RETURN"), cancellable = true)
@@ -41,7 +39,6 @@ public abstract class MixinHandLivingEntity {
          return original.call(state, hand, animation, ticks);
       }
 
-      // The tempo uses the style latched for the swing that starts here; the latch only moves when it does start.
       boolean started = original.call(state, hand, animation, module.latchedSwingTicks(ticks));
       if (started) {
          module.latch();
@@ -66,7 +63,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Swing Animation (tempo + combat latch) and Slow Swing (duration) on the local player's hand swing. */
 @Mixin(LivingEntity.class)
 public abstract class MixinHandLivingEntity {
    @Inject(method = "getCurrentSwingDuration()I", at = @At("RETURN"), cancellable = true)

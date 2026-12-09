@@ -19,15 +19,8 @@ import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/**
- * The cooldown HUD element: every group in the local player's {@link ItemCooldowns} (ender pearl, chorus fruit, a shield
- * disabled by an axe, goat horns, wind charges, items with a {@code use_cooldown} component and anything a server or
- * datapack sets), sorted by time left and drawn in one of five styles.
- */
 final class CooldownTray {
-   /** Light blue Venti V and glow shown once a cooldown is over. */
    private static final int READY_MARK = 0xFF7FD4FF;
-   /** Ink on top of a light blue (ready) chip. */
    private static final int READY_INK = 0xFF0B2230;
    private static final float APPEAR_TIME = 0.18F;
    private static final float READY_TIME = 0.45F;
@@ -158,7 +151,6 @@ final class CooldownTray {
          }
       }
 
-      // Finished entries keep their last key, so they stay put while they flash and fade.
       this.slots.sort(BY_TIME_LEFT);
       this.sampling = editMode && this.slots.isEmpty();
       if (this.sampling) {
@@ -202,7 +194,6 @@ final class CooldownTray {
       int tick = access.venti$TickCount();
       float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 
-      // Keyed by cooldown group, so a use_cooldown group shared by several items shows once.
       for (Entry<Identifier, ?> entry : access.venti$Cooldowns().entrySet()) {
          CooldownEntryAccessor span = (CooldownEntryAccessor)entry.getValue();
          int start = span.venti$StartTime();
@@ -252,7 +243,6 @@ final class CooldownTray {
       return slot;
    }
 
-   /** Finds a stack in that cooldown group for the icon and name; falls back to the item whose id is the group id. */
    private void resolve(LocalPlayer player, CooldownTray.Slot slot) {
       Inventory inventory = player.getInventory();
       ItemCooldowns cooldowns = player.getCooldowns();
@@ -268,7 +258,6 @@ final class CooldownTray {
          }
       }
 
-      // Not in the inventory (thrown, dropped, or a custom group): keep looking now and then, and show what we can meanwhile.
       if (BuiltInRegistries.ITEM.containsKey(slot.group)) {
          if (slot.item == null) {
             slot.item = (Item)BuiltInRegistries.ITEM.getValue(slot.group);
@@ -299,8 +288,6 @@ final class CooldownTray {
 
       return out.toString();
    }
-
-   // ---------------------------------------------------------------- layout
 
    private static float weight(CooldownTray.Slot slot) {
       return HudGlyphs.easeOutQuint(slot.presence) * HudGlyphs.easeOutQuint(slot.vis);
@@ -387,7 +374,6 @@ final class CooldownTray {
       return this.planH;
    }
 
-   /** Works out where each entry goes and the element's size; positions glide so re-sorting and removals never jump. */
    private void plan(float s) {
       if (!this.visible()) {
          this.planW = 1.0F;
@@ -481,8 +467,6 @@ final class CooldownTray {
       }
    }
 
-   // ---------------------------------------------------------------- drawing
-
    void draw(ImDrawList dl, HudLayoutStore.HudElementState state, float x, float y, float alpha, boolean shadow, int accent) {
       if (alpha <= 0.004F || !this.visible()) {
          return;
@@ -546,7 +530,6 @@ final class CooldownTray {
       dl.popClipRect();
    }
 
-   /** Radial: a rounded tile with the item, a dark wedge over the time left sweeping clockwise, the seconds on top. */
    private void drawRadial(ImDrawList dl, CooldownTray.Slot slot, float cx0, float ty, float s, float a, int accent, boolean guard) {
       float tile = radialTile(s);
       float col = this.columnWidth(s);
@@ -602,7 +585,6 @@ final class CooldownTray {
       }
    }
 
-   /** Fills the part of a rounded square around (cx, cy) between two angles, as one concave polygon. */
    private static void wedge(ImDrawList dl, float cx, float cy, float half, float r, float from, float sweep, int abgr) {
       if (sweep < 0.002F || (abgr >>> 24 & 0xFF) == 0) {
          return;
@@ -642,7 +624,6 @@ final class CooldownTray {
       dl.pathFillConcave(abgr);
    }
 
-   /** Bars: icon, a rounded pill that shrinks with the time left, and the seconds right-aligned. */
    private void drawBar(ImDrawList dl, CooldownTray.Slot slot, float rx, float ry, float rowW, float s, float a, int accent, boolean guard) {
       float row = barRow(s);
       rx = Math.round(rx);
@@ -684,7 +665,6 @@ final class CooldownTray {
       }
    }
 
-   /** Chips: a small pill per cooldown with the icon and seconds; an accent tint behind shrinks with the time left. */
    private void drawChip(ImDrawList dl, CooldownTray.Slot slot, float cx, float cy, float s, float a, int accent, int surface, float rounding, boolean shadow) {
       float cw = chipWidth(s);
       float ch = chipHeight(s);
@@ -768,7 +748,6 @@ final class CooldownTray {
 
    private static void drawItem(ImDrawList dl, CooldownTray.Slot slot, float x, float y, int icon, float s, float a) {
       if (slot.item == Items.SHIELD && GameIcons.item(slot.item) == null) {
-         // The shield has no flat inventory sprite (it is drawn as a model), so draw a small one.
          shield(dl, Math.round(x), Math.round(y), GameIcons.pixels(icon), a);
       } else if (slot.item != null) {
          GameIcons.draw(dl, slot.item, x, y, (float)icon, a);
@@ -812,7 +791,6 @@ final class CooldownTray {
       }
    }
 
-   /** The slot's name cut to fit a width (cached per size). */
    private String fitted(CooldownTray.Slot slot, ImFont font, int px, float maxW) {
       if (slot.fitted != null && slot.fittedPx == px && slot.fittedW == maxW) {
          return slot.fitted;
@@ -839,7 +817,6 @@ final class CooldownTray {
       return slot.total <= 0.0F ? 0.0F : Math.max(0.0F, Math.min(1.0F, slot.remaining / slot.total));
    }
 
-   /** One decimal under 10 s, whole seconds up to 99 s, then minutes; {@code suffix} adds the "s". */
    private static String seconds(float seconds, boolean suffix) {
       String[] tenthsCache = suffix ? TENTHS : TENTHS_BARE;
       String[] secondsCache = suffix ? SECONDS : SECONDS_BARE;

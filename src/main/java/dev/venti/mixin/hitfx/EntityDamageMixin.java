@@ -9,10 +9,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Tells Hit FX and the kill tracker (Kill Effects, Rivals) when the server reports damage (you getting hit; who hit whom). */
 @Mixin(ClientPacketListener.class)
 public abstract class EntityDamageMixin {
-   // TAIL runs on the client thread: the handler first re-queues itself there.
    @Inject(method = "handleDamageEvent", at = @At("TAIL"))
    private void venti$onDamage(ClientboundDamageEventPacket packet, CallbackInfo ci) {
       HitFxModule.onEntityDamage(packet);

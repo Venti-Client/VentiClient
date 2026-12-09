@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Zoom scroll and lowered sensitivity; Freelook camera turning. */
 @Mixin(MouseHandler.class)
 public abstract class ViewMouseMixin {
    @Inject(method = "onScroll(JDD)V", at = @At("HEAD"), cancellable = true)

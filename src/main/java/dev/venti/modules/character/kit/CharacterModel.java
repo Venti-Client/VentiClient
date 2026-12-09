@@ -20,7 +20,6 @@ public final class CharacterModel {
    public final float maxY;
    public final float hipY;
    public final boolean firstPersonArms;
-   /** Four-legged character (Rig.fourLegs): arm bones are front legs, leg bones hind legs. */
    public final boolean fourLegs;
    public final long buildMillis;
 

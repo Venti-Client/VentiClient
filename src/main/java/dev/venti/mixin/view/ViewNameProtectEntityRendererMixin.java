@@ -7,7 +7,6 @@ import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Name Protect: nametags above entities (also what the Nametags module shows). */
 @Mixin(EntityRenderer.class)
 public abstract class ViewNameProtectEntityRendererMixin {
    @ModifyExpressionValue(

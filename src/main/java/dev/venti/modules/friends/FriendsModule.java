@@ -10,11 +10,6 @@ import imgui.flag.ImGuiInputTextFlags;
 import imgui.type.ImString;
 import java.util.List;
 
-/**
- * Friends: a saved list of players other modules treat as friends (Player Glow's friend colour, a star on the Venti
- * nametag). Managed here or with the "-friend" chat command. Turning the module off keeps the list but stops
- * every module from treating anyone as a friend.
- */
 public final class FriendsModule extends Module implements CustomPage {
    private static final long CONFIRM_NANOS = 5_000_000_000L;
    private static final int GREEN = 0xFF7DE35B;
@@ -30,19 +25,16 @@ public final class FriendsModule extends Module implements CustomPage {
       instance = this;
    }
 
-   /** Whether friend features are on. */
    static boolean on() {
       FriendsModule module = instance;
       return module != null && module.isEnabled();
    }
 
-   /** Whether the Venti nametag should mark friends with a star. */
    public static boolean nametagStar() {
       FriendsModule module = instance;
       return module != null && module.isEnabled() && module.nametagStar.get();
    }
 
-   /** The colour friends are shown in (Player Glow's Friend Color). */
    public static int friendColor() {
       return PlayerGlowModule.friendArgb();
    }
@@ -66,7 +58,6 @@ public final class FriendsModule extends Module implements CustomPage {
       ImGui.setCursorPosX(startX);
       ImGui.textDisabled(all.isEmpty() ? "No friends yet." : all.size() == 1 ? "1 friend" : all.size() + " friends");
 
-      // Add box: Enter or the Add button.
       float addW = ImGui.calcTextSize("Add").x + ImGui.getStyle().getFramePaddingX() * 2.0F + 12.0F * scale;
       float spacing = ImGui.getStyle().getItemSpacingX();
       ImGui.setCursorPosX(startX);
@@ -86,7 +77,6 @@ public final class FriendsModule extends Module implements CustomPage {
          ImGui.textDisabled(this.pageMessage);
       }
 
-      // The list, with a remove button on each row.
       Friends.Entry remove = null;
       float removeW = ImGui.calcTextSize("Remove").x + ImGui.getStyle().getFramePaddingX() * 2.0F;
       for (int i = 0; i < all.size(); i++) {
@@ -114,7 +104,6 @@ public final class FriendsModule extends Module implements CustomPage {
          this.pageMessage = "Removed " + remove.name() + ".";
       }
 
-      // Players online now who are not friends yet: one click adds them.
       List<String> online = Friends.onlineNames();
       online.removeIf(Friends::isFriendName);
       if (!online.isEmpty()) {

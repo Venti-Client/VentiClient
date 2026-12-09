@@ -298,8 +298,6 @@ public final class ItemIcons {
 
    private static boolean seeThrough(Item item) {
       //? if >=26.2 {
-      // 26.x picks render layers per model quad; translucent block items are the glass-like blocks
-      // (straightening an icon that is opaque after all changes nothing).
       return item instanceof BlockItem block
          && (block.getBlock() instanceof BeaconBeamBlock || block.getBlock() instanceof HalfTransparentBlock || block.getBlock() instanceof NetherPortalBlock);
       //?} else {
@@ -375,7 +373,6 @@ public final class ItemIcons {
       }
       *///?}
 
-      // 26.3 has no output texture overrides; the icon gets a render pass of its own on the target.
       //? if >=26.3 {
       //?} else {
       GpuTextureView colorBefore = RenderSystem.outputColorTextureOverride;
@@ -392,7 +389,6 @@ public final class ItemIcons {
       modelView.identity();
 
       try {
-         // (no output overrides on 26.3)
          //? if >=26.3 {
          //?} else {
          RenderSystem.outputColorTextureOverride = targetView;
@@ -446,7 +442,6 @@ public final class ItemIcons {
          }
       } finally {
          RenderSystem.disableScissorForRenderTypeDraws();
-         // (no output overrides on 26.3)
          //? if >=26.3 {
          //?} else {
          RenderSystem.outputColorTextureOverride = colorBefore;

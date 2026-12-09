@@ -7,7 +7,6 @@ import net.minecraft.world.entity.LivingEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Fans world-render and totem-pop callbacks from the world mixins out to the enabled world modules. */
 public final class WorldHooks {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    private static boolean rendering;
@@ -15,7 +14,6 @@ public final class WorldHooks {
    private WorldHooks() {
    }
 
-   /** Called once per frame inside the world pass, after the camera is set up. */
    public static void render3D(float partialTick) {
       if (rendering) {
          return;
@@ -45,7 +43,6 @@ public final class WorldHooks {
       }
    }
 
-   /** Called on the client thread when the server reports a totem of undying popping. */
    public static void totemPop(LivingEntity entity) {
       if (entity == null || entity.isRemoved() || Minecraft.getInstance().level == null) {
          return;

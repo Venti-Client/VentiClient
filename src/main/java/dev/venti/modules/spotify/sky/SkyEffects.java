@@ -7,25 +7,14 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.util.Mth;
 
-/**
- * Cuts the sky lyric image into pieces (letters, words or rows) and works out where each one sits right now for the
- * chosen Sky Effect. Everything is a function of real time and the song timing, never of frame steps, so it moves
- * the same at any frame rate. Only placement changes: the text, the rows and the sung highlight stay as they are.
- */
 @Environment(EnvType.CLIENT)
 final class SkyEffects {
    private static final float NOT_SUNG = Float.NEGATIVE_INFINITY;
-   /** Marks a word that was already sung before we started watching it, so it doesn't animate late. */
    private static final long LONG_AGO = 1L;
 
    private SkyEffects() {
    }
 
-   /**
-    * The pieces to draw for {@code shown}. {@code progress} is the highlight sweep (-1 = no highlight), {@code beat}
-    * the line timing for word effects (-1 = none), {@code fresh} false for a line on its way out, and {@code time}
-    * seconds of real time.
-    */
    static List<SkyLyrics.Piece> pieces(
       SkyLyrics.Shown shown, float progress, float beat, boolean fresh, SpotifyHud.SkyEffect effect, float strength, float time
    ) {
@@ -44,7 +33,6 @@ final class SkyEffects {
       return out;
    }
 
-   /** Shake: each letter jitters on its own smooth random path. Wave: letters bob along a travelling sine. */
    private static void letters(SkyLyrics.Shown shown, float progress, SpotifyHud.SkyEffect effect, float strength, float time, List<SkyLyrics.Piece> out) {
       String text = shown.text;
       float em = shown.em;
@@ -72,7 +60,6 @@ final class SkyEffects {
       }
    }
 
-   /** Pulse: a word swells briefly as it is reached. Bounce: a word hops up and lands with a small bounce. */
    private static void words(
       SkyLyrics.Shown shown, float progress, float beat, boolean fresh, SpotifyHud.SkyEffect effect, float strength, List<SkyLyrics.Piece> out
    ) {
@@ -103,7 +90,6 @@ final class SkyEffects {
             continue;
          }
 
-         // Pulse reflows the row: a word that grows pushes the words after it aside, keeping the row centred.
          int size = units.size();
          float[] scales = new float[size];
          float[] dys = new float[size];
@@ -113,7 +99,6 @@ final class SkyEffects {
          float grown = 0.0F;
          for (int j = 0; j < size; j++, index++) {
             SkyLines.Span unit = units.get(j);
-            // the word with half of each neighbouring space; the outer words stop at their ink edge
             from[j] = j == 0 ? edges[unit.start() - row.start()] : (edges[units.get(j - 1).end() - row.start()] + edges[unit.start() - row.start()]) * 0.5F;
             to[j] = j == size - 1 ? edges[unit.end() - row.start()] : (edges[unit.end() - row.start()] + edges[units.get(j + 1).start() - row.start()]) * 0.5F;
             if (shown.reached[index] == 0L && sungChars >= unit.start()) {
@@ -126,7 +111,6 @@ final class SkyEffects {
                if (effect == SpotifyHud.SkyEffect.PULSE) {
                   scales[j] = 1.0F + 0.22F * strength * swell(age);
                } else if (effect == SpotifyHud.SkyEffect.WORD_SHAKE) {
-                  // a punchy burst: fast smooth noise, strongest when the word is reached, still after 0.35 s
                   float burst = burst(age) * em * strength;
                   dxs[j] = noise(age * 30.0F, index * 2 + 101) * 0.05F * burst;
                   dys[j] = noise(age * 30.0F, index * 2 + 102) * 0.13F * burst;
@@ -150,10 +134,6 @@ final class SkyEffects {
       }
    }
 
-   /**
-    * Glitch: now and then, for a fraction of a second, a horizontal strip of the text slides sideways and splits into
-    * red and cyan copies. Which moments glitch, and how, is hashed from time windows.
-    */
    private static void glitch(SkyLyrics.Shown shown, float progress, float strength, float time, List<SkyLyrics.Piece> out) {
       float em = shown.em;
       int window = (int)Math.floor(time / 0.16F);
@@ -190,7 +170,6 @@ final class SkyEffects {
       }
    }
 
-   /** The x (image pixels) the highlight reaches in {@code row}, the same letter-by-letter sweep as a single line. */
    static float litX(SkyLyrics.Shown shown, SkyLyrics.Row row, float progress) {
       int length = row.end() - row.start();
       if (progress < 0.0F || length <= 0) {
@@ -208,7 +187,6 @@ final class SkyEffects {
       return Mth.lerp(local - whole, edges[whole], edges[whole + 1]);
    }
 
-   /** 0 to 1 in 60 ms, then eases back to 0 over about half a second. */
    private static float swell(float age) {
       if (age < 0.06F) {
          float t = age / 0.06F;
@@ -218,7 +196,6 @@ final class SkyEffects {
       return (float)Math.exp(-(age - 0.06F) * 7.0F);
    }
 
-   /** Up in 70 ms, falls to land at 0.27 s, then a few shrinking bounces. */
    private static float hop(float age) {
       if (age < 0.07F) {
          float t = age / 0.07F;
@@ -233,7 +210,6 @@ final class SkyEffects {
       return Math.abs(Mth.cos(after * 7.85F)) * (float)Math.exp(-after * 5.0F);
    }
 
-   /** 1 when a word is reached, easing to 0 (still) by 0.35 s. */
    private static float burst(float age) {
       if (age >= 0.35F) {
          return 0.0F;
@@ -243,7 +219,6 @@ final class SkyEffects {
       return rest * rest;
    }
 
-   /** Smooth value noise in -1..1: random values at whole steps of {@code t}, eased between. */
    private static float noise(float t, int seed) {
       int step = (int)Math.floor(t);
       float f = t - step;

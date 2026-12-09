@@ -5,10 +5,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 
-/**
- * Finds a module (or anything with an id and a display name) from what was typed: case, spaces, dashes, underscores
- * and quotes are ignored, so "hitfx", "Hit FX" and "hit-fx" all match. Plain Java, checked outside the game.
- */
 public final class NameMatcher {
    private NameMatcher() {
    }
@@ -25,7 +21,6 @@ public final class NameMatcher {
       return out.toString().toLowerCase(Locale.ROOT);
    }
 
-   /** The outcome of a lookup: the item, or the closest name to suggest when nothing matched. */
    public record Result<T>(T match, List<T> ambiguous, T suggestion) {
    }
 
@@ -41,7 +36,6 @@ public final class NameMatcher {
          }
       }
 
-      // Otherwise a unique start: "-t weath" finds Weather Notifier.
       List<T> starts = new ArrayList<>();
       for (T item : items) {
          if (normalize(id.apply(item)).startsWith(q) || normalize(name.apply(item)).startsWith(q)) {
@@ -69,7 +63,6 @@ public final class NameMatcher {
       return new Result<>(null, List.of(), bestDistance <= allowed ? best : null);
    }
 
-   /** Levenshtein distance with adjacent swaps counted as one edit ("hitxf" is one away from "hitfx"). */
    public static int distance(String a, String b) {
       int[][] d = new int[a.length() + 1][b.length() + 1];
       for (int i = 0; i <= a.length(); i++) {

@@ -5,10 +5,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 
-/**
- * A Hit FX sound. With {@code ignoreGameVolume} its loudness skips the Master and category sliders
- * (SoundSystemMixin), so it can be louder than Minecraft's own volume allows.
- */
 public class LoudSoundInstance extends SimpleSoundInstance {
    private final boolean ignoreGameVolume;
 

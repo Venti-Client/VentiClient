@@ -376,7 +376,6 @@ public final class BlockOverlayModule extends Module {
       }
    }
 
-
    private Vec3 lift(Vec3 point, double by) {
       Vec3 toEye = this.eye.subtract(point);
       double length = toEye.length();

@@ -46,11 +46,6 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 
-/**
- * Party & Whispers: "-w" whispers and "-pc" party chat sent as the server's own private messages ("/msg"), and
- * restyled incoming and outgoing whispers. There is no relay: everything goes through the server like any "/msg",
- * and nothing is ever sent unless you type a command (or chat while Party Chat Mode is on).
- */
 public final class PartyModule extends Module implements CustomPage {
    static final String INCOMING = "commands.message.display.incoming";
    static final String OUTGOING = "commands.message.display.outgoing";
@@ -137,7 +132,6 @@ public final class PartyModule extends Module implements CustomPage {
       ClientPacketListener connection = Minecraft.getInstance().getConnection();
       if (connection == null) {
          if (this.connected) {
-            // Left the server: drop anything still waiting, and don't carry Party Chat Mode to the next server.
             this.connected = false;
             this.queue.clear();
             this.partyMode = false;
@@ -158,9 +152,6 @@ public final class PartyModule extends Module implements CustomPage {
       }
    }
 
-   // ---- sending (only ever from a command the user typed) ----
-
-   /** "-w Steve hi": queues "/msg Steve hi". */
    void whisper(String player, String message) {
       if (!this.ready()) {
          return;
@@ -178,7 +169,6 @@ public final class PartyModule extends Module implements CustomPage {
       }
    }
 
-   /** "-pc hi": one private message, starting with the Party Tag, to each online party member (spaced out). */
    void partyChat(String message) {
       if (!this.ready()) {
          return;
@@ -214,7 +204,6 @@ public final class PartyModule extends Module implements CustomPage {
          this.queue.expectEcho(name, sentBody, now);
       }
 
-      // One local line instead of an echo per member.
       String shown = WhisperParser.partyBody(sentBody, this.partyTag.get());
       MutableComponent line = this.partyLine("you", shown == null ? sentBody : shown, false);
       int n = plan.send().size();
@@ -270,7 +259,6 @@ public final class PartyModule extends Module implements CustomPage {
       }
    }
 
-   /** Party Chat Mode: ordinary chat (not "-" commands, not "-say") goes to the party instead. */
    private boolean routeToParty(String message) {
       if (!this.partyMode || ChatCommands.sendingRaw() || message == null || message.isBlank()) {
          return false;
@@ -285,9 +273,6 @@ public final class PartyModule extends Module implements CustomPage {
       return true;
    }
 
-   // ---- receiving ----
-
-   /** Signed chat: vanilla "/msg" arrives this way. Returns true when the original line should be hidden. */
    private boolean onChat(Component message, PlayerChatMessage signed, GameProfile sender, ChatType.Bound params) {
       String key = key(message, params);
       long now = System.currentTimeMillis();
@@ -322,7 +307,6 @@ public final class PartyModule extends Module implements CustomPage {
       return false;
    }
 
-   /** System messages: vanilla's keys sent as system text, and server formats matched by the patterns. */
    private Component onGame(Component message) {
       String key = key(message, null);
       if (INCOMING.equals(key)) {
@@ -341,7 +325,6 @@ public final class PartyModule extends Module implements CustomPage {
       return this.restyle.get() ? styled : message;
    }
 
-   /** Whether a system line is the server's echo of a party message we just sent (hidden; we showed one line). */
    private boolean isOwnEcho(Component message) {
       if (!this.restyle.get()) {
          return false;
@@ -359,7 +342,6 @@ public final class PartyModule extends Module implements CustomPage {
       return WhisperParser.parse(text, this.patterns()) == null && this.queue.takeEchoLine(text, now);
    }
 
-   /** Records an incoming whisper (for -r), plays the sound and returns the styled line. */
    private Component received(String sender, String body) {
       String name = sender == null || sender.isBlank() ? "?" : WhisperParser.strip(sender);
       this.lastWhisperer = name;
@@ -376,7 +358,6 @@ public final class PartyModule extends Module implements CustomPage {
       return params == null ? null : params.chatType().value().chat().translationKey();
    }
 
-   /** The text of a translatable message's argument, or null. */
    private static String arg(Component message, int index) {
       if (message != null && message.getContents() instanceof TranslatableContents t && index < t.getArgs().length) {
          Object a = t.getArgs()[index];
@@ -394,9 +375,6 @@ public final class PartyModule extends Module implements CustomPage {
       return this.compiled;
    }
 
-   // ---- chat lines (local only) ----
-
-   /** "◆ Party Steve: hi". */
    MutableComponent partyLine(String sender, String body, boolean clickable) {
       int color = this.partyColor.argb() & 0xFFFFFF;
       MutableComponent out = Component.empty()
@@ -407,7 +385,6 @@ public final class PartyModule extends Module implements CustomPage {
       return out;
    }
 
-   /** "✉ Steve → you: hi". */
    private MutableComponent whisperLine(String sender, String body) {
       int color = this.whisperRgb();
       return Component.empty()
@@ -419,7 +396,6 @@ public final class PartyModule extends Module implements CustomPage {
          .append(Component.literal(body).withStyle(VentiChat.color(TEXT)));
    }
 
-   /** "✉ you → Steve: hi" (or the party look when you typed the tag yourself). */
    private MutableComponent outgoingLine(String target, String body) {
       String name = target == null ? "?" : WhisperParser.strip(target);
       String text = WhisperParser.strip(body);
@@ -438,7 +414,6 @@ public final class PartyModule extends Module implements CustomPage {
          .append(Component.literal(text).withStyle(VentiChat.color(TEXT)));
    }
 
-   /** A player name; clicking it types "-w Name " to answer. */
    private MutableComponent name(String name, int rgb, boolean clickable) {
       Style style = Style.EMPTY.withColor(TextColor.fromRgb(rgb));
       if (clickable && !"you".equals(name)) {
@@ -476,7 +451,6 @@ public final class PartyModule extends Module implements CustomPage {
          case "Experience Orb" -> SoundEvents.EXPERIENCE_ORB_PICKUP;
          default -> SoundEvents.NOTE_BLOCK_PLING.value();
       };
-      // Party messages sound a little lower than whispers, so the two can be told apart.
       float pitch = party ? 1.5F : 2.0F;
       Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(event, pitch, vol));
    }
@@ -491,7 +465,6 @@ public final class PartyModule extends Module implements CustomPage {
       return mc.player != null ? mc.player.getGameProfile().name() : mc.getUser().getName();
    }
 
-   /** Tab-list names with online friends first, without you. */
    public static List<String> playersFriendsFirst() {
       List<String> online = Friends.onlineNames();
       List<String> out = new ArrayList<>();
@@ -517,8 +490,6 @@ public final class PartyModule extends Module implements CustomPage {
       return r << 16 | g << 8 | bl;
    }
 
-   // ---- the "[PC]" hint in the chat box while Party Chat Mode is on ----
-
    private boolean hintVisible() {
       return this.isEnabled() && this.partyMode && Mc.screen() instanceof ChatScreen;
    }
@@ -535,7 +506,6 @@ public final class PartyModule extends Module implements CustomPage {
       float bottom = (mc.getWindow().getGuiScaledHeight() - 2) * gui;
       String text = this.partyTag.get().isBlank() ? "[PC]" : this.partyTag.get().strip();
       float pad = 3.0F * gui;
-      // Text about as tall as the chat font, whatever the ImGui font size is.
       int size = 8 * gui;
       float tw = ImGui.calcTextSizeX(text) * size / ImGui.getFontSize();
       float x1 = right - pad;
@@ -553,8 +523,6 @@ public final class PartyModule extends Module implements CustomPage {
    private static int abgr(int argb) {
       return argb & 0xFF00FF00 | (argb & 0xFF) << 16 | (argb >> 16) & 0xFF;
    }
-
-   // ---- module page: the party list ----
 
    @Override
    public void renderPage(float width, float scale, int accent) {
@@ -613,7 +581,6 @@ public final class PartyModule extends Module implements CustomPage {
          this.pageMessage = "Removed " + remove + ".";
       }
 
-      // Online friends not in the party yet: one click adds them.
       List<String> friends = new ArrayList<>();
       for (Friends.Entry e : Friends.all()) {
          if (Friends.isOnline(e) && !Party.isMember(e.name())) {

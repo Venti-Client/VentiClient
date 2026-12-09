@@ -8,7 +8,6 @@ import dev.venti.modules.character.kit.Shape2D;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
-/** Small drawing helpers shared by the mascot-style designs (Tango, Bruno, Nova, Kiko). */
 @Environment(EnvType.CLIENT)
 final class Toon {
    private Toon() {
@@ -19,10 +18,6 @@ final class Toon {
       return t * t * (3.0F - 2.0F * t);
    }
 
-   /**
-    * Where a head built in upright coordinates goes: scaled by {@code k} about (0, cy, 0), then moved so that point lands
-    * on (0, ty, tz). The four-legged animals reuse their upright heads this way.
-    */
    static final class Place {
       static final Place UPRIGHT = new Place(1.0F, 0.0F, 0.0F, 0.0F);
       final float k;
@@ -58,7 +53,6 @@ final class Toon {
       }
    }
 
-   /** A canvas laid on a front-facing plane: model x/y (in model pixels) map to canvas pixels at {@code ppu} per unit. */
    static final class Sheet {
       final Canvas c;
       final float cx;
@@ -93,7 +87,6 @@ final class Toon {
          return Decal.front(this.c, at.x(this.cx), at.y(this.cy), at.z(z), this.c.width() / this.ppu * k, this.c.height() / this.ppu * k);
       }
 
-      /** Round cartoon eye at model (x, y) with radii in model units: dark rim, gradient iris, pupil and two catchlights. */
       void eye(float x, float y, float rx, float ry, int irisTop, int irisBottom, float pupilW, float pupilH, int rim) {
          float ex = this.u(x);
          float ey = this.v(y);
@@ -106,7 +99,6 @@ final class Toon {
          this.c.fill(Shape2D.circle(ex + w * 0.32F, ey + h * 0.38F, Math.max(1.5F, w * 0.12F)), 0xDDFFFFFF, 1.0F);
       }
 
-      /** A curve through three model points with the given widths (model units). */
       void curve(float ax, float ay, float bx, float by, float cx2, float cy2, float wa, float wb, int argb) {
          this.c.fill(Shape2D.curve(this.u(ax), this.v(ay), this.u(bx), this.v(by), this.u(cx2), this.v(cy2), this.px(wa), this.px(wb)), argb, 1.0F);
       }

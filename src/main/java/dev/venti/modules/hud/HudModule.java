@@ -11,10 +11,6 @@ import dev.venti.module.Module;
 import dev.venti.module.ModuleCategory;
 import dev.venti.module.Modules;
 
-/**
- * The HUD: module list, potions, armor and item cooldowns.
- * While this page (or the Hotkeys page) is open in the click GUI the elements can be dragged and scrolled to resize.
- */
 public final class HudModule extends Module {
    private static final int DEFAULT_ACCENT = 0xFFF0435A;
    private final BooleanSetting moduleList = this.add("module-list", new BooleanSetting("Module List", true));
@@ -24,7 +20,6 @@ public final class HudModule extends Module {
    private final ModeSetting armorWear = this.add("armor-wear", new ModeSetting("Wear As", "Gauge", "Gauge", "Percent", "Gauge + Percent"));
    private final BooleanSetting armorHands = this.add("armor-hands", new BooleanSetting("Include Hands", false));
    private final BooleanSetting itemCooldowns = this.add("item-cooldowns", new BooleanSetting("Item Cooldowns", true));
-   // Key kept from the old "Cooldown Dial" setting so saved configs keep their style.
    private final ModeSetting cooldownStyle = this.add(
       "cooldown-dial", new ModeSetting("Cooldown Style", "Radial", "Radial", "Bars", "Chips", "Halo", "Sandbar")
    );
@@ -103,14 +98,12 @@ public final class HudModule extends Module {
       return this.rounding.get();
    }
 
-   /** ABGR fill for the HUD elements. */
    int fill() {
       float opacity = this.rowOpacity.get();
       int a = Math.round(Math.max(0.0F, Math.min(1.0F, opacity)) * 255.0F);
       return HudChrome.abgr(this.background.argb() & 0xFFFFFF | a << 24);
    }
 
-   /** ARGB accent: the custom one, or the Venti theme accent. */
    int accentArgb() {
       return this.customAccent.get() ? this.accentColor.argb() | 0xFF000000 : themeAccent();
    }

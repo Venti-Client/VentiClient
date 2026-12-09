@@ -15,7 +15,6 @@ import imgui.ImFontGlyphRangesBuilder;
 import imgui.ImGui;
 import imgui.ImGuiIO;
 import imgui.gl3.SpotifyHudGl3;
-// (26.3: imgui-java's GLFW backend cannot run on SDL3; see ImGuiSdlInput)
 //? if >=26.3 {
 //?} else {
 import imgui.glfw.ImGuiImplGlfw;
@@ -102,8 +101,7 @@ public final class ImGuiManager {
    //?}
    private final SpotifyHudGl3 gl3 = new SpotifyHudGl3();
    //? if >=26.3 {
-   /*// Indexed by SDL scancode (Minecraft's key code on 26.3).
-   private final boolean[] imguiKeysDown = new boolean[512];
+   /*   private final boolean[] imguiKeysDown = new boolean[512];
    *///?} else {
    private final boolean[] imguiKeysDown = new boolean[349];
    private GLFWKeyCallback minecraftKeys;
@@ -112,7 +110,7 @@ public final class ImGuiManager {
    private boolean initialized;
    private boolean idleSkipped;
    private Runnable activeRenderer;
-   /** HUD layers drawn under the GUI, in registration order (Spotify card, Venti HUD, screen overlays...). */
+
    private final java.util.List<Runnable> hudRenderers = new java.util.ArrayList<>();
    private final java.util.List<BooleanSupplier> hudHasWork = new java.util.ArrayList<>();
    private Runnable toastRenderer;
@@ -143,7 +141,7 @@ public final class ImGuiManager {
    private ImFont menuItemFont;
    private ImFont monoFont;
    private short[] glyphRanges;
-   /** CJK characters the HUD has asked for; only these are rasterized, keeping the atlas small. */
+
    private final it.unimi.dsi.fastutil.ints.IntOpenHashSet cjkGlyphs = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
    private boolean cjkDirty;
    private int fontGeneration;
@@ -175,12 +173,10 @@ public final class ImGuiManager {
       return INSTANCE;
    }
 
-   /** Bumped whenever the font atlas is rebuilt, so callers can drop glyph caches. */
    public int fontGeneration() {
       return this.fontGeneration;
    }
 
-   /** Makes sure the HUD fonts can draw the Korean, Japanese and Chinese characters in this text (from the next frame). */
    public void requestGlyphs(CharSequence text) {
       if (text != null) {
          for (int i = 0; i < text.length(); i++) {
@@ -221,7 +217,6 @@ public final class ImGuiManager {
       return this.moduleFont;
    }
 
-   /** ImGui's built-in monospaced font (ProggyClean), used by the Configs page's file editor. */
    public ImFont monoFont() {
       return this.monoFont;
    }
@@ -308,10 +303,8 @@ public final class ImGuiManager {
    }
 
    //? if >=26.3 {
-   /*// ---- 26.3 input: Minecraft's SDL3 event handling passes its events here first (dev.venti.mixin.ImGuiInputMixin).
-   private boolean textInput;
+   /*   private boolean textInput;
 
-   // SDL only sends typed text while text input is on; ImGui text fields need it like Minecraft's edit boxes.
    private void syncTextInput(boolean want) {
       if (want != this.textInput) {
          this.textInput = want;
@@ -323,7 +316,6 @@ public final class ImGuiManager {
       }
    }
 
-   // A key event; true when ImGui takes it, so Minecraft must not see it.
    public boolean onKey(int action, KeyEvent event) {
       if (!this.initialized) {
          return false;
@@ -379,14 +371,12 @@ public final class ImGuiManager {
       }
    }
 
-   /** Replaces every HUD layer with this one. */
    public void setHudRenderer(Runnable renderer, BooleanSupplier hasWork) {
       this.hudRenderers.clear();
       this.hudHasWork.clear();
       this.addHudRenderer(renderer, hasWork);
    }
 
-   /** Adds a HUD layer; layers draw in the order they were added, all below the click GUI. */
    public void addHudRenderer(Runnable renderer, BooleanSupplier hasWork) {
       this.hudRenderers.add(renderer);
       this.hudHasWork.add(hasWork);
@@ -395,7 +385,7 @@ public final class ImGuiManager {
    private boolean hudHasWork() {
       boolean any = false;
       for (BooleanSupplier hasWork : this.hudHasWork) {
-         // Ask every layer: hasWork() also lets idle layers release their textures.
+
          any |= hasWork.getAsBoolean();
       }
 
@@ -481,11 +471,9 @@ public final class ImGuiManager {
                this.streamRenderer.run();
             }
 
-            // Like the single HUD slot before, every layer runs on each ImGui frame and decides itself what to draw.
             for (Runnable hudRenderer : this.hudRenderers) {
                hudRenderer.run();
             }
-
             if (this.activeRenderer != null) {
                this.activeRenderer.run();
             }
@@ -549,7 +537,7 @@ public final class ImGuiManager {
          ImGui.createContext();
          ImGuiIO io = ImGui.getIO();
          io.setIniFilename(iniPath());
-         // Keyboard navigation (flag 1) stays off: it drew a blue focus frame around the sidebar when the menu opened.
+
          io.addConfigFlags(32);
          ImGui.styleColorsDark();
          this.uiScale = this.computeScale(this.uiScale);
@@ -686,10 +674,6 @@ public final class ImGuiManager {
       return io.getFonts().build();
    }
 
-   /**
-    * Merges the requested CJK characters into the font just added: Hangul from a Korean system font,
-    * kana and kanji from a Japanese one, then any ideographs still missing from a Chinese one.
-    */
    private void mergeCjk(ImGuiIO io, float size) {
       if (this.cjkGlyphs.isEmpty()) {
          return;

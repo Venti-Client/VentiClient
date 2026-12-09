@@ -35,11 +35,6 @@ import java.util.Map;
 import java.util.stream.Stream;
 import net.fabricmc.loader.api.FabricLoader;
 
-/**
- * The Configs page of the Venti GUI: lists everything under config/venti, opens JSON files in an editor that checks
- * the JSON before saving (and reloads a module's settings after saving its file), and saves or loads named profiles
- * of all module settings. Every path is checked to stay inside config/venti.
- */
 final class ConfigsPage {
    private static final Gson PRETTY = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
    private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
@@ -73,7 +68,6 @@ final class ConfigsPage {
       return FabricLoader.getInstance().getConfigDir().resolve("venti").toAbsolutePath().normalize();
    }
 
-   /** Resolves a path relative to config/venti, refusing anything that leaves it (.., absolute paths, links out). */
    static Path inside(String rel) {
       if (rel == null || rel.isBlank() || rel.indexOf('\0') >= 0 || rel.contains("..") || rel.contains(":") || rel.startsWith("/") || rel.startsWith("\\")) {
          return null;
@@ -96,7 +90,6 @@ final class ConfigsPage {
       return path;
    }
 
-   /** Escape: from the editor back to the list (true), or nothing to go back from (false). */
    boolean back() {
       if (this.selected != null) {
          this.selected = null;
@@ -106,7 +99,6 @@ final class ConfigsPage {
       return false;
    }
 
-   /** Opens a file in the viewer (used by the page's rows; also handy for a dev preview). */
    void select(String rel) {
       Path path = inside(rel);
       this.error = null;
@@ -160,8 +152,6 @@ final class ConfigsPage {
       }
    }
 
-   // ---- file list ----
-
    private void listView(float s, int accent, float pad, float width) {
       float hx = ImGui.getCursorScreenPosX();
       float hy = ImGui.getCursorScreenPosY();
@@ -192,7 +182,6 @@ final class ConfigsPage {
       }
 
       ImGui.popStyleVar();
-      // Search.
       ImGui.setCursorScreenPos(hx, hy + tile + 16.0F * s);
       float sx = ImGui.getCursorScreenPosX();
       float sy = ImGui.getCursorScreenPosY();
@@ -285,8 +274,6 @@ final class ConfigsPage {
       ImGui.setCursorScreenPos(x, bottom + 14.0F * s);
       ImGui.dummy(0.0F, 0.0F);
    }
-
-   // ---- profiles ----
 
    private void profilesCard(float s, int accent, float width) {
       float x = ImGui.getCursorScreenPosX();
@@ -475,8 +462,6 @@ final class ConfigsPage {
       this.scan();
    }
 
-   // ---- viewer / editor ----
-
    private void fileView(float s, int accent, float pad, float width) {
       Path path = inside(this.selected);
       float hx = ImGui.getCursorScreenPosX();
@@ -538,7 +523,6 @@ final class ConfigsPage {
          return;
       }
 
-      // Toolbar: Save, Revert, Format; then the message line.
       ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, 12.0F * s, 6.0F * s);
       ImGui.setCursorPosX(pad);
       ImGui.pushStyleColor(ImGuiCol.Button, ClickGui.withAlphaAbgr(accent, 0.30F));
@@ -662,7 +646,6 @@ final class ConfigsPage {
       this.status = message;
    }
 
-   /** Null if the text is one strict JSON value, else a message naming the line and column. */
    static String validate(String text) {
       try {
          parse(text);
@@ -698,8 +681,6 @@ final class ConfigsPage {
       int at = where.indexOf(" at line ");
       return at >= 0 ? where.substring(at + 4) : "end of the text";
    }
-
-   // ---- scanning ----
 
    private void scan() {
       this.scannedAt = System.currentTimeMillis();
@@ -800,7 +781,6 @@ final class ConfigsPage {
       }
    }
 
-   /** Type, size and, for pictures, the dimensions (read from the header only). */
    private static String describe(Path path, String lower, long size) {
       String ext = extension(lower);
       String type = switch (ext) {

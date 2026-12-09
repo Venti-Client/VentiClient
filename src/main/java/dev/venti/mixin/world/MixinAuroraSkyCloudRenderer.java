@@ -13,8 +13,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class MixinAuroraSkyCloudRenderer {
    @ModifyVariable(
       //? if >=26.3 {
-      /*// 26.3: the cloud colour goes into prepare(); render() only draws.
-      method = {"prepare(ILnet/minecraft/client/CloudStatus;FILnet/minecraft/world/phys/Vec3;JF)V"},
+      /*      method = {"prepare(ILnet/minecraft/client/CloudStatus;FILnet/minecraft/world/phys/Vec3;JF)V"},
       *///?} else {
       method = {"render"},
       //?}

@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
-/** One flagged chat message, as shown on the Violations page and saved to config/venti/staff-violations.json. */
 public final class Violation {
    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss");
@@ -29,13 +28,10 @@ public final class Violation {
    public String player = "";
    public String uuid;
    public StaffCategory category = StaffCategory.SLUR;
-   /** The words as written in the message (unmasked). */
    public String word = "";
-   /** The list term or rule that matched, e.g. "spic" or "repeated message". */
    public String detail = "";
    public String message = "";
    public Status status = Status.OPEN;
-   /** Logged since the game started (not loaded from the history file). */
    public transient boolean session;
 
    public boolean open() {
@@ -50,23 +46,19 @@ public final class Violation {
       return STAMP.format(this.local());
    }
 
-   /** HH:mm:ss */
    public String clock() {
       return CLOCK.format(this.local());
    }
 
-   /** yyyy-MM-dd */
    public String date() {
       return DateTimeFormatter.ISO_LOCAL_DATE.format(this.local());
    }
 
-   /** "14:03:12" for today, "Nov 28 14:03" for older entries. */
    public String shortTime() {
       LocalDateTime t = this.local();
       return t.toLocalDate().equals(LocalDateTime.now().toLocalDate()) ? CLOCK.format(t) : DAY_CLOCK.format(t);
    }
 
-   /** "[2026-11-29 14:03:12] play.example.net | Steve: message" — the line "Copy evidence" puts on the clipboard. */
    public String evidence() {
       return "[" + this.stamp() + "] " + (this.server.isBlank() ? "unknown server" : this.server) + " | " + this.player + ": " + this.message;
    }

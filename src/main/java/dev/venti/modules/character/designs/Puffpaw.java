@@ -15,11 +15,6 @@ import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
-/**
- * Puffpaw: a round, spotted pufferfish on two long skinny legs in chunky high-tops, with tiny fins for arms. The legs
- * take long goofy strides while the body bobs (Motion.step); sprinting puffs the body up and pushes the spikes out
- * (Motion.sprint, easing back down when you stop), and the fins flap while jumping (Motion.flap).
- */
 @Environment(EnvType.CLIENT)
 public final class Puffpaw extends CharacterDesign {
    private static final int YELLOW = 0xFFFFD54F;

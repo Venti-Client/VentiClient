@@ -13,7 +13,6 @@ out vec4 fragColor;
 
 const float WEIGHTS[7] = float[](0.1553, 0.1443, 0.1155, 0.0798, 0.0475, 0.0244, 0.0109);
 
-// First pass (Threshold 1): reads the mask and keeps only its visible part, as premultiplied colour with coverage.
 vec4 tap(vec2 uv) {
     vec4 c = texture(InSampler, uv);
     if (Threshold > 0.5) {

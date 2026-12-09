@@ -31,13 +31,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Rivals: your head-to-head record against every player you fight (your kills on them / their kills on you).
- * Kills come from the shared {@link KillTracker}, the same attribution as Kill Effects; your deaths are credited to
- * the player named in the death message, else the last player who hit you in the last 10 s.
- * A HUD card shows the record against your current opponent; the page lists everyone. Totals are kept per server
- * and combined; nothing is sent anywhere, the record lives in config/venti/rivals.json.
- */
 @Environment(EnvType.CLIENT)
 public final class RivalsModule extends Module implements KillTracker.Listener, CustomPage {
    private static final long FIGHT_MS = 10000L;
@@ -88,8 +81,6 @@ public final class RivalsModule extends Module implements KillTracker.Listener, 
       return Modules.get(RivalsModule.class);
    }
 
-   // ---- recording ----
-
    @Override
    public boolean listening() {
       return this.isEnabled();
@@ -136,7 +127,6 @@ public final class RivalsModule extends Module implements KillTracker.Listener, 
       }
    }
 
-   /** {your kills, their kills}: combined, or on this server with This Server Only. */
    int[] score(RivalStore.Rival rival) {
       if (rival == null) {
          return new int[2];
@@ -144,8 +134,6 @@ public final class RivalsModule extends Module implements KillTracker.Listener, 
 
       return this.thisServer.get() ? rival.on(server()) : new int[]{rival.kills, rival.deaths};
    }
-
-   // ---- current opponent ----
 
    private void show(UUID uuid, String name) {
       this.shownUuid = uuid;
@@ -174,7 +162,6 @@ public final class RivalsModule extends Module implements KillTracker.Listener, 
          return;
       }
 
-      // 1. Whoever you are fighting: the most recent hit either way in the last 10 s.
       KillTracker.Fighter hit = KillTracker.lastHit();
       KillTracker.Fighter hitBy = KillTracker.lastHitBy();
       KillTracker.Fighter fight = hit == null ? hitBy : hitBy == null ? hit : hit.time() >= hitBy.time() ? hit : hitBy;
@@ -183,12 +170,10 @@ public final class RivalsModule extends Module implements KillTracker.Listener, 
          return;
       }
 
-      // 2. Else the player you are looking at, in range and in sight.
       Player looked = this.lookedAt(mc);
       if (looked != null) {
          this.show(looked.getUUID(), looked.getGameProfile().name());
       }
-      // 3. Else the last opponent stays until Hide After runs out.
    }
 
    private Player lookedAt(Minecraft mc) {
@@ -218,9 +203,6 @@ public final class RivalsModule extends Module implements KillTracker.Listener, 
       return best;
    }
 
-   // ---- nametag line ----
-
-   /** The "3–1" line for a player's nametag, or null (module or option off, or never fought). */
    public static Component nametagLine(UUID uuid, String name) {
       RivalsModule module = instance;
       if (module == null || !module.isEnabled() || !module.nametag.get()) {
@@ -237,8 +219,6 @@ public final class RivalsModule extends Module implements KillTracker.Listener, 
          .append(Component.literal("–").withStyle(ChatFormatting.GRAY))
          .append(Component.literal(Integer.toString(kd[1])).withStyle(s -> s.withColor(TextColor.fromRgb(module.theirColor.argb() & 0xFFFFFF))));
    }
-
-   // ---- HUD card ----
 
    public boolean hasWork(boolean editing) {
       Minecraft mc = Minecraft.getInstance();
@@ -259,7 +239,6 @@ public final class RivalsModule extends Module implements KillTracker.Listener, 
       String name = this.shownName;
       RivalStore.Rival rival = name != null || uuid != null ? this.store.get(uuid, name) : null;
       if (name == null) {
-         // Editing with nobody shown yet: preview with your most recent rival, or a sample.
          RivalStore.Rival latest = null;
          for (RivalStore.Rival r : this.store.all()) {
             if (latest == null || r.last > latest.last) {
@@ -281,7 +260,6 @@ public final class RivalsModule extends Module implements KillTracker.Listener, 
       int scorePx = Math.round(SCORE_PX * s);
       int smallPx = Math.round(SMALL_PX * s);
       String you = Integer.toString(kd[0]);
-      // ImGui's fonts have no en dash; a spaced hyphen reads the same at this size.
       String dash = " - ";
       String them = Integer.toString(kd[1]);
       String detail = String.format(Locale.ROOT, "K/D %.1f", kd[1] == 0 ? (double)kd[0] : (double)kd[0] / kd[1])
@@ -309,7 +287,6 @@ public final class RivalsModule extends Module implements KillTracker.Listener, 
       }
 
       ImDrawList dl = ImGui.getBackgroundDrawList();
-      // The FPS Counter / Spotify card look: same background, opacity, corner radius, shadow and hairline.
       SpotifyHud spotify = SpotifyHud.get();
       int bg = spotify != null ? spotify.backgroundColor() : 0xFF161E1D;
       float opacity = spotify != null ? spotify.backgroundOpacity() : 0.85F;
@@ -392,9 +369,6 @@ public final class RivalsModule extends Module implements KillTracker.Listener, 
       return argb & 0xFF00FF00 | argb >> 16 & 0xFF | (argb & 0xFF) << 16;
    }
 
-   // ---- page ----
-
-   /** The stats come first; the settings rows follow below them. */
    @Override
    public boolean pageFirst() {
       return true;
@@ -405,12 +379,10 @@ public final class RivalsModule extends Module implements KillTracker.Listener, 
       this.page.render(width, scale, accent);
    }
 
-   /** Player faces from the tab list skins, for the ImGui card and page (OpenGL only, like the rest of ImGui). */
    static final class PlayerFace {
       private PlayerFace() {
       }
 
-      /** The GL texture of the player's skin, or 0 when unknown (offline, not in the tab list, not OpenGL). */
       static int glId(UUID uuid) {
          Minecraft mc = Minecraft.getInstance();
          if (uuid == null || mc.getConnection() == null || !Mc.openGl()) {
@@ -430,7 +402,6 @@ public final class RivalsModule extends Module implements KillTracker.Listener, 
          }
       }
 
-      /** The face, then the hat layer over it (64x64 skin: face at 8,8 and hat at 40,8). */
       static void draw(ImDrawList dl, int texture, float x, float y, float size, float rounding) {
          float u = 1.0F / 64.0F;
          dl.addImageRounded(texture, x, y, x + size, y + size, 8 * u, 8 * u, 16 * u, 16 * u, 0xFFFFFFFF, rounding);

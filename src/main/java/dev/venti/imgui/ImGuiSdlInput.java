@@ -15,17 +15,12 @@ import net.minecraft.client.input.KeyEvent;
 import org.lwjgl.sdl.SDLMouse;
 import org.lwjgl.system.MemoryStack;
 
-// ImGui platform backend for 26.3, where Minecraft runs on SDL3 and imgui-java's GLFW backend cannot work.
-// Minecraft's own SDL event handling feeds it (see dev.venti.mixin.ImGuiInputMixin); per frame it sets the time step,
-// the mouse position and focus. Coordinates are framebuffer pixels, as ImGuiManager sets up the display.
 @Environment(EnvType.CLIENT)
 final class ImGuiSdlInput {
-   // SDL_Keymod bits.
    private static final int MOD_SHIFT = 0x0003;
    private static final int MOD_CTRL = 0x00C0;
    private static final int MOD_ALT = 0x0300;
    private static final int MOD_GUI = 0x0C00;
-   // SDL keycodes of non-character keys are their scancode with this bit set.
    private static final int SCANCODE_MASK = 1 << 30;
    private static final int[] BY_SCANCODE = new int[512];
    private long lastFrame;
@@ -142,7 +137,6 @@ final class ImGuiSdlInput {
       }
    }
 
-   // Window coordinates (as SDL reports them) to ImGui's framebuffer pixels.
    void mouseMoved(double x, double y) {
       Window window = Minecraft.getInstance().getWindow();
       float sx = window.getScreenWidth() > 0 ? (float)window.getWidth() / window.getScreenWidth() : 1.0F;
@@ -150,7 +144,6 @@ final class ImGuiSdlInput {
       ImGui.getIO().addMousePosEvent((float)(x * sx), (float)(y * sy));
    }
 
-   // SDL mouse buttons count from 1 (left, middle, right, x1, x2); ImGui's from 0 (left, right, middle, x1, x2).
    void mouseButton(int button, int modifiers, boolean down) {
       int imgui = switch (button) {
          case 1 -> 0;
@@ -170,7 +163,6 @@ final class ImGuiSdlInput {
       ImGui.getIO().addMouseWheelEvent((float)x, (float)y);
    }
 
-   // action: 1 press, 0 release, -1 repeat (ImGui repeats held keys itself).
    void key(int action, KeyEvent event) {
       if (action == -1) {
          return;
@@ -195,8 +187,6 @@ final class ImGuiSdlInput {
       io.addKeyEvent(ImGuiKey.ImGuiMod_Super, (mods & MOD_GUI) != 0);
    }
 
-   // Letters and digits follow the keyboard layout (the keycode), as in imgui_impl_sdl3, so shortcuts like Ctrl+A
-   // land on the right key; everything else goes by its physical position (the scancode).
    private static int imguiKey(int scancode, int keycode) {
       if (keycode >= 'a' && keycode <= 'z') {
          return ImGuiKey.A + keycode - 'a';

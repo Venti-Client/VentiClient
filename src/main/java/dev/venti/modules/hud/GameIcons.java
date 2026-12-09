@@ -22,10 +22,6 @@ import org.lwjgl.stb.STBImage;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
-/**
- * Vanilla sprites (mob effects, blocks, items) loaded from the active resource packs as ImGui textures.
- * Anubis renders items into a GPU atlas through the item renderer; Venti draws the flat inventory sprite instead.
- */
 final class GameIcons {
    private static final Map<Identifier, ThemeImages.Texture> TEXTURES = new HashMap<>();
    private static final Set<Identifier> MISSING = new HashSet<>();
@@ -77,7 +73,6 @@ final class GameIcons {
       return texture;
    }
 
-   /** Icons are square; snaps to whole multiples of 16 px above 16 so pixel art stays crisp (ItemIcons.pixels in Anubis). */
    static float pixels(float size) {
       float snapped = size < 16.0F ? Math.round(size) : 16.0F * (float)Math.floor(size / 16.0F + 0.25F);
       return Math.max(8.0F, Math.min(96.0F, snapped));
@@ -93,7 +88,6 @@ final class GameIcons {
             float r = Math.max(1.0F, px * 0.18F);
             dl.addRectFilled(x0 + 1.0F, y0 + 1.0F, x0 + px - 1.0F, y0 + px - 1.0F, HudChrome.scaleAlpha(HudChrome.TRACK, alpha), r);
          } else {
-            // Animated sprites are vertical strips; show the first frame.
             float v1 = texture.height() > texture.width() ? (float)texture.width() / texture.height() : 1.0F;
             dl.addImage(texture.id(), x0, y0, x0 + px, y0 + px, 0.0F, 0.0F, 1.0F, v1, HudChrome.scaleAlpha(-1, alpha));
          }
@@ -106,7 +100,6 @@ final class GameIcons {
       }
    }
 
-   /** Drops cached textures, e.g. after a resource reload. */
    static void clear() {
       for (ThemeImages.Texture texture : TEXTURES.values()) {
          ThemeImages.get().retireTexture(texture);

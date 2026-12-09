@@ -93,7 +93,6 @@ public final class SkyLyrics {
       INSTANCE.draw();
    }
 
-   /** The glowing text image the sky uses, for drawing the same look on screen. Pixels are ARGB; safe off the render thread. */
    public record TextImage(int width, int height, int[] fill, int[] glow, float[] edges) {
    }
 
@@ -102,10 +101,6 @@ public final class SkyLyrics {
       return new TextImage(made.width(), made.height(), made.fill(), made.glow(), made.edges());
    }
 
-   /**
-    * How far through the current line the singing is, 0 to 1, or -1 when there is no synced line. Lyrics only time
-    * whole lines, so the sweep is paced by letter count and always finishes before the next line starts.
-    */
    public static float lineProgress(SpotifyHud module, NowPlaying track) {
       if (track == null || !track.playing()) {
          return -1.0F;
@@ -136,7 +131,6 @@ public final class SkyLyrics {
       return Mth.clamp((at - start) / sweep, 0.0F, 1.0F);
    }
 
-   /** The x (in image pixels) the sung part reaches, sweeping letter by letter through the measured edges. */
    public static float litX(float[] edges, float progress) {
       if (edges == null || edges.length < 2) {
          return 0.0F;
@@ -147,7 +141,6 @@ public final class SkyLyrics {
       return Mth.lerp(chars - whole, edges[whole], edges[whole + 1]);
    }
 
-   /** The synced lyric line playing right now, or "" between lines. */
    public static String lineNow(SpotifyHud module, NowPlaying track) {
       return currentLine(module, track);
    }
@@ -202,7 +195,6 @@ public final class SkyLyrics {
                float strength = on ? module.skyEffectStrength() : 0.0F;
                float beat = effect != SpotifyHud.SkyEffect.NONE ? lineProgress(module, track) : -1.0F;
                this.drawSlot(this.line, follow, height, size, lineColor, glow, progress, beat, effect, strength);
-               // lift the song title clear of a taller multi-row block, easing so it doesn't jump between lines
                float lift = this.line.current != null ? (this.line.current.heightScale - 1.0F) * 0.5F * 7.0F * size : 0.0F;
                this.titleLift = this.titleLift + (lift - this.titleLift) * Math.min(1.0F, dt * 4.0F);
                if (Math.abs(this.titleLift - lift) < 1.0E-4F) {
@@ -240,10 +232,6 @@ public final class SkyLyrics {
       return height + (7.0F * size + 4.0F * titleSize) * 0.5F + 0.6F * Math.max(size, titleSize);
    }
 
-   /**
-    * {@code progress} is how far the current line is sung (the line leaving counts as fully sung); -1 turns highlighting
-    * off. {@code beat} is the same timing for the effects, kept even when highlighting is off; -1 when there is none.
-    */
    private void drawSlot(
       SkyLyrics.Slot slot,
       boolean follow,
@@ -371,10 +359,6 @@ public final class SkyLyrics {
       }
    }
 
-   /**
-    * Draws the text as separately placed regions of its image: glow first, then fill, then the additive color-split
-    * copies. Each region keeps the sung/unsung split at its own sung edge.
-    */
    private void drawPieces(
       SkyLyrics.Shown shown,
       List<SkyLyrics.Piece> pieces,
@@ -415,7 +399,6 @@ public final class SkyLyrics {
       }
    }
 
-   /** One region of a piece, x from {@code from} to {@code to} in image pixels, moved and scaled as the piece says. */
    private void drawPiece(
       SkyLyrics.Shown shown,
       SkyTexture texture,
@@ -613,11 +596,6 @@ public final class SkyLyrics {
       );
    }
 
-   /**
-    * The poster layout: the line wrapped onto 2-3 rows, each shifted right of the one above. Returns null when the
-    * line fits on one row, so short lines draw exactly as in the single-line layout. A "replace word" emoji sits
-    * behind the rows instead.
-    */
    private SkyLyrics.Raster rasterizeRows(int id, String text, float pixels, SpotifyHud.SkyEmojiStyle style, SkyLyrics.Layout layout) {
       Font base = this.fontFor(text);
       BufferedImage probe = new BufferedImage(1, 1, 2);
@@ -695,7 +673,6 @@ public final class SkyLyrics {
       );
    }
 
-   /** Where a row's own growth (Pulse) is anchored: 0 left edge, 0.5 middle, 1 right edge. */
    private static float anchor(SpotifyHud.SkyLineAlign align) {
       return switch (align) {
          case LEFT -> 0.0F;
@@ -845,20 +822,10 @@ public final class SkyLyrics {
    ) {
    }
 
-   /**
-    * One row of text in a raster: characters {@code start} to {@code end} of the line, the x of each character edge
-    * (image pixels), the part of the image that belongs to it (left/right/top/bottom, padding and glow included), and
-    * which point of the row stays put when words in it grow (0 left, 0.5 middle, 1 right).
-    */
    @Environment(EnvType.CLIENT)
    record Row(int start, int end, float[] edges, float left, float right, float top, float bottom, float anchor) {
    }
 
-   /**
-    * A region of the text image (x0..x1 by y0..y1, image pixels), drawn moved by dx/dy pixels and scaled about its
-    * {@code pivot} (image x; the region's middle unless given). Left of {@code lit} it is drawn in the sung colors. A
-    * non-zero {@code tint} draws it as an additive color copy instead (the glitch color split).
-    */
    @Environment(EnvType.CLIENT)
    record Piece(float x0, float x1, float y0, float y1, float dx, float dy, float scale, float lit, int tint, float pivot) {
       Piece(float x0, float x1, float y0, float y1, float dx, float dy, float scale, float lit, int tint) {
@@ -866,7 +833,6 @@ public final class SkyLyrics {
       }
    }
 
-   /** How the lyric line is laid out; the single-line layout ignores the other values so they don't re-draw it. */
    @Environment(EnvType.CLIENT)
    record Layout(boolean multi, int maxWords, float stagger, SpotifyHud.SkyLineAlign align) {
       static final SkyLyrics.Layout SINGLE = new SkyLyrics.Layout(false, 0, 0.0F, SpotifyHud.SkyLineAlign.STAGGERED);
@@ -902,7 +868,6 @@ public final class SkyLyrics {
       SkyLyrics.Row[] rows = new SkyLyrics.Row[0];
       float em = 96.0F;
       float heightScale = 1.0F;
-      /** When each word unit was first sung (nanoTime), for Pulse and Bounce; 0 = not yet. */
       long[] reached;
 
       Shown(SkyTexture fill, SkyTexture glow, float aspect, float u) {

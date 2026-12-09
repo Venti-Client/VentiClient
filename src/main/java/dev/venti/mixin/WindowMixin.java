@@ -16,11 +16,8 @@ import dev.venti.compat.Mc;
 /*import com.mojang.blaze3d.platform.Window;
 *///?}
 
-/** ImGui draws straight onto the default framebuffer, last thing before the frame is shown. */
 //? if >=26.3 {
-/*// 26.3 presents through FrontendGpuSurface (GpuSurface became an interface); the frame is already blitted to the
-// window when present() runs. ImGui and the overlay draw with OpenGL, so only on the OpenGL backend.
-@Mixin(FrontendGpuSurface.class)
+/*@Mixin(FrontendGpuSurface.class)
 public abstract class WindowMixin {
    @Inject(method = "present", at = @At("HEAD"))
    private void venti$beforeSwap(CallbackInfo ci) {
@@ -31,7 +28,7 @@ public abstract class WindowMixin {
    }
 }
 *///?} elif >=26.2 {
-// 26.x presents through GpuSurface; ImGui and the overlay draw with OpenGL, so only on the OpenGL backend.
+
 @Mixin(GpuSurface.class)
 public abstract class WindowMixin {
    @Inject(method = "present", at = @At("HEAD"))

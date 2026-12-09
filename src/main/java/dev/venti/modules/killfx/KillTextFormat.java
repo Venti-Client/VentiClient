@@ -8,11 +8,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 
-/**
- * Turns a Kill Text template into a styled component.
- * Supports Minecraft {@code &} codes ({@code &c}, {@code &l}, {@code &r} ...), hex colours ({@code &#RRGGBB})
- * and gradients ({@code &#RRGGBB-#RRGGBB}, spread over the text up to the next colour code).
- */
 @Environment(EnvType.CLIENT)
 final class KillTextFormat {
    private KillTextFormat() {
@@ -48,7 +43,6 @@ final class KillTextFormat {
             ChatFormatting format = ChatFormatting.getByCode(Character.toLowerCase(code));
             if (format != null) {
                flush(out, run, style, gradient);
-               // Legacy rules: a colour or &r clears the formats before it (and ends a gradient).
                if (format == ChatFormatting.RESET || TextColor.fromLegacyFormat(format) != null) {
                   gradient = null;
                }

@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Name Protect: rebuild aliases when the player list changes; protect the death screen message. */
 @Mixin(ClientPacketListener.class)
 public abstract class ViewNameProtectNetworkMixin {
    @Inject(method = "handlePlayerInfoUpdate(Lnet/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePacket;)V", at = @At("TAIL"))

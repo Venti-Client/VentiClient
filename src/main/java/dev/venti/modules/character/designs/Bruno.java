@@ -14,10 +14,6 @@ import dev.venti.modules.character.kit.Shapes;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
-/**
- * Bruno: a big, round, cheerful gamer in a hoodie, with an over-ear headset and mic and a controller hanging from a
- * lanyard. The hoodie torso has a slight idle bounce (Motion.breathe) and the controller swings on its lanyard.
- */
 @Environment(EnvType.CLIENT)
 public final class Bruno extends CharacterDesign {
    private static final int SKIN = 0xFFEBB68E;
@@ -53,7 +49,6 @@ public final class Bruno extends CharacterDesign {
    }
 
    private static int hoodie(float x, float y, float z) {
-      // Soft shading along the sides and back, so the big round shape reads.
       float side = Toon.smooth(3.6F, 5.2F, Math.abs(x)) * 0.35F;
       return Colors.mix(HOODIE, HOODIE_DARK, Math.max(side, Toon.smooth(-1.0F, -4.0F, z) * 0.25F));
    }
@@ -127,7 +122,6 @@ public final class Bruno extends CharacterDesign {
          s.ellipse(side * 2.0F, 23.65F, 0.6F, 0.35F, 0x55F06A5A, 8.0F);
       }
 
-      // Big open grin: dark mouth, top teeth and a tongue.
       Shape2D mouth = Shape2D.path(s.px(0.06F), s.px(0.06F), s.u(-1.25F), s.v(23.3F), s.u(0.0F), s.v(23.25F), s.u(1.25F), s.v(23.3F))
          .union(Shape2D.ellipse(s.u(0.0F), s.v(23.3F), s.px(1.25F), s.px(0.95F)).intersect(Shape2D.box(s.u(0.0F), s.v(22.6F), s.px(1.4F), s.px(0.7F), 0.0F)));
       s.c.fill(mouth, 0xFF5E1F1F, 1.0F);

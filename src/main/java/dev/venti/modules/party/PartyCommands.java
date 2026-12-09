@@ -14,14 +14,12 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 
-/** The "-w", "-r", "-party" and "-pc" chat commands (Party & Whispers). */
 public final class PartyCommands {
    private static long clearAt;
 
    private PartyCommands() {
    }
 
-   /** Runs one of the Party & Whispers commands; {@code p} is the command prefix. */
    public static void run(String p, CommandSpec spec, CommandLine line) {
       PartyModule module = PartyModule.get();
       if (module == null || !module.isEnabled()) {

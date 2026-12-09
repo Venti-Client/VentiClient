@@ -14,7 +14,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/** GUI look: colors plus the header banner and window background images, like the Anubis theme page. */
 public final class Theme extends Module {
    public static final String[] IMAGE_TYPES = {"png", "jpg", "jpeg", "gif"};
    final ModeSetting guiStyle = this.add("gui-style", new ModeSetting("GUI Style", "Venti", "Venti", "Panels"));
@@ -35,7 +34,6 @@ public final class Theme extends Module {
    final NumberSetting backgroundOpacity = this.add("background-opacity", new NumberSetting("Background Image Opacity", 0.25F, 0.05F, 1.0F).step(0.05F));
    final NumberSetting rounding = this.add("rounding", new NumberSetting("Corner Radius", 10.0F, 0.0F, 16.0F).step(1.0F));
    final NumberSetting uiScale = this.add("ui-scale", new NumberSetting("UI Scale", 1.0F, 0.75F, 1.5F).step(0.05F));
-   /** Pinned modules, as comma-separated ids; kept by Reset all. Starred from the module cards, not shown as a row. */
    final StringSetting favorites = this.add("favorites", new StringSetting("Favorites", ""));
 
    public Theme() {
@@ -55,17 +53,14 @@ public final class Theme extends Module {
       return Modules.get(Theme.class);
    }
 
-   /** The classic floating-panels click GUI instead of the Venti window. */
    public boolean panelsStyle() {
       return this.guiStyle.is("Panels");
    }
 
-   /** The accent colour as 0xRRGGBB (Venti chat lines use it too). */
    public int accentRgb() {
       return this.accent.argb() & 0xFFFFFF;
    }
 
-   /** A module bind's key as the menu shows it ("RSHIFT", "None"); works on every Minecraft version. */
    public static String keyName(int key) {
       return ClickGui.keyName(key);
    }
@@ -95,7 +90,6 @@ public final class Theme extends Module {
       this.settings().save();
    }
 
-   /** Modules as both GUI styles list them: by category, pinned ones first, then A to Z by name. */
    public List<Module> ordered() {
       Set<String> pinned = this.favoriteIds();
       List<Module> out = new ArrayList<>(Modules.sorted());
@@ -103,7 +97,6 @@ public final class Theme extends Module {
       return out;
    }
 
-   /** The star's colour (ARGB): the fill for a pinned module, the outline otherwise; {@code hover} brightens it a little. */
    int starArgb(boolean pinned, float hover) {
       int base = pinned ? (this.starAccent.get() ? this.accent.argb() : this.starColor.argb()) : this.starOffColor.argb();
       return brighten(base | 0xFF000000, 0.28F * hover);
@@ -119,7 +112,6 @@ public final class Theme extends Module {
       return out;
    }
 
-   /** The group a Theme setting is shown in on its page. */
    static String groupOf(String key) {
       return switch (key) {
          case "gui-style", "tab-bar", "module-view", "descriptions", "rounding", "ui-scale" -> "Layout";

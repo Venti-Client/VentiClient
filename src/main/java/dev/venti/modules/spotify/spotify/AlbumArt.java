@@ -152,10 +152,6 @@ public final class AlbumArt {
 
    private int vivid = -1;
 
-   /**
-    * The cover's main colour as opaque ARGB: an average that weights saturated pixels more, so a red cover gives red
-    * rather than a muddy grey. Computed once.
-    */
    public int vividArgb() {
       if (this.vivid != -1) {
          return this.vivid;

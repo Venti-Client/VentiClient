@@ -74,8 +74,7 @@ final class OverlayWindow {
          }
 
          //? if >=26.3 {
-         /*// 26.3: the game window is an SDL3 window.
-         long ownerHandle = SDLProperties.SDL_GetPointerProperty(SDLVideo.SDL_GetWindowProperties(glfwWindow), SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
+         /*         long ownerHandle = SDLProperties.SDL_GetPointerProperty(SDLVideo.SDL_GetWindowProperties(glfwWindow), SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
          HWND owner = new HWND(new Pointer(ownerHandle));
          *///?} else {
          HWND owner = new HWND(new Pointer(GLFWNativeWin32.glfwGetWin32Window(glfwWindow)));

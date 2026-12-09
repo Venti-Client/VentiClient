@@ -42,25 +42,15 @@ import net.minecraft.client.gui.screens.worldselection.EditWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.realms.RealmsScreen;
 
-/**
- * Shows Venti as your Discord Rich Presence.
- * Ported from Meteor Client's {@code DiscordPresence} module (GPL-3.0, MeteorDevelopment), using Meteor's discord-ipc library.
- * Starscript messages are replaced by the simpler {@link Placeholders}.
- */
 public final class DiscordPresenceModule extends Module {
-   /** Meteor Client's Discord application ID, the default until you point it at your own "Venti" application. */
-   /** The "Venti Client" Discord application, so the presence is titled Venti Client. */
    private static final String DEFAULT_APP_ID = "1568709044779098144";
    private static final String SEQUENTIAL = "Sequential";
    private static final String RANDOM = "Random";
    private static final String SMALL_ALTERNATE = "Alternate";
    private static final String SMALL_FIRST = "First only";
    private static final String SMALL_NONE = "None";
-   /** Ticks between small image swaps, as in Meteor. */
    private static final int SMALL_IMAGE_TICKS = 200;
-   /** Ticks between reconnect attempts while Discord is not reachable. */
    private static final int RECONNECT_TICKS = 600;
-   /** Ticks to wait after the application ID was edited before reconnecting, so typing does not reconnect per key. */
    private static final int APP_ID_SETTLE_TICKS = 40;
    private static final List<StatePair> CUSTOM_STATES = new ArrayList<>();
 
@@ -134,7 +124,6 @@ public final class DiscordPresenceModule extends Module {
       this.add("placeholders", new ActionSetting("Copy placeholder list", () -> Minecraft.getInstance().keyboardHandler.setClipboard(Placeholders.SUPPORTED)));
    }
 
-   /** Lets other mods name their screens, like Meteor's {@code DiscordPresence.registerCustomState}. */
    public static void registerCustomState(String packageName, String state) {
       for (StatePair pair : CUSTOM_STATES) {
          if (pair.getA().equals(packageName)) {
@@ -232,7 +221,6 @@ public final class DiscordPresenceModule extends Module {
          }
       }
 
-      // Meteor resets this from its OpenScreenEvent so main menu screen changes refresh the state line.
       if (Mc.screen() != this.lastScreen) {
          this.lastScreen = Mc.screen();
          if (!canUpdate(mc)) {
@@ -352,8 +340,6 @@ public final class DiscordPresenceModule extends Module {
 
       return "In main menu";
    }
-
-   /** A mod package and the presence state it asked for (mutable, like the old {@code Tuple}). */
 
    private static final class StatePair {
       private final String a;

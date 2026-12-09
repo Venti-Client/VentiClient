@@ -4,7 +4,6 @@ public final class GuiPalette {
    private GuiPalette() {
    }
 
-   /** ImGui packs colors as ABGR; settings store ARGB. */
    public static int abgr(int argb) {
       return argb & -16711936 | argb >> 16 & 0xFF | (argb & 0xFF) << 16;
    }

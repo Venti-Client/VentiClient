@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Player Glow decides each living entity's outline colour while vanilla extracts its render state. */
 @Mixin(LivingEntityRenderer.class)
 public abstract class GlowLivingEntityRendererMixin {
    @Inject(

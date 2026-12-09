@@ -7,11 +7,6 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-/**
- * Adds the mixins that only exist for this jar's Minecraft version to each Venti mixin config.
- * Mixins every version shares are listed in the JSON configs; a mixin whose target class only exists
- * in some versions is compiled only for those versions and listed here.
- */
 public final class VentiMixinPlugin implements IMixinConfigPlugin {
    //? if >=26.3 {
    /*private static final Map<String, List<String>> VERSION_MIXINS = Map.of(

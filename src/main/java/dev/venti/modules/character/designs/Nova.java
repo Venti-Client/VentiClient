@@ -14,11 +14,6 @@ import dev.venti.modules.character.kit.Shapes;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
-/**
- * Nova: a little astronaut in a white suit with orange trim, a round helmet whose visor is tinted in the Venti accent
- * violet, and a jetpack. Each nozzle puffs a glowing exhaust cloud while jumping (Motion.scale on the jump envelope) and
- * the backpack antenna springs about.
- */
 @Environment(EnvType.CLIENT)
 public final class Nova extends CharacterDesign {
    private static final int SUIT = 0xFFF2F4F7;

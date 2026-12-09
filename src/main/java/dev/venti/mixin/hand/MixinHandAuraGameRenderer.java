@@ -18,9 +18,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// Hand Aura (26.3): GameRenderer opens the first-person hand pass itself; while Hand Aura captures, the pass
-// draws into Hand Aura's own target instead, which is composited back with a glow once the pass is done.
-// Listed by VentiMixinPlugin.
 @Mixin(GameRenderer.class)
 public abstract class MixinHandAuraGameRenderer {
    @Unique
@@ -29,7 +26,6 @@ public abstract class MixinHandAuraGameRenderer {
    @Inject(method = "renderItemInHand", at = @At("HEAD"))
    private void venti$handAuraReset(CallbackInfo ci) {
       if (this.venti$capturing) {
-         // The previous hand pass did not finish.
          this.venti$capturing = false;
          HandGlowModule.endCapture(false);
       }
@@ -82,8 +78,6 @@ import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-// Hand Aura (26.x): GameRenderer draws the first-person hand pass; capture it into Hand Aura's own target,
-// then composite it back with a glow. Up to 1.21.11 this is in MixinHandHeldItemRenderer. Listed by VentiMixinPlugin.
 @Mixin(GameRenderer.class)
 public abstract class MixinHandAuraGameRenderer {
    @WrapOperation(

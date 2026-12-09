@@ -25,18 +25,12 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Head-to-head totals per opponent, saved to config/venti/rivals.json. Only totals are kept (no fight log): per
- * opponent its uuid, last seen name, kills, deaths, first and last fight, and the same kills/deaths per server.
- * Written compactly, atomically and debounced, so the file stays small even with thousands of opponents.
- */
 @Environment(EnvType.CLIENT)
 final class RivalStore {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
    private static final long SAVE_DELAY_MS = 1500L;
 
-   /** One opponent. Totals are the sum over servers. */
    static final class Rival {
       final String key;
       UUID uuid;
@@ -45,7 +39,6 @@ final class RivalStore {
       int deaths;
       long first;
       long last;
-      /** Server address -> {your kills, their kills}. */
       final Map<String, int[]> servers = new LinkedHashMap<>();
 
       Rival(String key) {
@@ -87,18 +80,15 @@ final class RivalStore {
       return rival != null ? rival : this.rivals.get(keyOf(null, name));
    }
 
-   /** Changes whenever the data does, so pages can cache sorted lists. */
    int version() {
       return this.version;
    }
 
-   /** Adds one fight result: you killed them ({@code yourKill}) or they killed you. */
    Rival record(UUID uuid, String name, String server, boolean yourKill) {
       this.load();
       String key = keyOf(uuid, name);
       Rival rival = this.rivals.get(key);
       if (rival == null && uuid != null) {
-         // Known by name only so far (a death message without a tab entry): adopt that record.
          rival = this.rivals.remove(keyOf(null, name));
          if (rival != null) {
             Rival moved = new Rival(key);
@@ -154,7 +144,6 @@ final class RivalStore {
       this.changed();
    }
 
-   /** Forgets opponents not fought in {@code days} days; 0 keeps everyone. */
    void forgetOlderThan(int days) {
       if (days <= 0) {
          return;
@@ -176,7 +165,6 @@ final class RivalStore {
       this.dirty = true;
    }
 
-   /** Called every client tick: writes pending changes once they pause for a moment. */
    void tick() {
       if (this.dirty && System.currentTimeMillis() - this.dirtySince >= SAVE_DELAY_MS) {
          this.saveNow();

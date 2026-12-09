@@ -33,15 +33,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 
-/**
- * Hit FX, ported from LiquidBounce's {@code ModuleHitFX} (GPL-3.0, CCBlueX).
- * When the server confirms a hit on the entity you last attacked (by sending a vanilla hit sound near it),
- * spawns particles on that entity and optionally swaps the hit sound for a custom one. Venti adds the same
- * effect when you get hit, and lets the custom sound play up to 500% loud.
- */
 @Environment(EnvType.CLIENT)
 public final class HitFxModule extends Module {
-   /** Vanilla sounds the server sends for a landed hit. */
    private static final Set<SoundEvent> VANILLA_HIT_SOUNDS = Set.of(
       SoundEvents.ARROW_HIT_PLAYER,
       SoundEvents.PLAYER_ATTACK_NODAMAGE,
@@ -129,7 +122,6 @@ public final class HitFxModule extends Module {
       this.lastTargetId = null;
    }
 
-   /** Loads the custom file as soon as it's chosen, so the first hit already has it and a bad file is reported right away. */
    @Override
    protected void onTick() {
       this.customFileReady();
@@ -147,7 +139,6 @@ public final class HitFxModule extends Module {
       }
    }
 
-   /** Called on the client thread for every server sound; returns true to drop the original sound. */
    public static boolean onServerSound(ClientboundSoundPacket packet) {
       HitFxModule module = Modules.get(HitFxModule.class);
       return module != null && module.isEnabled() && module.handleSound(packet);
@@ -188,7 +179,6 @@ public final class HitFxModule extends Module {
       return true;
    }
 
-   /** Called on the client thread for every damage packet; reacts when the damaged entity is you. */
    public static void onEntityDamage(ClientboundDamageEventPacket packet) {
       HitFxModule module = Modules.get(HitFxModule.class);
       if (module != null && module.isEnabled() && !module.triggerOn.is(YOUR_HITS)) {
@@ -210,10 +200,6 @@ public final class HitFxModule extends Module {
       }
    }
 
-   /**
-    * Plays the sound at Sound Volume %. One sound can't be louder than 100%, so above that the same sound is
-    * started several times at once with the same seed and pitch; identical copies add up, 5 copies = 500%.
-    */
    private void playLoud(Minecraft mc, SoundEvent sound, SoundSource category, float volume, float pitch, long seed, double x, double y, double z) {
       float total = volume * this.soundVolume.get() / 100.0F;
       if (total > 0.0F) {
@@ -266,7 +252,6 @@ public final class HitFxModule extends Module {
       };
    }
 
-   /** A random enabled sound; {@link CustomHitSound#EVENT} stands for the custom file. */
    private SoundEvent pick() {
       List<HitFxSound> packs = new ArrayList<>();
       this.otherSound.forEach((sound, setting) -> {

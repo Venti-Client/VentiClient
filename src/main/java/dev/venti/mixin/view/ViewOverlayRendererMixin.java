@@ -16,7 +16,6 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 /*import net.minecraft.client.renderer.MultiBufferSource;
 *///?}
 
-/** No Render (fire overlay); Custom Fov keeps screen overlays the same size as with the vanilla FOV. */
 //? if >=26.2 {
 @Mixin(ScreenEffectRenderer.class)
 public abstract class ViewOverlayRendererMixin {

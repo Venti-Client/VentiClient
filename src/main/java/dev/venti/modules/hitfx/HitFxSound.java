@@ -6,11 +6,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 
-/**
- * Hit sound packs, ported from LiquidBounce's {@code HitFXRegistry} (GPL-3.0, CCBlueX).
- * Custom sounds live in {@code assets/venti/sounds/hitfx/} and are declared in {@code assets/venti/sounds.json}.
- * They are not put into the sound event registry: a client-only {@link SoundEvent} is enough to play them locally.
- */
 public enum HitFxSound {
    HIT("Hit", SoundEvents.ARROW_HIT),
    ORB("Orb", SoundEvents.EXPERIENCE_ORB_PICKUP),
@@ -32,7 +27,6 @@ public enum HitFxSound {
 
    public final String tag;
    private final SoundEvent[] sounds;
-   /** Plays the sounds in order instead of randomly (the metronome: accent, tick, tick, tick). */
    private final boolean sequential;
    private final AtomicInteger step = new AtomicInteger();
 
@@ -60,12 +54,10 @@ public enum HitFxSound {
       return this.sounds[ThreadLocalRandom.current().nextInt(this.sounds.length)];
    }
 
-   /** The sound for the next hit: the next one in order for sequential packs, otherwise a random one. */
    public SoundEvent next() {
       return this.sequential ? this.sounds[Math.floorMod(this.step.getAndIncrement(), this.sounds.length)] : this.random();
    }
 
-   /** Lower-case key used for the setting id, e.g. {@code magic-squash}. */
    public String key() {
       return this.name().toLowerCase().replace('_', '-');
    }

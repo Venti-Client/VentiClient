@@ -35,7 +35,6 @@ public final class CustomFovModule extends Module {
       return Math.round(this.fov.get());
    }
 
-   /** Remembers how much the hand/overlay FOV differs from vanilla, so screen overlays can be scaled back. */
    public static void hudFovApplied(float vanilla, float applied) {
       screenEffectScale = vanilla == applied ? 1.0F : (float)(Math.tan(Math.toRadians(applied) * 0.5) / Math.tan(Math.toRadians(vanilla) * 0.5));
    }

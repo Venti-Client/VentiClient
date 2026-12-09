@@ -98,7 +98,6 @@ public final class AvatarModule extends Module {
       }
    }
 
-   /** The selected design, or its four-legged version when the Animal Pose setting asks for it. */
    private CharacterDesign design() {
       CharacterDesign design = CharacterCatalog.byName(this.character.get());
       return this.pose.is(FOUR_LEGS) && design instanceof FourLegged animal ? animal.fourLegs() : design;

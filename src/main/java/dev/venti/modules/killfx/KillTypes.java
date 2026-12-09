@@ -7,7 +7,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.animal.pig.Pig;
 
-/** The entity types Kill Effects borrows (26.x moved the constants from {@code EntityType} to {@code EntityTypes}). */
 @Environment(EnvType.CLIENT)
 final class KillTypes {
    //? if >=26.2 {

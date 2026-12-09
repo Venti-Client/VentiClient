@@ -24,7 +24,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
-/** Draws a configurable crosshair in place of the vanilla one (vanilla's own visibility rules still apply). */
 public final class CustomCrosshairModule extends Module {
    public static volatile CustomCrosshairModule active;
    private static final int OUTLINE = 0x8C000000;
@@ -72,7 +71,6 @@ public final class CustomCrosshairModule extends Module {
       active = null;
    }
 
-   /** Called in place of vanilla's crosshair; returns false to let vanilla draw (e.g. when the debug 3D crosshair is on). */
    public boolean render(Gfx graphics) {
       Minecraft mc = Minecraft.getInstance();
       LocalPlayer player = mc.player;
@@ -243,7 +241,6 @@ public final class CustomCrosshairModule extends Module {
       int half = g.thick() / 2 + grow;
       int span = g.thick() + grow * 2;
 
-      // Collect the covered pixels first and draw each once, so translucent colours do not stack.
       java.util.HashSet<Long> pixels = new java.util.HashSet<>();
       for (int sx = -1; sx <= 1; sx += 2) {
          for (int sy = -1; sy <= 1; sy += 2) {

@@ -4,10 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Splits a typed Venti command ("-toggle \"Hit FX\"") into its name and arguments. Plain Java with no Minecraft
- * classes, so it can be checked outside the game.
- */
 public final class CommandLine {
    public static final String DEFAULT_PREFIX = "-";
    private final String name;
@@ -20,7 +16,6 @@ public final class CommandLine {
       this.rest = rest;
    }
 
-   /** The command name, lower case ("toggle"). */
    public String name() {
       return this.name;
    }
@@ -33,15 +28,10 @@ public final class CommandLine {
       return index < this.args.size() ? this.args.get(index) : null;
    }
 
-   /** Everything after the command name, as typed (for commands that take free text). */
    public String rest() {
       return this.rest;
    }
 
-   /**
-    * The prefix to use: 1 to 3 characters without letters, digits, spaces or a leading slash (which belongs to
-    * Minecraft commands). Anything else falls back to "-".
-    */
    public static String sanitizePrefix(String prefix) {
       String p = prefix == null ? "" : prefix.strip();
       if (p.isEmpty() || p.codePointCount(0, p.length()) > 3 || p.startsWith("/")) {
@@ -58,10 +48,6 @@ public final class CommandLine {
       return p;
    }
 
-   /**
-    * Whether a chat message is a Venti command: the prefix followed straight away by a letter. "-_-", "- yes" or "-5"
-    * stay ordinary chat.
-    */
    public static boolean isCommand(String message, String prefix) {
       return message != null
          && message.length() > prefix.length()
@@ -69,7 +55,6 @@ public final class CommandLine {
          && Character.isLetter(message.charAt(prefix.length()));
    }
 
-   /** Parses the text after the prefix. Returns null when there is no command name. */
    public static CommandLine parse(String body) {
       String text = body == null ? "" : body.strip();
       int end = 0;
@@ -86,7 +71,6 @@ public final class CommandLine {
       return new CommandLine(name, tokenize(rest), rest);
    }
 
-   /** Splits on spaces; "double" or 'single' quotes keep spaces inside one argument. */
    public static List<String> tokenize(String text) {
       List<String> out = new ArrayList<>();
       StringBuilder current = new StringBuilder();
@@ -122,10 +106,6 @@ public final class CommandLine {
       return out;
    }
 
-   /**
-    * Where the word under the cursor starts in {@code text} (the text after the prefix, up to the cursor) and how many
-    * whole words come before it. Used by tab completion.
-    */
    public static int[] currentWord(String text) {
       int words = 0;
       int start = 0;

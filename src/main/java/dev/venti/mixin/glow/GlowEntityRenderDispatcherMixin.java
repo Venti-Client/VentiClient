@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Marks which entity vanilla is submitting, so Player Glow captures only that entity's models. */
 @Mixin(EntityRenderDispatcher.class)
 public abstract class GlowEntityRenderDispatcherMixin {
    @Inject(method = "submit", at = @At("HEAD"))

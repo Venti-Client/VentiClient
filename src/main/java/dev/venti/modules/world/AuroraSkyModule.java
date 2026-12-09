@@ -111,7 +111,6 @@ public final class AuroraSkyModule extends Module {
 
    public static AuroraSkyModule get() {
       AuroraSkyModule module = Modules.get(AuroraSkyModule.class);
-      // Custom Sky wins: AuroraSky stands down whenever a custom sky picture is active.
       return module != null && module.isEnabled() && CustomSkyModule.active() == null ? module : null;
    }
 
@@ -182,7 +181,6 @@ public final class AuroraSkyModule extends Module {
       return !this.shaderOn();
    }
 
-   /** Theme glow colour for sky lyrics; exposed for a future "Sky Glow From Aurora Sky" option but not wired. */
    public int lyricGlow() {
       return this.currentTheme().auroraHigh;
    }

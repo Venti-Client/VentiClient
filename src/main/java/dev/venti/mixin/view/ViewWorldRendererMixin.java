@@ -14,9 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** No Render: keep the sky under blindness/darkness, and hide fire on entities. */
 //? if >=26.2 {
-// 26.x: entities are extracted by LevelExtractor; the sky under blindness is in ViewCameraMixin.
 @Mixin(LevelExtractor.class)
 public abstract class ViewWorldRendererMixin {
    @Inject(

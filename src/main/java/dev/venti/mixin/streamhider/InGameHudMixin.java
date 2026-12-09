@@ -24,7 +24,6 @@ import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.Gui;
 *///?}
 
-/** Hotbar items, the held item name popup and the selected slot frame. */
 //? if >=26.2 {
 @Mixin(Hud.class)
 public abstract class InGameHudMixin {

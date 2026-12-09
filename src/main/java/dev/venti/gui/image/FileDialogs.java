@@ -51,8 +51,7 @@ final class FileDialogs {
    }
 
    //? if >=26.3 {
-   /*// 26.3: SDL3's asynchronous file dialog (tinyfd is gone). SDL's simple dialogs take no title.
-   private static void showSdl(boolean save, String fileName, Consumer<Path> picked) {
+   /*   private static void showSdl(boolean save, String fileName, Consumer<Path> picked) {
       if (open) {
          return;
       }

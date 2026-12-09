@@ -27,7 +27,6 @@ import org.lwjgl.BufferUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Captures the first-person hand into its own target, then composites it back with a glow (ported from Anubis). */
 final class HandGlowPass {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    private static final RenderPipeline PIPELINE = Gpu.pipeline("hand_aura")
@@ -87,7 +86,6 @@ final class HandGlowPass {
       }
 
       Gpu.clearColorAndDepth(device.createCommandEncoder(), hand.getColorTexture(), hand.getDepthTexture());
-      // 26.3: MixinHandAuraGameRenderer opens the hand pass on the capture target (captureColor/captureDepth).
       //? if >=26.3 {
       //?} else {
       RenderSystem.outputColorTextureOverride = hand.getColorTextureView();
@@ -103,7 +101,6 @@ final class HandGlowPass {
       }
 
       capturing = false;
-      // (26.3: no output overrides to reset)
       //? if >=26.3 {
       //?} else {
       RenderSystem.outputColorTextureOverride = null;
@@ -113,8 +110,7 @@ final class HandGlowPass {
    }
 
    //? if >=26.3 {
-   /*// The capture target while the hand pass is being captured (26.3), else null.
-   static GpuTextureView captureColor() {
+   /*   static GpuTextureView captureColor() {
       return capturing ? hand.getColorTextureView() : null;
    }
 
@@ -209,7 +205,6 @@ final class HandGlowPass {
       configData = null;
    }
 
-   /** Iris draws the world through its own targets, so the capture is skipped while a shader pack is on. */
    private static boolean shaderPackInUse() {
       if (SHADER_PACK_IN_USE == null) {
          return false;

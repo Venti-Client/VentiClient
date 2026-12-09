@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
-/** Name Protect: chat lines, rewritten when they are wrapped for display (the stored message is untouched). */
 @Mixin(GuiMessage.class)
 public abstract class ViewNameProtectChatMixin {
    @ModifyArg(

@@ -19,7 +19,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** No Render: hide rain/snow and their splashes and sounds. */
 //? if >=26.2 {
 @Mixin(WeatherEffectRenderer.class)
 public abstract class ViewNoRenderWeatherMixin {
@@ -43,7 +42,6 @@ public abstract class ViewNoRenderWeatherMixin {
          ci.cancel();
       }
    }
-   // 26.x ticks rain splashes and sounds in ClientLevel.tickWeatherEffects (ViewNoRenderRainTickMixin).
 }
 //?} else {
 /*@Mixin(WeatherEffectRenderer.class)

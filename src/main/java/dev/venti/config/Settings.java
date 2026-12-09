@@ -15,7 +15,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** One module's ordered settings, enabled flag, key bind and HUD placement, saved to config/venti/modules/&lt;id&gt;.json. */
 public final class Settings {
    private static final Logger LOGGER = LoggerFactory.getLogger("Venti");
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -28,7 +27,6 @@ public final class Settings {
    public boolean hudRight = true;
    public float hudScale = 1.0F;
 
-   /** Modules that were renamed: new id to old id, so saved settings carry over. */
    private static final java.util.Map<String, String> RENAMED = java.util.Map.ofEntries(
       java.util.Map.entry("viewmodel-arm", "3d-hand"),
       java.util.Map.entry("avatar", "character-3d"),

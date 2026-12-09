@@ -7,7 +7,6 @@ import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Name Protect: boss bar titles. */
 //? if >=26.2 {
 @Mixin(BossHealthOverlay.class)
 public abstract class ViewNameProtectBossBarMixin {

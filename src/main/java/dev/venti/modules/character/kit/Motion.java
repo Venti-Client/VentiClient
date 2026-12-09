@@ -58,7 +58,6 @@ public final class Motion {
    float scaleX = 1.0F;
    float scaleY = 1.0F;
    float scaleZ = 1.0F;
-   /** Values per motion slot written by {@link #target}: pitch, yaw, roll (radians) and the {@link #scale} factor. */
    public static final int CHANNELS = 4;
 
    public static Motion none() {
@@ -157,13 +156,6 @@ public final class Motion {
       return this;
    }
 
-   // Secondary motion. These layer on top of the rest/idle/walk terms above and are driven by the extra inputs in
-   // Motion.Input: the activity clock (beat), sprinting and the jump envelope. All angles are in degrees.
-
-   /**
-    * A continuous swish (tail wag) on the activity clock: about {@code cyclesPerBeat} cycles a second when standing,
-    * roughly 2.5x that while walking and 4x while sprinting, without phase jumps when the pace changes.
-    */
    public Motion wag(float pitch, float yaw, float roll, float cyclesPerBeat) {
       this.wagPitch = pitch;
       this.wagYaw = yaw;
@@ -177,11 +169,6 @@ public final class Motion {
       return this;
    }
 
-   /**
-    * An occasional short flick (ear twitch, blink): roughly once every {@code everySeconds} seconds, at a pseudo-random
-    * moment within each window, the part swings to the given angles and back over {@code lengthSeconds}. Parts with a
-    * different {@code seed} twitch at different moments.
-    */
    public Motion twitch(float pitch, float yaw, float roll, float everySeconds, float lengthSeconds, int seed) {
       this.twitchPitch = pitch;
       this.twitchYaw = yaw;
@@ -192,7 +179,6 @@ public final class Motion {
       return this;
    }
 
-   /** Angles added while the wearer is jumping (scaled by the 0..1 jump envelope). */
    public Motion jump(float pitch, float yaw, float roll) {
       this.jumpPitch = pitch;
       this.jumpYaw = yaw;
@@ -200,11 +186,6 @@ public final class Motion {
       return this;
    }
 
-   /**
-    * Scales a rigid part (one without {@link #bend}) about its pivot: {@code rest} normally, plus {@code onTwitch} at the
-    * peak of a {@link #twitch} and {@code onJump} at the peak of a jump. A rest of 0 hides the part until it is needed
-    * (a blinking eyelid, a jetpack puff). The axes say which local axes scale (1) or stay (0).
-    */
    public Motion scale(float rest, float onTwitch, float onJump) {
       this.scaleRest = rest;
       this.scaleTwitch = onTwitch;
@@ -212,28 +193,21 @@ public final class Motion {
       return this;
    }
 
-   /** Adds a gentle idle pulse to the scale, on the {@link #idle} clock: a breathing belly or an idle bounce. */
    public Motion breathe(float amount) {
       this.scaleIdle = amount;
       return this;
    }
 
-   /**
-    * Adds a pulse to the scale on every step while walking (twice per stride, peaking where {@link #walk} with the same
-    * walkPhase peaks either way): a squash on each drum tap, a bob on each long stride.
-    */
    public Motion step(float amount) {
       this.scaleStep = amount;
       return this;
    }
 
-   /** Adds to the scale while sprinting (eased in and out with the sprint amount): a puffed-up body. */
    public Motion sprint(float amount) {
       this.scaleSprint = amount;
       return this;
    }
 
-   /** Flaps back and forth at {@code cyclesPerSecond} while airborne after a jump (scaled by the jump envelope). */
    public Motion flap(float pitch, float roll, float cyclesPerSecond) {
       this.flapPitch = pitch;
       this.flapRoll = roll;
@@ -264,7 +238,6 @@ public final class Motion {
       return 1.0F + (k - 1.0F) * this.scaleZ;
    }
 
-   /** 0..1 pulse of the occasional twitch at {@code time} seconds. */
    float twitchPulse(float time) {
       if (this.twitchEvery <= 0.0F) {
          return 0.0F;
@@ -429,11 +402,8 @@ public final class Motion {
       public float walkPos;
       public float walkSpeed;
       public float turnRate;
-      /** Activity clock in seconds: runs at 1x standing, faster while walking and sprinting (drives wag). */
       public float beat;
-      /** 0..1, how much the wearer is sprinting. */
       public float sprint;
-      /** 0..1 envelope that rises quickly on a jump and fades out after it. */
       public float jump;
       public final float[] pitch = new float[6];
       public final float[] yaw = new float[6];
