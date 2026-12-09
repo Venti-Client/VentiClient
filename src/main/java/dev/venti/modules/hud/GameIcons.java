@@ -22,7 +22,7 @@ import org.lwjgl.stb.STBImage;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
-final class GameIcons {
+public final class GameIcons {
    private static final Map<Identifier, ThemeImages.Texture> TEXTURES = new HashMap<>();
    private static final Set<Identifier> MISSING = new HashSet<>();
    private static final Map<Item, ThemeImages.Texture> ITEMS = new HashMap<>();
@@ -47,7 +47,7 @@ final class GameIcons {
       return texture(Identifier.withDefaultNamespace("textures/block/" + name + ".png"));
    }
 
-   static ThemeImages.Texture item(Item item) {
+   public static ThemeImages.Texture item(Item item) {
       if (item == null || NO_SPRITE.contains(item)) {
          return null;
       }
@@ -111,7 +111,7 @@ final class GameIcons {
       NO_SPRITE.clear();
    }
 
-   private static ThemeImages.Texture texture(Identifier path) {
+   public static ThemeImages.Texture texture(Identifier path) {
       ThemeImages.Texture texture = TEXTURES.get(path);
       if (texture == null && !MISSING.contains(path)) {
          try (InputStream in = Minecraft.getInstance().getResourceManager().open(path)) {

@@ -30,7 +30,15 @@ public final class WorldHooks {
                      m.render3D(partialTick);
                   } else if (module instanceof TotemGhostModule m) {
                      m.render3D(partialTick);
+                  } else if (module instanceof BlockBreakingModule m) {
+                     m.render3D(partialTick);
+                  } else if (module instanceof ChunkBordersModule m) {
+                     m.render3D(partialTick);
+                  } else if (module instanceof EntityTrailsModule m) {
+                     m.render3D(partialTick);
                   } else if (module instanceof dev.venti.modules.waypoints.WaypointsModule m) {
+                     m.render3D(partialTick);
+                  } else if (module instanceof dev.venti.modules.player.ShieldTotemStatusModule m) {
                      m.render3D(partialTick);
                   }
                } catch (RuntimeException e) {

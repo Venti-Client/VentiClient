@@ -139,7 +139,7 @@ public final class SpotifyHud extends Module {
    private final NumberSetting screenSize = this.add("screen-size", new NumberSetting("Screen Lyrics Size", 1.0F, 0.3F, 3.0F).step(0.05F));
    private final NumberSetting verticalPosition = this.add("vertical-position", new NumberSetting("Vertical Position", 30.0F, 0.0F, 150.0F).step(1.0F));
    private final NumberSetting cardWidth = this.add("card-width", new NumberSetting("Card Width", 320.0F, 200.0F, 560.0F).step(1.0F));
-   private final ModeSetting cardStyle = this.add("card-style", new ModeSetting("Card Style", "Classic", "Classic", "Minimal"));
+   private final ModeSetting cardStyle = this.add("card-style", new ModeSetting("Card Style", "Classic", "Classic", "Minimal", "Venti"));
    private final ColorSetting minimalTitle = this.add("minimal-title-color", new ColorSetting("Minimal Title Color", 0xFFF59AC0));
    private final ColorSetting minimalText = this.add("minimal-text-color", new ColorSetting("Minimal Text Color", 0xFFF2F2F2));
    private final ColorSetting minimalAccent = this.add("minimal-accent-color", new ColorSetting("Minimal Accent Color", 0xFFF0567E));
@@ -472,6 +472,10 @@ public final class SpotifyHud extends Module {
 
    public boolean minimalStyle() {
       return this.cardStyle.is("Minimal");
+   }
+
+   public boolean ventiStyle() {
+      return this.cardStyle.is("Venti");
    }
 
    public int minimalTitleColor() {

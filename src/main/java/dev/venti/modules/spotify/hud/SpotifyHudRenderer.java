@@ -33,6 +33,8 @@ import org.lwjgl.system.MemoryUtil;
 
 public final class SpotifyHudRenderer {
    private static final SpotifyHudRenderer INSTANCE = new SpotifyHudRenderer();
+   private static final SpotifyHudRenderer PREVIEW = new SpotifyHudRenderer();
+   private final HudElement previewElement = new HudElement();
    private static final float EDGE_MARGIN = 12.0F;
    private final HudElement element = new HudElement();
    private final ScreenLyrics screenLyrics = new ScreenLyrics();
@@ -46,6 +48,37 @@ public final class SpotifyHudRenderer {
    private float dragOffsetY;
 
    private SpotifyHudRenderer() {
+   }
+
+   public static float drawPreview(ImDrawList dl, float x, float y, float maxW) {
+      return PREVIEW.preview(dl, x, y, maxW);
+   }
+
+   private float preview(ImDrawList dl, float x, float y, float maxW) {
+      SpotifyHud module = SpotifyHud.get();
+      if (module == null) {
+         return 0.0F;
+      }
+
+      float dt = Math.max(ImGui.getIO().getDeltaTime(), 0.001F);
+      float desired = Math.max(0.5F, Math.min(3.0F, module.settings().hudScale));
+      HudElement state = this.previewElement;
+      if (Float.isNaN(state.scale) || state.scale <= 0.0F || state.scale > desired) {
+         state.scale = desired;
+      }
+
+      SpotifyHudRenderer.SpotifyPlan plan = this.planSpotify(state, true, dt);
+      float perScale = plan.width() / elementScale(state);
+      if (perScale > 1.0F) {
+         state.scale = Math.max(0.5F, Math.min(desired, maxW / perScale));
+      }
+
+      state.x = x;
+      state.y = y;
+      state.width = plan.width();
+      state.height = plan.height();
+      this.drawSpotify(dl, state, plan, module.shadow(), SpotifyHudRenderer.DrawTransform.identity());
+      return plan.height();
    }
 
    public static SpotifyHudRenderer getInstance() {
@@ -387,6 +420,8 @@ public final class SpotifyHudRenderer {
          if (module.minimalStyle() && (track && now.source() == NowPlaying.Source.SESSION || editMode && !track)) {
             this.lyricBlockH = 0.0F;
             return track ? this.planSpotifyMinimal(module, now, false, t, s, editMode, dt) : this.planSpotifyMinimal(module, SAMPLE_TRACK, true, t, s, true, dt);
+         } else if (module.ventiStyle() && (track && now.source() == NowPlaying.Source.SESSION || editMode && !track)) {
+            return track ? this.planSpotifyVenti(module, now, false, t, s, editMode, dt) : this.planSpotifyVenti(module, SAMPLE_TRACK, true, t, s, true, dt);
          } else if (track && now.source() == NowPlaying.Source.SESSION) {
             return this.planSpotifyCard(module, now, false, lyricsSeen, t, s, editMode, dt);
          } else if (editMode && !track) {
@@ -488,6 +523,8 @@ public final class SpotifyHudRenderer {
          HudChrome.card(dl, fill, x, y, w, h, module.cornerRadius() * s, a, shadow, s);
          if (plan.look() == SpotifyHudRenderer.SpotifyLook.CARD) {
             this.drawSpotifyCard(dl, plan, x, y, w, h, s, a, guard);
+         } else if (plan.look() == SpotifyHudRenderer.SpotifyLook.VENTI) {
+            this.drawSpotifyVenti(dl, plan, x, y, w, h, s, a, guard);
          } else {
             this.drawSpotifyCompact(dl, plan, x, y, w, h, s, a, guard);
          }
@@ -908,6 +945,129 @@ public final class SpotifyHudRenderer {
          float blockTop = Math.round(y + pad + card.header() + 12.0F * s);
          this.drawLyrics(dl, t, lyrics, plan.colors(), x + pad, blockTop, w - pad * 2.0F, y + h - Math.max(1.0F, s), s, a * card.lyricAlpha(), guard);
       }
+   }
+
+   private SpotifyHudRenderer.SpotifyPlan planSpotifyVenti(
+      SpotifyHud module, NowPlaying track, boolean sample, SpotifyHudRenderer.Type t, float s, boolean editMode, float dt
+   ) {
+      boolean withArtist = module.showArtist();
+      boolean withArt = module.showAlbumArt();
+      boolean withProgress = module.showProgress();
+      boolean withLyrics = module.showLyrics();
+      boolean scroll = module.scrollTitles();
+      long nowMs = System.currentTimeMillis();
+      this.foldTrack(track, t.text());
+      String title = this.spotifyTitle;
+      String artist = withArtist ? this.spotifyArtist : "";
+      boolean timeline = track.hasTimeline();
+      long position = track.positionMs();
+      if (!sample) {
+         this.spotifyClock.update(track, nowMs);
+         position = this.spotifyClock.positionAt(nowMs);
+      }
+
+      float progress = timeline ? clamp01((float)position / (float)track.durationMs()) : 0.0F;
+      boolean bar = withProgress && timeline;
+      float pad = 10.0F * s;
+      float barH = ventiBarHeight(s);
+      float textBlock = t.textPx() + (artist.isEmpty() ? 0.0F : 3.0F * s + t.labelPx()) + (bar ? 12.0F * s + barH : 0.0F);
+      float header = Math.round(Math.max(textBlock, 46.0F * s));
+      float w = Math.round(Math.max(200.0F, module.cardWidth()) * s);
+      float column = w - pad * 2.0F - (withArt ? header + 12.0F * s : 0.0F);
+      float titleW = HudChrome.width(t.text(), t.textPx(), title);
+      float artistW = artist.isEmpty() ? 0.0F : HudChrome.width(t.label(), t.labelPx(), artist);
+      float loopGap = 40.0F * s;
+      float[] offsets = this.marquee(title, artist, titleW, artistW, column, scroll, track.playing() || editMode, loopGap, s, dt);
+      boolean lyricsWanted = sample ? withLyrics && timeline : module.wantsLyrics(track);
+      Lyrics lyrics = !lyricsWanted ? null : (sample ? SAMPLE_LYRICS : module.lyricsFor(track));
+      SpotifyHudRenderer.LyricView view = this.planLyrics(
+         lyrics, lyricsWanted, module.lyricsOnline(), position, module.lyricLines(), module.lyricMotion(), module.lyricHighlight(), t, w - pad * 2.0F, s, dt, nowMs
+      );
+      float playing = track.playing() ? 1.0F : 0.0F;
+      this.lyricPlaying = this.lyricPlaying + (playing - this.lyricPlaying) * (1.0F - (float)Math.exp(-8.0F * dt));
+      float lyricAlpha = 0.7F + 0.3F * this.lyricPlaying;
+      SpotifyHudRenderer.SpotifyCard card = new SpotifyHudRenderer.SpotifyCard(
+         track, sample, withArt, header, Math.round((header - textBlock) * 0.5F), column, timeline, "", "", progress, bar, view, lyricAlpha
+      );
+      float height = pad * 2.0F + header + view.height();
+      return new SpotifyHudRenderer.SpotifyPlan(
+         t,
+         SpotifyHudRenderer.SpotifyLook.VENTI,
+         SpotifyHudRenderer.SpotifyGlyph.NONE,
+         title,
+         artist,
+         titleW,
+         artistW,
+         offsets[0],
+         offsets[1],
+         loopGap,
+         scroll,
+         card,
+         SpotifyHudRenderer.SpotifyColors.of(module),
+         w,
+         (float)Math.round(height)
+      );
+   }
+
+   private void drawSpotifyVenti(ImDrawList dl, SpotifyHudRenderer.SpotifyPlan plan, float x, float y, float w, float h, float s, float a, boolean guard) {
+      SpotifyHudRenderer.SpotifyCard card = plan.card();
+      SpotifyHudRenderer.Type t = plan.type();
+      float pad = 10.0F * s;
+      float top0 = y + pad;
+      float left = x + pad;
+      if (card.art()) {
+         float size = card.header();
+         if (card.sample()) {
+            this.releaseSpotifyArt();
+            int accent = this.hudAccent();
+            int pink = HudChrome.scaleAlpha(GuiPalette.abgr(0xFFFF6AA8), a);
+            int violet = HudChrome.scaleAlpha(GuiPalette.abgr(0xFF7C5CFF), a);
+            dl.addRectFilledMultiColor(left, top0, left + size, top0 + size, pink, HudChrome.scaleAlpha(accent, a), violet, pink);
+         } else {
+            this.drawAlbumArt(dl, card, left, top0, size, s, a);
+         }
+
+         left += size + 12.0F * s;
+      } else {
+         this.releaseSpotifyArt();
+      }
+
+      float column = card.column();
+      float top = top0 + card.textTop();
+      marqueeLine(
+         dl, t.text(), t.textPx(), left, Math.round(top), column, plan.titleW(), plan.titleOffset(), plan.loopGap(), plan.scroll(), plan.title(),
+         HudChrome.scaleAlpha(plan.colors().title(), a), guard
+      );
+      top += t.textPx();
+      if (!plan.artist().isEmpty()) {
+         top += 3.0F * s;
+         marqueeLine(
+            dl, t.label(), t.labelPx(), left, Math.round(top), column, plan.artistW(), plan.artistOffset(), plan.loopGap(), plan.scroll(), plan.artist(),
+            HudChrome.scaleAlpha(plan.colors().artist(), a), guard
+         );
+         top += t.labelPx();
+      }
+
+      if (card.progressBar()) {
+         float barH = ventiBarHeight(s);
+         float barTop = Math.round(top + 12.0F * s);
+         float r = barH * 0.5F;
+         dl.addRectFilled(left, barTop, left + column, barTop + barH, HudChrome.scaleAlpha(0x22FFFFFF, a), r);
+         float fill = Math.round(column * clamp01(card.progress()));
+         if (fill >= 1.0F) {
+            dl.addRectFilled(left, barTop, left + fill, barTop + barH, HudChrome.scaleAlpha(card.track().playing() || card.sample() ? this.hudAccent() : HudChrome.TEXT_LABEL, a), r);
+         }
+      }
+
+      SpotifyHudRenderer.LyricView lyrics = card.lyrics();
+      if (lyrics.height() > 0.5F) {
+         float blockTop = Math.round(y + pad + card.header() + 12.0F * s);
+         this.drawLyrics(dl, t, lyrics, plan.colors(), x + pad, blockTop, w - pad * 2.0F, y + h - Math.max(1.0F, s), s, a * card.lyricAlpha(), guard);
+      }
+   }
+
+   private static float ventiBarHeight(float s) {
+      return Math.max(3.0F, (float)Math.round(4.0F * s));
    }
 
    private void drawAlbumArt(ImDrawList dl, SpotifyHudRenderer.SpotifyCard card, float x, float y, float size, float s, float a) {
@@ -2104,7 +2264,8 @@ public final class SpotifyHudRenderer {
       IDLE,
       COMPACT,
       CARD,
-      MINIMAL;
+      MINIMAL,
+      VENTI;
    }
 
    @Environment(EnvType.CLIENT)

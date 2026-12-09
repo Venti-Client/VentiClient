@@ -7,6 +7,8 @@
     "AccessorAuroraSkyClientLevel",
     "AccessorBlockOverlayMultiPlayerGameMode",
     "AccessorWorldGameRenderer",
+    "MixinBlockBreakingLevelRenderer",
+    "MixinEntityTrailsDispatcher",
     "MixinAuroraSkyCloudRenderer",
     "MixinAuroraSkyFogRenderer",
     "MixinAuroraSkyRainFog",

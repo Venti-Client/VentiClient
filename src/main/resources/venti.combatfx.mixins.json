@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "dev.venti.mixin.combatfx",
+  "plugin": "dev.venti.compat.VentiMixinPlugin",
+  "compatibilityLevel": "JAVA_${java}",
+  "client": ["CombatFxHitColorMixin", "CombatFxOverlayTextureAccessor", "CombatFxPacketMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

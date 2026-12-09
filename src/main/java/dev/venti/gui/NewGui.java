@@ -1072,59 +1072,13 @@ final class NewGui {
       dl.addRectFilled(gx, gy + gh * 0.62F, gx + inner, gy + gh * 0.9F, abgr(0xFF3F6B2E));
       dl.addRectFilled(gx, gy + gh * 0.9F, gx + inner, gy + gh, abgr(0xFF5A3F26));
       boolean minimal = hud.minimalStyle();
-      float cardW = Math.min(inner - 32.0F * s, hud.cardWidth() * 0.7F * s);
-      float cardH = hud.showAlbumArt() ? 62.0F * s : 50.0F * s;
-      float cx = gx + 16.0F * s;
-      float cy = gy + 18.0F * s;
-      float radius = Math.min(14.0F, hud.cornerRadius()) * s;
-      int bg = minimal ? abgr(hud.minimalBackgroundColor() | 0xFF000000) : withAlphaAbgr(abgr(hud.backgroundColor() | 0xFF000000), hud.backgroundOpacity());
-      if (hud.shadow()) {
-         dl.addRectFilled(cx + 2.0F * s, cy + 4.0F * s, cx + cardW + 2.0F * s, cy + cardH + 4.0F * s, abgr(0x40000000), radius);
-      }
-
-      dl.addRectFilled(cx, cy, cx + cardW, cy + cardH, bg, radius);
-      if (minimal) {
-         dl.addRect(cx, cy, cx + cardW, cy + cardH, abgr(hud.minimalBorderColor()), radius, 0, 1.0F);
-      }
-
-      int accentInk = abgr((minimal ? hud.minimalAccentColor() : hud.accentColor()) | 0xFF000000);
-      float textX = cx + 12.0F * s;
-      if (hud.showAlbumArt()) {
-         float art = cardH - 16.0F * s;
-         dl.addRectFilledMultiColor(cx + 8.0F * s, cy + 8.0F * s, cx + 8.0F * s + art, cy + 8.0F * s + art, abgr(0xFFFF6AA8), accentInk, abgr(0xFF7C5CFF), abgr(0xFFFF6AA8));
-         textX = cx + 16.0F * s + art;
-      }
-
-      dev.venti.modules.spotify.spotify.NowPlaying now = hud.nowPlaying();
-      boolean real = now != null && now.title() != null && !now.title().isBlank();
-      String song = real ? now.title() : "Midnight Drive";
-      String artist = real && now.artist() != null ? now.artist() : "Neon Coast";
-      float room = cx + cardW - textX - 10.0F * s;
-      int titleInk = abgr((minimal ? hud.minimalTitleColor() : hud.titleColor()) | 0xFF000000);
-      int artistInk = abgr((minimal ? hud.minimalTextColor() : hud.artistColor()) | 0xFF000000);
-      dl.addText(bold, Math.round(13.0F * s), textX, cy + 10.0F * s, titleInk, ellipsizeWith(bold, song, room, 13.0F * s));
-      if (hud.showArtist()) {
-         dl.addText(small, Math.round(11.0F * s), textX, cy + 27.0F * s, artistInk, ellipsize(artist, room, 11.0F * s));
-      }
-
-      if (hud.showProgress()) {
-         float py = cy + cardH - 13.0F * s;
-         float progress = 0.42F;
-         if (real && now.durationMs() > 0L) {
-            long position = now.positionMs() + (long)((System.currentTimeMillis() - now.sampledAtMs()) * now.rate());
-            progress = Math.max(0.0F, Math.min(1.0F, position / (float)now.durationMs()));
-         }
-
-         dl.addRectFilled(textX, py, textX + room, py + 4.0F * s, abgr(0x22FFFFFF), 2.0F * s);
-         dl.addRectFilled(textX, py, textX + room * progress, py + 4.0F * s, accentInk, 2.0F * s);
-      }
-
+      float cardBottom = gy + 18.0F * s + dev.venti.modules.spotify.hud.SpotifyHudRenderer.drawPreview(dl, gx + 16.0F * s, gy + 18.0F * s, inner - 32.0F * s);
       if (hud.showLyrics()) {
          String first = "city lights";
          String rest = " are calling";
          float lw = bold.calcTextSizeAX(14.0F * s, Float.MAX_VALUE, 0.0F, first + rest);
          float lx = gx + (inner - lw) * 0.5F;
-         float ly = gy + gh * 0.45F;
+         float ly = Math.max(gy + gh * 0.45F, cardBottom + 14.0F * s);
          dl.addText(bold, Math.round(14.0F * s), lx, ly, abgr(hud.highlightColor() | 0xFF000000), first);
          float fw = bold.calcTextSizeAX(14.0F * s, Float.MAX_VALUE, 0.0F, first);
          dl.addText(bold, Math.round(14.0F * s), lx + fw, ly, abgr(hud.lyricsColor() | 0xFF000000), rest);

@@ -1169,7 +1169,7 @@ public final class HudRenderer {
    private void drawEditorLabel(
       ImDrawList dl,
       ImFont font,
-      int size,
+      int fontSize,
       float u,
       HudLayoutStore.HudElementState state,
       boolean highlighted,
@@ -1179,43 +1179,90 @@ public final class HudRenderer {
       float screenH
    ) {
       String label = editorLabel(state.id);
-      float a = highlighted ? 1.0F : 0.6F;
+      String size = Math.round(scaleOf(state) / Math.max(0.01F, u) * 100.0F) + "%";
+      float a = highlighted ? 1.0F : 0.72F;
+      int accent = this.hudAccent();
+      int accent2 = this.hudAccent2();
+      int sizePx = Math.max(8, Math.round(fontSize * 0.82F));
+      float gripW = 7.0F * u;
       float padX = 8.0F * u;
-      float eyeSize = 12.0F * u;
-      float chipH = Math.round(20.0F * u);
-      float textW = HudChrome.width(font, size, label);
-      float chipW = Math.round(padX + textW + 8.0F * u + eyeSize + padX);
+      float chipH = Math.round(24.0F * u);
+      float btn = chipH - 6.0F * u;
+      float textW = HudChrome.width(font, fontSize, label);
+      float sizeW = HudChrome.width(font, sizePx, size);
+      float chipW = Math.round(padX + gripW + 7.0F * u + textW + 8.0F * u + sizeW + 9.0F * u + 1.0F + 3.0F * u + btn + 3.0F * u);
       float[] chip = placeChip(state, chipW, chipH, 7.0F * u, states, placed, screenW, screenH);
       placed.add(chip);
       float chipX = chip[0];
       float chipY = chip[1];
-      float r = chipH * 0.5F;
-      int accent = this.hudAccent();
-      dl.addRectFilled(chipX, chipY, chipX + chipW, chipY + chipH, HudChrome.scaleAlpha(HudChrome.CHIP_FILL, a), r);
-      dl.addRectFilled(chipX, chipY, chipX + chipW, chipY + chipH, HudChrome.scaleAlpha(accent, a * (state.visible ? 0.16F : 0.05F)), r);
-      dl.addRect(chipX, chipY, chipX + chipW, chipY + chipH, HudChrome.scaleAlpha(state.visible ? accent : 402653183, a * 0.8F), r, 0, 1.0F);
-      int textColor = HudChrome.scaleAlpha(HudChrome.TEXT_VALUE, a);
-      HudChrome.text(dl, font, size, chipX + padX, chipY + (float)Math.floor((chipH - size) * 0.5F), textColor, label, false);
-      float eyeX = chipX + padX + textW + 8.0F * u;
-      float eyeY = chipY + (chipH - eyeSize) * 0.5F;
-      float pad = 3.0F * u;
+      float r = 6.0F * u;
+      dl.addRectFilled(chipX + 1.0F, chipY + 2.0F * u, chipX + chipW + 1.0F, chipY + chipH + 3.0F * u, HudChrome.scaleAlpha(0x40000000, a), r);
+      dl.addRectFilled(chipX, chipY, chipX + chipW, chipY + chipH, HudChrome.scaleAlpha(0xF0180F1E, a), r);
+      dl.addRect(chipX + 0.5F, chipY + 0.5F, chipX + chipW - 0.5F, chipY + chipH - 0.5F, HudChrome.scaleAlpha(0x22FFFFFF, a), r, 0, 1.0F);
+      if (state.visible) {
+         float lineY = chipY + chipH - Math.max(1.5F, 2.0F * u);
+         dl.addRectFilledMultiColor(chipX + r, lineY, chipX + chipW - r, chipY + chipH - 0.5F, HudChrome.scaleAlpha(accent, a), HudChrome.scaleAlpha(accent2, a), HudChrome.scaleAlpha(accent2, a), HudChrome.scaleAlpha(accent, a));
+      }
+
+      float gx = chipX + padX;
+      float gy = chipY + chipH * 0.5F;
+      int gripColor = HudChrome.scaleAlpha(HudChrome.lift(accent, 0.35F), a * (state.visible ? 0.9F : 0.4F));
+      float dotR = Math.max(1.0F, 1.1F * u);
+      for (int row = -1; row <= 1; row++) {
+         for (int col = 0; col < 2; col++) {
+            dl.addCircleFilled(gx + dotR + col * 4.0F * u, gy + row * 4.0F * u, dotR, gripColor, 8);
+         }
+      }
+
+      float tx = gx + gripW + 7.0F * u;
+      float ty = chipY + (float)Math.floor((chipH - fontSize) * 0.5F);
+      int nameColor = HudChrome.scaleAlpha(state.visible ? HudChrome.TEXT_VALUE : HudChrome.TEXT_LABEL, state.visible ? a : a * 0.7F);
+      HudChrome.text(dl, font, fontSize, tx, ty, nameColor, label, false);
+      if (!state.visible) {
+         float sy = chipY + chipH * 0.5F;
+         dl.addLine(tx, sy, tx + textW, sy, HudChrome.scaleAlpha(HudChrome.TEXT_LABEL, a * 0.8F), Math.max(1.0F, u));
+      }
+
+      float sx = tx + textW + 8.0F * u;
+      HudChrome.text(dl, font, sizePx, sx, chipY + (float)Math.floor((chipH - sizePx) * 0.5F), HudChrome.scaleAlpha(HudChrome.TEXT_LABEL, a * 0.75F), size, false);
+      float divX = Math.round(sx + sizeW + 9.0F * u);
+      dl.addLine(divX, chipY + 5.0F * u, divX, chipY + chipH - 5.0F * u, HudChrome.scaleAlpha(0x22FFFFFF, a), 1.0F);
+      float bx = divX + 1.0F + 3.0F * u;
+      float by = chipY + 3.0F * u;
       float mx = ImGui.getMousePosX();
       float my = ImGui.getMousePosY();
-      boolean eyeHovered = !this.overUi && this.draggingId == null && mx >= eyeX - pad && mx <= eyeX + eyeSize + pad && my >= eyeY - pad && my <= eyeY + eyeSize + pad;
+      boolean eyeHovered = !this.overUi && this.draggingId == null && mx >= bx && mx <= bx + btn && my >= by && my <= by + btn;
       if (eyeHovered && ImGui.isMouseClicked(0)) {
          state.visible = !state.visible;
          this.saveLayout();
       }
-      float ecx = eyeX + eyeSize * 0.5F;
-      float ecy = eyeY + eyeSize * 0.5F;
-      float er = eyeSize * 0.34F;
-      int eyeColor = eyeHovered ? HudChrome.TEXT_VALUE : HudChrome.scaleAlpha(HudChrome.TEXT_LABEL, state.visible ? a : a * 0.6F);
-      float et = Math.max(1.0F, 1.5F * u);
-      dl.addBezierQuadratic(ecx - er, ecy, ecx, ecy - er * 1.15F, ecx + er, ecy, eyeColor, et, 16);
-      dl.addBezierQuadratic(ecx - er, ecy, ecx, ecy + er * 1.15F, ecx + er, ecy, eyeColor, et, 16);
-      dl.addCircleFilled(ecx, ecy, er * 0.3F, eyeColor, 16);
-      if (!state.visible) {
-         dl.addLine(ecx - er, ecy - er, ecx + er, ecy + er, eyeColor, Math.max(1.0F, 1.4F * u));
+
+      int btnTint = state.visible ? accent : 0xFF5C6CFF;
+      dl.addRectFilled(bx, by, bx + btn, by + btn, HudChrome.scaleAlpha(btnTint, a * (eyeHovered ? 0.34F : 0.16F)), 4.0F * u);
+      int eyeColor = HudChrome.scaleAlpha(state.visible ? HudChrome.lift(accent, 0.6F) : 0xFF8A8AFF, eyeHovered ? 1.0F : a);
+      drawEye(dl, bx + btn * 0.5F, by + btn * 0.5F, btn * 0.36F, state.visible, eyeColor, u);
+   }
+
+   private static void drawEye(ImDrawList dl, float cx, float cy, float er, boolean open, int color, float u) {
+      float th = Math.max(1.0F, 1.4F * u);
+      if (open) {
+         dl.pathClear();
+         dl.pathLineTo(cx - er, cy);
+         dl.pathBezierQuadraticCurveTo(cx, cy - er * 1.25F, cx + er, cy, 14);
+         dl.pathBezierQuadraticCurveTo(cx, cy + er * 1.25F, cx - er, cy, 14);
+         dl.pathFillConvex(HudChrome.scaleAlpha(color, 0.18F));
+         dl.addBezierQuadratic(cx - er, cy, cx, cy - er * 1.25F, cx + er, cy, color, th, 16);
+         dl.addBezierQuadratic(cx - er, cy, cx, cy + er * 1.25F, cx + er, cy, color, th, 16);
+         dl.addCircle(cx, cy, er * 0.42F, color, 16, th);
+         dl.addCircleFilled(cx, cy, er * 0.2F, color, 12);
+         dl.addCircleFilled(cx + er * 0.16F, cy - er * 0.16F, Math.max(0.8F, er * 0.08F), HudChrome.scaleAlpha(0xFFFFFFFF, 0.9F), 8);
+      } else {
+         float lid = cy - er * 0.15F;
+         dl.addBezierQuadratic(cx - er, lid, cx, lid + er * 0.9F, cx + er, lid, color, th, 16);
+         float[][] lashes = {{-0.62F, 0.34F, -0.86F, 0.74F}, {0.0F, 0.45F, 0.0F, 0.9F}, {0.62F, 0.34F, 0.86F, 0.74F}};
+         for (float[] l : lashes) {
+            dl.addLine(cx + l[0] * er, lid + l[1] * er, cx + l[2] * er, lid + l[3] * er, color, th);
+         }
       }
    }
 

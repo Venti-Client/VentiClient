@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "dev.venti.mixin.player",
+  "plugin": "dev.venti.compat.VentiMixinPlugin",
+  "compatibilityLevel": "JAVA_${java}",
+  "client": [],
+  "injectors": { "defaultRequire": 1 }
+}

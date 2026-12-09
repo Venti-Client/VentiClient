@@ -39,6 +39,37 @@ public final class WaypointRenderer {
       captured = true;
    }
 
+   public static Vec3 cameraPos() {
+      return new Vec3(camX, camY, camZ);
+   }
+
+   public static boolean project(double x, double y, double z, float[] out) {
+      float sh = ImGui.getIO().getDisplaySizeY();
+      if (!project(x, y, z, ImGui.getIO().getDisplaySizeX(), sh, out)) {
+         return false;
+      }
+
+      out[2] = PROJECTION.m11() * 0.5F * sh / TMP.w;
+      return true;
+   }
+
+   public static boolean project(double x, double y, double z, float screenW, float screenH, float[] out) {
+      if (!captured) {
+         return false;
+      }
+
+      TMP.set((float)(x - camX), (float)(y - camY), (float)(z - camZ), 1.0F);
+      VIEW.transform(TMP);
+      PROJECTION.transform(TMP);
+      if (TMP.w <= 0.05F) {
+         return false;
+      }
+
+      out[0] = (TMP.x / TMP.w * 0.5F + 0.5F) * screenW;
+      out[1] = (1.0F - (TMP.y / TMP.w * 0.5F + 0.5F)) * screenH;
+      return true;
+   }
+
    record Visible(Waypoint waypoint, double x, double y, double z, double distance, boolean converted) {
    }
 

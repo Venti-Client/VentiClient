@@ -81,6 +81,10 @@ public abstract class Module {
          if (this.announcesToggles()) {
             VentiChat.toggled(this.name, enabled);
          }
+
+         if (!(this instanceof dev.venti.modules.hud.ToggleToastModule)) {
+            dev.venti.modules.hud.ToggleToastModule.toggled(this.name, enabled);
+         }
       }
    }
 
