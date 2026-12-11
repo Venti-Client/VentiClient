@@ -11,6 +11,11 @@ import java.util.UUID;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -28,6 +33,9 @@ public final class KillstreakModule extends PopupModule implements KillTracker.L
    private final BooleanSetting showVictim = this.add("show-victim", new BooleanSetting("Show Subtitle", true));
    private final StringSetting subtitle = this.add("popup-subtitle", new StringSetting("Subtitle", "You took out {victim}"));
    private final BooleanSetting risingPitch = this.add("rising-pitch", new BooleanSetting("Higher Ding Each Kill", true));
+   private final BooleanSetting chatLine = this.add("chat-line", new BooleanSetting("Chat Message", true));
+   private final StringSetting copyText = this.add("copy-text", new StringSetting("Copy Text", "I'm on a {streak} kill streak! Just took out {victim}"));
+   private final ModeSetting clickAction = this.add("click-action", new ModeSetting("Click Message To", "Copy", "Copy", "Put In Chat"));
    private int streak;
 
    public KillstreakModule() {
@@ -38,6 +46,9 @@ public final class KillstreakModule extends PopupModule implements KillTracker.L
       this.group("Streak/Streak", this.minimum, this.playersOnly, this.resetOnDeath, this.risingPitch);
       this.group("Words/Title", this.style, this.titleText, this.names);
       this.group("Words/Subtitle", this.showVictim, this.subtitle);
+      this.copyText.visibleWhen(this.chatLine::get);
+      this.clickAction.visibleWhen(this.chatLine::get);
+      this.group("Chat/Chat Message", this.chatLine, this.copyText, this.clickAction);
       this.groupPopupSettings();
       KillTracker.register(this);
    }
@@ -102,6 +113,24 @@ public final class KillstreakModule extends PopupModule implements KillTracker.L
 
       float pitch = this.risingPitch.get() ? Math.min(2.0F, 0.9F + 0.12F * (count - 1)) : 1.0F;
       this.popup(this.title(head), sub, pitch);
+      if (this.chatLine.get()) {
+         this.chatLine(head, count, victim);
+      }
+   }
+
+   private void chatLine(String head, int count, String victim) {
+      String share = fill(this.copyText.get().isBlank() ? "I'm on a {streak} kill streak!" : this.copyText.get(), count, victim);
+      boolean put = this.clickAction.is("Put In Chat");
+      ClickEvent click = put ? new ClickEvent.SuggestCommand(share) : new ClickEvent.CopyToClipboard(share);
+      Component hoverText = Component.literal(put ? "Click to put in chat:\n" : "Click to copy:\n").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xA8A3B8)))
+         .append(Component.literal(share).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xFFFFFF))));
+      Style link = Style.EMPTY.withClickEvent(click).withHoverEvent(new HoverEvent.ShowText(hoverText));
+      MutableComponent line = Component.empty().withStyle(link)
+         .append(this.title(head))
+         .append(this.text(" · ").withStyle(link))
+         .append(this.template("{victim}", "{victim}", victim).withStyle(link))
+         .append(Component.literal(put ? "  [Put in chat]" : "  [Copy]").withStyle(link.withColor(TextColor.fromRgb(0x8FD0FF)).withUnderlined(true)));
+      this.chat(line);
    }
 
    private static String fill(String text, int count, String victim) {

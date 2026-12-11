@@ -54,12 +54,7 @@ public final class VentiChat {
    }
 
    public static void toggled(String moduleName, boolean on) {
-      send(
-         Component.literal("Toggled ")
-            .append(Component.literal(moduleName).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(accentLight()))))
-            .append(Component.literal(" "))
-            .append(Component.literal(on ? "on" : "off").withStyle(color(on ? GREEN : RED)))
-      );
+      send(dev.venti.modules.chatformat.ChatLook.toggled(moduleName, on));
    }
 
    public static boolean toggleMessages() {
@@ -114,6 +109,10 @@ public final class VentiChat {
          case "« »" -> {
             open = "«";
             close = "»";
+         }
+         case "( )" -> {
+            open = "(";
+            close = ")";
          }
          case "» Arrow" -> close = " »";
          default -> {

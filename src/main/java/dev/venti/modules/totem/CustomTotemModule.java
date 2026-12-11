@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
@@ -31,8 +32,8 @@ import net.minecraft.server.packs.repository.PackSource;
 public final class CustomTotemModule extends Module {
    public static final String PACK_ID = "venti:custom_totem";
    private static final String TEXTURE = "assets/minecraft/textures/item/totem_of_undying.png";
-   private static final int MAX_FRAMES = 64;
-   private static final int MAX_STRIP = 8192;
+   private static final int MAX_FRAMES = 128;
+   private static final long MAX_PIXELS = 16777216L;
    private final StringSetting image = this.add("image", new StringSetting("Totem Image", "").files(Theme.IMAGE_TYPES));
    private final NumberSetting resolution = this.add("texture-size", new NumberSetting("Quality (px)", 512.0F, 64.0F, 1024.0F).step(64.0F));
    private final BooleanSetting animate = this.add("animate", new BooleanSetting("Play GIF", true));
@@ -107,18 +108,60 @@ public final class CustomTotemModule extends Module {
 
    private void writeTexture(Path texture, Path animation) throws IOException {
       int wanted = Math.round(this.resolution.get());
-      List<PictureFrames.Frame> frames = PictureFrames.load(this.image.get(), wanted, this.animate.get() ? MAX_FRAMES : 1);
-      int side = Math.max(16, Math.min(wanted, MAX_STRIP / frames.size()) / 16 * 16);
-      if (side < wanted) {
-         frames = frames.stream().map(frame -> PictureFrames.fit(frame, side)).toList();
+      int cap = this.animate.get() ? MAX_FRAMES : 1;
+      List<PictureFrames.Frame> frames = PictureFrames.load(this.image.get(), wanted, cap + 1);
+      if (frames.size() > cap) {
+         frames = frames.subList(0, cap);
+         if (this.animate.get()) {
+            this.chat(Component.literal(this.image.get() + " has more than " + cap + " frames, only the first " + cap + " play").withStyle(ChatFormatting.GRAY));
+         }
       }
 
+      List<int[]> timing = new ArrayList<>();
+      long elapsed = 0L;
+      int ticks = 0;
+      for (int f = 0; f < frames.size(); f++) {
+         elapsed += frames.get(f).delayMs();
+         int end = (int)Math.round(elapsed / 50.0);
+         if (end > ticks) {
+            timing.add(new int[]{f, end - ticks});
+            ticks = end;
+         }
+      }
+
+      if (timing.isEmpty()) {
+         timing.add(new int[]{0, 1});
+      }
+
+      List<PictureFrames.Frame> used = new ArrayList<>();
+      for (int[] entry : timing) {
+         used.add(frames.get(entry[0]));
+      }
+
+      int limit = Math.max(16, Math.min(wanted, (int)Math.sqrt((double)MAX_PIXELS / used.size()) / 16 * 16));
+      int natural = Math.max(used.get(0).width(), used.get(0).height());
+      if (natural > limit) {
+         if (used.size() > 1 && limit < wanted) {
+            LOGGER.info("[Venti] Custom Totem plays {} ({} frames) at {} px to keep its memory use down", this.image.get(), used.size(), limit);
+         }
+
+         used = used.stream().map(frame -> PictureFrames.fit(frame, limit)).toList();
+      } else {
+         int factor = Math.max(1, limit / natural);
+         if (factor > 1) {
+            used = used.stream().map(frame -> PictureFrames.nearest(frame, frame.width() * factor, frame.height() * factor)).toList();
+         }
+      }
+
+      int side = Math.max(16, (Math.max(used.get(0).width(), used.get(0).height()) + 15) / 16 * 16);
+      int columns = (int)Math.ceil(Math.sqrt(used.size()));
+      int rows = (used.size() + columns - 1) / columns;
       Files.createDirectories(texture.getParent());
-      try (NativeImage sheet = new NativeImage(side, side * frames.size(), true)) {
-         for (int f = 0; f < frames.size(); f++) {
-            PictureFrames.Frame frame = frames.get(f);
-            int left = (side - frame.width()) / 2;
-            int top = f * side + (side - frame.height()) / 2;
+      try (NativeImage sheet = new NativeImage(side * columns, side * rows, true)) {
+         for (int f = 0; f < used.size(); f++) {
+            PictureFrames.Frame frame = used.get(f);
+            int left = f % columns * side + (side - frame.width()) / 2;
+            int top = f / columns * side + (side - frame.height()) / 2;
             for (int y = 0; y < frame.height(); y++) {
                for (int x = 0; x < frame.width(); x++) {
                   sheet.setPixel(left + x, top + y, frame.argb()[y * frame.width() + x]);
@@ -129,17 +172,20 @@ public final class CustomTotemModule extends Module {
          sheet.writeToFile(texture);
       }
 
-      if (frames.size() > 1) {
+      if (used.size() > 1) {
          JsonArray order = new JsonArray();
-         for (int f = 0; f < frames.size(); f++) {
+         for (int f = 0; f < used.size(); f++) {
             JsonObject entry = new JsonObject();
             entry.addProperty("index", f);
-            entry.addProperty("time", Math.max(1, Math.round(frames.get(f).delayMs() / 50.0F)));
+            entry.addProperty("time", timing.get(f)[1]);
             order.add(entry);
          }
 
          JsonObject anim = new JsonObject();
          anim.addProperty("frametime", 1);
+         anim.addProperty("width", side);
+         anim.addProperty("height", side);
+         anim.addProperty("interpolate", false);
          anim.add("frames", order);
          JsonObject root = new JsonObject();
          root.add("animation", anim);

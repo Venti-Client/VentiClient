@@ -59,6 +59,10 @@ public abstract class Setting<T> {
       return this;
    }
 
+   Runnable listener() {
+      return this.onChange;
+   }
+
    protected void changed() {
       if (this.onChange != null) {
          this.onChange.run();

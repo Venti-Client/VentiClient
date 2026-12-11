@@ -145,6 +145,7 @@ public final class ImGuiManager {
    private final it.unimi.dsi.fastutil.ints.IntOpenHashSet cjkGlyphs = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
    private boolean cjkDirty;
    private int fontGeneration;
+   private static final short[] SYMBOL_RANGES = {0x2010, 0x2027, 0x2190, 0x21FF, 0x25A0, 0x27BF, 0x27E8, 0x27EB, 0};
    private final java.util.List<short[]> liveRanges = new java.util.ArrayList<>();
    private static final java.util.Map<String, byte[]> SYSTEM_FONTS = new java.util.HashMap<>();
 
@@ -646,9 +647,11 @@ public final class ImGuiManager {
       NativeGlyphRanges.beginAtlas();
       float s = this.uiScale;
       this.moduleFont = this.loadFont(io, ui, false, 16.0F * s);
+      this.mergeSymbols(io, ui.size(16.0F * s));
       this.categoryFont = this.loadFont(io, ui, true, 17.0F * s);
       this.titleFont = this.loadFont(io, ui, true, 24.0F * s);
       this.smallFont = this.loadFont(io, ui, false, 13.0F * s);
+      this.mergeSymbols(io, ui.size(13.0F * s));
       this.liveRanges.clear();
       this.hudValueFont = this.loadFont(io, hud, true, 18.0F * s);
       this.mergeCjk(io, hud.size(18.0F * s));
@@ -685,6 +688,25 @@ public final class ImGuiManager {
          "YuGothM.ttc", "meiryo.ttc", "msgothic.ttc", "/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc");
       this.mergeSystemFont(io, size, ImGuiManager::isIdeograph,
          "msyh.ttc", "simsun.ttc", "/System/Library/Fonts/PingFang.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc");
+   }
+
+   private void mergeSymbols(ImGuiIO io, float size) {
+      byte[] data = systemFont("seguisym.ttf", "/System/Library/Fonts/Apple Symbols.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+      if (data == null) {
+         return;
+      }
+
+      ImFontConfig config = new ImFontConfig();
+      try {
+         config.setOversampleH(2);
+         config.setOversampleV(1);
+         config.setPixelSnapH(true);
+         config.setMergeMode(true);
+         config.setFontBuilderFlags(8);
+         NativeGlyphRanges.addFont(io, data, Math.round(size), config, SYMBOL_RANGES);
+      } finally {
+         config.destroy();
+      }
    }
 
    private void mergeSystemFont(ImGuiIO io, float size, java.util.function.IntPredicate wanted, String... candidates) {

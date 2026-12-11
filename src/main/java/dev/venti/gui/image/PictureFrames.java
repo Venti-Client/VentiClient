@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.lwjgl.stb.STBImage;
@@ -28,8 +27,35 @@ public final class PictureFrames {
    }
 
    public static List<Frame> load(String fileName, int maxSide, int maxFrames) throws IOException {
-      Path path = ThemeImages.dir().resolve(fileName);
-      byte[] bytes = Files.readAllBytes(path);
+      return decode(Files.readAllBytes(ThemeImages.dir().resolve(fileName)), fileName, maxSide, maxFrames);
+   }
+
+   public static Frame nearest(Frame frame, int width, int height) {
+      if (width == frame.width() && height == frame.height()) {
+         return frame;
+      }
+
+      int[] out = new int[width * height];
+      for (int y = 0; y < height; y++) {
+         int sy = (int)(((long)y * 2L + 1L) * frame.height() / (2L * height));
+         for (int x = 0; x < width; x++) {
+            int sx = (int)(((long)x * 2L + 1L) * frame.width() / (2L * width));
+            out[y * width + x] = frame.argb()[sy * frame.width() + sx];
+         }
+      }
+
+      return new Frame(out, width, height, frame.delayMs());
+   }
+
+   public static Frame smooth(Frame frame, int width, int height) {
+      if (width == frame.width() && height == frame.height()) {
+         return frame;
+      }
+
+      return new Frame(GifDecoder.downscale(frame.argb(), frame.width(), frame.height(), width, height), width, height, frame.delayMs());
+   }
+
+   public static List<Frame> decode(byte[] bytes, String fileName, int maxSide, int maxFrames) throws IOException {
       if (ThemeImages.isGif(fileName)) {
          GifDecoder gif = GifDecoder.open(bytes);
          int[] size = fit(gif.width(), gif.height(), maxSide);

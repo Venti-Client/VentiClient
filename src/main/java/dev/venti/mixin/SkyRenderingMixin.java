@@ -114,6 +114,8 @@ public abstract class SkyRenderingMixin {
 package dev.venti.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.venti.compat.IrisPack;
+import dev.venti.compat.PolydiumSky;
 import dev.venti.modules.sky.CustomSkyModule;
 import dev.venti.modules.spotify.sky.SkyLyrics;
 import net.minecraft.client.Minecraft;
@@ -178,7 +180,9 @@ public abstract class SkyRenderingMixin {
    private void venti$afterCelestials(
       PoseStack matrices, float sunAngle, float moonAngle, float starAngle, MoonPhase moonPhase, float rainBrightness, float starBrightness, CallbackInfo ci
    ) {
-      SkyLyrics.render();
+      if (!PolydiumSky.skyDeferred() && !IrisPack.inUse()) {
+         SkyLyrics.render();
+      }
    }
 }
 //?}

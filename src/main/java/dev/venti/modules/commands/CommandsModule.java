@@ -18,7 +18,7 @@ public final class CommandsModule extends Module {
    private final ModeSetting prefixStyle = this.add("prefix-style", new ModeSetting("Prefix Style", "Gradient", "Gradient", "Theme Accent", "Solid", "Rainbow"));
    private final ColorSetting colorFrom = this.add("prefix-color", new ColorSetting("Prefix Color", 0xFF000000 | VentiChat.BLUE));
    private final ColorSetting colorTo = this.add("gradient-end", new ColorSetting("Gradient End", 0xFF000000 | VentiChat.ICE));
-   private final ModeSetting brackets = this.add("brackets", new ModeSetting("Brackets", "[ ]", "[ ]", "< >", "« »", "Arrow »", "None"));
+   private final ModeSetting brackets = this.add("brackets", new ModeSetting("Brackets", "[ ]", "[ ]", "< >", "« »", "( )", "Arrow »", "None"));
    private final ColorSetting bracketColor = this.add("bracket-color", new ColorSetting("Bracket Color", 0xFF000000 | VentiChat.MUTED));
    private final BooleanSetting bold = this.add("bold", new BooleanSetting("Bold Prefix", true));
    private final ModeSetting font = this.add("font", new ModeSetting("Chat Font", "Geist", VentiChat.FONTS));

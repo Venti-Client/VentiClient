@@ -113,7 +113,8 @@ public final class Mc {
       *///?} elif >=26.1 {
       return mc().getWindow() != null && mc().getWindow().backend() instanceof com.mojang.blaze3d.opengl.GlBackend;
       //?} else {
-      /*return true;
+      /*com.mojang.blaze3d.systems.GpuDevice device = com.mojang.blaze3d.systems.RenderSystem.tryGetDevice();
+      return device == null || device instanceof com.mojang.blaze3d.opengl.GlDevice;
       *///?}
    }
 

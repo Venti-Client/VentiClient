@@ -12,6 +12,7 @@ import dev.venti.modules.character.AvatarModule;
 import dev.venti.modules.combatfx.DamageNumbersModule;
 import dev.venti.modules.combatfx.HitColorModule;
 import dev.venti.modules.combatfx.HitMarkersModule;
+import dev.venti.modules.chatformat.ChatFormatModule;
 import dev.venti.modules.commands.CommandsModule;
 import dev.venti.modules.discord.DiscordPresenceModule;
 import dev.venti.modules.emoji.EmojiModule;
@@ -72,6 +73,7 @@ import dev.venti.modules.player.ShieldTotemStatusModule;
 import dev.venti.util.VentiChat;
 import dev.venti.util.VentiRanks;
 import dev.venti.modules.friends.VentiRanksModule;
+import dev.venti.modules.friends.CustomRanksModule;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -93,6 +95,7 @@ public final class VentiClient implements ClientModInitializer {
    private KeyMapping previous;
    private static boolean openRequested;
    private boolean devOpenPending = Boolean.getBoolean("venti.openGui");
+   private boolean backendNoted;
 
    @Override
    public void onInitializeClient() {
@@ -141,12 +144,14 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new NoRenderModule());
       Modules.register(new LowFireModule());
       Modules.register(new LowShieldModule());
+      Modules.register(new dev.venti.modules.totem.SmallTotemModule());
       Modules.register(new ShieldTotemStatusModule());
       Modules.register(new CustomCrosshairModule());
       Modules.register(new NametagsModule());
       Modules.register(new HideArmorModule());
       Modules.register(new SprintModule());
       Modules.register(new WordAlertModule());
+      Modules.register(new dev.venti.modules.misc.WordCounterModule());
       Modules.register(new CopyCoordsModule());
       Modules.register(new NameProtectModule());
       Modules.register(new SkinChangeModule());
@@ -155,8 +160,10 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new StaffHelperModule());
       Modules.register(new FriendsModule());
       Modules.register(new VentiRanksModule());
+      Modules.register(new CustomRanksModule());
       Modules.register(new PartyModule());
       Modules.register(new CommandsModule());
+      Modules.register(new ChatFormatModule());
       this.openGui = register("key.venti.gui", InputConstants.KEY_RSHIFT);
       this.openCommand = register("key.venti.command", InputConstants.KEY_MINUS);
       //? if >=26.3 {
@@ -173,6 +180,8 @@ public final class VentiClient implements ClientModInitializer {
       FpsCounterModule fps = FpsCounterModule.get();
       ToggleToastModule toast = ToggleToastModule.get();
       ImGuiManager.getInstance().addHudRenderer(toast::render, toast::hasWork);
+      dev.venti.modules.misc.WordCounterModule words = dev.venti.modules.misc.WordCounterModule.get();
+      ImGuiManager.getInstance().addHudRenderer(words::render, words::hasWork);
       BlockBreakingModule breaking = BlockBreakingModule.get();
       ImGuiManager.getInstance().addHudRenderer(breaking::render, breaking::hasWork);
       ImGuiManager.getInstance().addHudRenderer(() -> fps.render(ClickGuiScreen.editingHud()), () -> fps.hasWork(ClickGuiScreen.editingHud()));
@@ -219,6 +228,11 @@ public final class VentiClient implements ClientModInitializer {
          this.devOpenPending = false;
          ImGuiManager.getInstance().requestGlyphs("가나다 あいう 漢字");
          Mc.setScreen(new ClickGuiScreen());
+      }
+
+      if (!this.backendNoted && client.player != null && !Mc.openGl()) {
+         this.backendNoted = true;
+         VentiChat.info("Venti's menu and HUD need the OpenGL renderer, so they are hidden on this graphics API. Switch to OpenGL in Video Settings > Graphics API.");
       }
 
       if (openRequested && Mc.screen() == null) {

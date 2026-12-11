@@ -16,14 +16,15 @@ import dev.venti.imgui.ImGuiManager;
 import dev.venti.module.Module;
 import dev.venti.module.ModuleCategory;
 import dev.venti.module.Modules;
+import dev.venti.modules.chatformat.ChatLook;
 import dev.venti.modules.commands.ChatCommands;
 import dev.venti.modules.commands.CommandLine;
 import dev.venti.modules.commands.CommandsModule;
 import dev.venti.modules.friends.Friends;
 import dev.venti.modules.hitfx.HitFxSound;
 import dev.venti.util.VentiChat;
-import dev.venti.modules.friends.VentiRanksModule;
 import dev.venti.util.VentiRanks;
+import dev.venti.modules.friends.RankDisplay;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.flag.ImGuiInputTextFlags;
@@ -416,25 +417,14 @@ public final class PartyModule extends Module implements CustomPage {
    }
 
    MutableComponent partyLine(String sender, String body, boolean clickable) {
-      int color = this.partyColor.argb() & 0xFFFFFF;
-      MutableComponent out = Component.empty()
-         .append(Component.literal("◆ Party ").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(color)).withBold(true)))
-         .append(this.name(sender, mix(color, 0xFFFFFF, 0.45F), clickable))
-         .append(Component.literal(": ").withStyle(VentiChat.color(VentiChat.MUTED)))
-         .append(Component.literal(body).withStyle(VentiChat.color(TEXT)));
-      return out;
+      int color = this.partyRgb();
+      MutableComponent who = Component.empty().append(clickable ? this.rankTag(sender) : Component.empty()).append(this.name(sender, ChatLook.nameRgb(color, 0.45F), clickable));
+      return ChatLook.party(who, body, color);
    }
 
    private MutableComponent whisperLine(String sender, String body) {
       int color = this.whisperRgb();
-      return Component.empty()
-         .append(Component.literal("✉ ").withStyle(VentiChat.color(color)))
-         .append(this.rankTag(sender))
-         .append(this.name(sender, mix(color, 0xFFFFFF, 0.4F), true))
-         .append(Component.literal(" → ").withStyle(VentiChat.color(color)))
-         .append(Component.literal("you").withStyle(VentiChat.color(VentiChat.MUTED)))
-         .append(Component.literal(": ").withStyle(VentiChat.color(VentiChat.MUTED)))
-         .append(Component.literal(body).withStyle(VentiChat.color(TEXT)));
+      return ChatLook.incoming(this.rankTag(sender), this.name(sender, ChatLook.nameRgb(color, 0.4F), true), body, color);
    }
 
    private MutableComponent outgoingLine(String target, String body) {
@@ -442,23 +432,20 @@ public final class PartyModule extends Module implements CustomPage {
       String text = WhisperParser.strip(body);
       String party = WhisperParser.partyBody(text, this.partyTag.get());
       if (party != null) {
-         return this.partyLine("you", party, false).append(Component.literal(" · to " + name).withStyle(VentiChat.color(VentiChat.MUTED)));
+         return this.partyLine("you", party, false).append(ChatLook.partyTo(name));
       }
 
       int color = this.whisperRgb();
-      return Component.empty()
-         .append(Component.literal("✉ ").withStyle(VentiChat.color(color)))
-         .append(Component.literal("you").withStyle(VentiChat.color(VentiChat.MUTED)))
-         .append(Component.literal(" → ").withStyle(VentiChat.color(color)))
-         .append(this.rankTag(name))
-         .append(this.name(name, mix(color, 0xFFFFFF, 0.4F), true))
-         .append(Component.literal(": ").withStyle(VentiChat.color(VentiChat.MUTED)))
-         .append(Component.literal(text).withStyle(VentiChat.color(TEXT)));
+      return ChatLook.outgoing(this.rankTag(name), this.name(name, ChatLook.nameRgb(color, 0.4F), true), text, color);
    }
 
    private MutableComponent rankTag(String name) {
-      VentiRanks.Rank rank = VentiRanksModule.showTags() && name != null ? VentiRanks.of(name) : null;
-      return rank == null ? Component.empty() : VentiRanks.tag(rank);
+      MutableComponent out = Component.empty();
+      for (VentiRanks.Rank rank : RankDisplay.ranksForName(name, RankDisplay.Where.WHISPER)) {
+         out.append(ChatLook.rankTag(rank));
+      }
+
+      return out;
    }
 
    private MutableComponent name(String name, int rgb, boolean clickable) {
@@ -471,7 +458,11 @@ public final class PartyModule extends Module implements CustomPage {
       return Component.literal(name).withStyle(style);
    }
 
-   private int whisperRgb() {
+   public int partyRgb() {
+      return this.partyColor.argb() & 0xFFFFFF;
+   }
+
+   public int whisperRgb() {
       if (this.whisperColorMode.is("Custom")) {
          return this.whisperColor.argb() & 0xFFFFFF;
       }

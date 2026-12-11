@@ -2,7 +2,9 @@ package dev.venti.modules.world;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.venti.compat.IrisPack;
 import dev.venti.compat.Mc;
+import dev.venti.compat.PolydiumSky;
 import dev.venti.config.BooleanSetting;
 import dev.venti.config.ColorSetting;
 import dev.venti.config.ModeSetting;
@@ -116,7 +118,9 @@ public final class AuroraSkyModule extends Module {
 
    public static AuroraSkyModule get() {
       AuroraSkyModule module = Modules.get(AuroraSkyModule.class);
-      return module != null && module.isEnabled() && CustomSkyModule.active() == null ? module : null;
+      return module != null && module.isEnabled() && CustomSkyModule.active() == null && !PolydiumSky.skyDeferred() && !IrisPack.pauses(module.name())
+         ? module
+         : null;
    }
 
    @Override

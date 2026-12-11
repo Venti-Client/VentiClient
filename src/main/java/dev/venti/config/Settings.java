@@ -73,6 +73,35 @@ public final class Settings {
       return this.all;
    }
 
+   public static JsonElement json(Setting<?> setting) {
+      return setting.toJson();
+   }
+
+   public static JsonElement defaultJson(Setting<?> setting) {
+      JsonElement now = setting.toJson();
+      if (setting.isDefault()) {
+         return now;
+      }
+
+      Runnable listener = setting.listener();
+      setting.onChange(null);
+      setting.reset();
+      JsonElement fallback = setting.toJson();
+      setting.fromJson(now);
+      setting.onChange(listener);
+      return fallback;
+   }
+
+   public static boolean apply(Setting<?> setting, JsonElement value) {
+      try {
+         setting.fromJson(value);
+         setting.changed();
+         return true;
+      } catch (RuntimeException e) {
+         return false;
+      }
+   }
+
    public void resetAll() {
       for (Setting<?> setting : this.all) {
          setting.reset();

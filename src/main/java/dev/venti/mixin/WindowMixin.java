@@ -17,6 +17,7 @@ import dev.venti.compat.Mc;
 import dev.venti.compat.Mc;
 *///?} else {
 /*import com.mojang.blaze3d.platform.Window;
+import dev.venti.compat.Mc;
 *///?}
 
 //? if >=26.3 {
@@ -58,8 +59,10 @@ public abstract class WindowMixin {
 public abstract class WindowMixin {
    @Inject(method = "updateDisplay", at = @At("HEAD"))
    private void venti$beforeSwap(CallbackInfo ci) {
-      StreamOverlay.endFrame();
-      ImGuiManager.getInstance().renderIfActive();
+      if (Mc.openGl()) {
+         StreamOverlay.endFrame();
+         ImGuiManager.getInstance().renderIfActive();
+      }
    }
 }
 *///?}

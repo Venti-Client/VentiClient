@@ -144,6 +144,7 @@ public abstract class MixinAuroraSkySkyRenderer {
 package dev.venti.mixin.world;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.venti.compat.PolydiumSky;
 import dev.venti.modules.world.AuroraSkyModule;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -171,6 +172,7 @@ public abstract class MixinAuroraSkySkyRenderer {
       at = {@At("TAIL")}
    )
    private void venti$readSky(ClientLevel level, float partialTick, Camera camera, SkyRenderState state, CallbackInfo ci) {
+      PolydiumSky.keepSkyInOrder();
       AuroraSkyModule atmosphere = AuroraSkyModule.get();
       if (atmosphere != null && state.skybox == Skybox.OVERWORLD) {
          atmosphere.extract(level, partialTick, state);

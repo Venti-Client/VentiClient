@@ -17,11 +17,24 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       PLAYER,
       PARTY_ACTION,
       PARTY_NAME,
-      AI_ACTION
+      AI_ACTION,
+      RANK_ACTION,
+      RANK_PLAYER,
+      RANK_ID,
+      CRANK_ACTION,
+      CRANK_PLAYER,
+      CRANK_ID,
+      WORDS_ACTION,
+      CONFIG_ACTION,
+      CONFIG_NAME,
+      FORMAT_ACTION,
+      FORMAT_NAME
    }
 
    public static final List<String> FRIEND_ACTIONS = List.of("add", "remove", "list", "clear");
    public static final List<String> PARTY_ACTIONS = List.of("add", "remove", "list", "clear", "friends");
+   public static final List<String> CONFIG_ACTIONS = List.of("list", "save", "load", "delete");
+   public static final List<String> FORMAT_ACTIONS = List.of("list", "load");
 
    public static final List<CommandSpec> ALL = List.of(
       new CommandSpec("help", List.of("h", "?", "commands"), "[command]", "Lists the commands, or explains one.", List.of(Arg.COMMAND)),
@@ -42,7 +55,12 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       new CommandSpec("wreply", List.of("wr"), "<message>", "Replies with /minecraft:msg to the last player who messaged you that way.", List.of(Arg.TEXT)),
       new CommandSpec("party", List.of("p"), "<add|remove|list|clear|friends> [name]", "Manages your party list (online friends: friends).", List.of(Arg.PARTY_ACTION, Arg.PARTY_NAME)),
       new CommandSpec("partychat", List.of("pc"), "[message|on|off]", "Whispers each online party member; alone, toggles Party Chat Mode.", List.of(Arg.TEXT)),
+      new CommandSpec("rank", List.of("ranks"), "<give|remove|list|info> [player] [rank]", "Gives or removes Venti ranks (owner only).", List.of(Arg.RANK_ACTION, Arg.RANK_PLAYER, Arg.RANK_ID)),
+      new CommandSpec("crank", List.of("customrank"), "<give|remove|list> [player] [rank]", "Gives your private Custom Ranks to players (only you see them).", List.of(Arg.CRANK_ACTION, Arg.CRANK_PLAYER, Arg.CRANK_ID)),
+      new CommandSpec("config", List.of("cfg", "profile"), "<list|save|load|delete> [name]", "Saves or loads a config profile (all module settings, same as the Configs page).", List.of(Arg.CONFIG_ACTION, Arg.CONFIG_NAME)),
+      new CommandSpec("format", List.of("fmt", "chatformat"), "<list|load> [preset]", "Lists chat format presets or switches to one (Chat Format).", List.of(Arg.FORMAT_ACTION, Arg.FORMAT_NAME)),
       new CommandSpec("say", List.of("chat"), "<message>", "Sends a message as normal chat, even one starting with the prefix.", List.of(Arg.TEXT)),
+      new CommandSpec("words", List.of("wordcount"), "[reset|word]", "Shows Word Counter totals, the top players for a word, or resets them.", List.of(Arg.WORDS_ACTION)),
       new CommandSpec("ai", List.of(), "reset", "Sends /like something difficult with like 500 letters ??", List.of(Arg.AI_ACTION))
    );
 
@@ -115,6 +133,23 @@ public record CommandSpec(String name, List<String> aliases, String args, String
                }
                case PLAYER -> pool.addAll(players);
                case AI_ACTION -> pool.add("reset");
+               case RANK_ACTION, RANK_PLAYER, RANK_ID, CRANK_ACTION, CRANK_PLAYER, CRANK_ID ->
+                  pool.addAll(dev.venti.modules.friends.RankCommands.complete(spec.argKinds.get(index), words.size() > 1 ? words.get(1) : "", players));
+               case WORDS_ACTION -> pool.addAll(dev.venti.modules.misc.WordCounterModule.completions());
+               case CONFIG_ACTION -> pool.addAll(CONFIG_ACTIONS);
+               case FORMAT_ACTION -> pool.addAll(FORMAT_ACTIONS);
+               case CONFIG_NAME -> {
+                  String action = words.size() > 1 ? words.get(1).toLowerCase(Locale.ROOT) : "";
+                  if (action.equals("load") || action.equals("delete") || action.equals("save")) {
+                     dev.venti.gui.Profiles.names().forEach(name -> pool.add(quoted(name)));
+                  }
+               }
+               case FORMAT_NAME -> {
+                  String action = words.size() > 1 ? words.get(1).toLowerCase(Locale.ROOT) : "";
+                  if (action.equals("load")) {
+                     dev.venti.modules.chatformat.ChatPresets.freshNames().forEach(name -> pool.add(quoted(name)));
+                  }
+               }
                case PARTY_ACTION -> pool.addAll(PARTY_ACTIONS);
                case PARTY_NAME -> {
                   String action = words.size() > 1 ? words.get(1).toLowerCase(Locale.ROOT) : "";
@@ -140,6 +175,10 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       }
 
       return out;
+   }
+
+   private static String quoted(String name) {
+      return name.indexOf(' ') >= 0 ? "\"" + name + "\"" : name;
    }
 
    private static boolean containsIgnoreCase(List<String> list, String value) {

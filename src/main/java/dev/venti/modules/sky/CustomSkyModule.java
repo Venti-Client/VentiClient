@@ -1,6 +1,8 @@
 package dev.venti.modules.sky;
 
+import dev.venti.compat.IrisPack;
 import dev.venti.compat.Mc;
+import dev.venti.compat.PolydiumSky;
 import dev.venti.config.BooleanSetting;
 import dev.venti.config.ModeSetting;
 import dev.venti.config.NumberSetting;
@@ -67,7 +69,9 @@ public final class CustomSkyModule extends Module {
 
    public static CustomSkyModule active() {
       CustomSkyModule module = Modules.get(CustomSkyModule.class);
-      return module != null && module.isEnabled() && !module.image.get().isBlank() ? module : null;
+      return module != null && module.isEnabled() && !module.image.get().isBlank() && !PolydiumSky.skyDeferred() && !IrisPack.pauses(module.name())
+         ? module
+         : null;
    }
 
    public boolean hideSunMoon() {

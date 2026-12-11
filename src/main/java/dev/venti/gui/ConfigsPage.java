@@ -363,102 +363,25 @@ final class ConfigsPage {
       ImGui.dummy(0.0F, 0.0F);
    }
 
-   private static String profileDirName(String name) {
-      String clean = name.replaceAll("[^A-Za-z0-9 _-]", "").strip();
-      return clean.length() > 32 ? clean.substring(0, 32).strip() : clean;
-   }
-
    private void saveProfile(String typed) {
-      String name = profileDirName(typed);
-      if (name.isEmpty()) {
-         this.report(false, "Type a name first (letters, numbers, spaces, - and _).");
-         return;
-      }
-
-      Path dir = inside("profiles/" + name);
-      Path modules = inside("modules");
-      if (dir == null || modules == null) {
-         this.report(false, "That name can't be used.");
-         return;
-      }
-
-      for (Module module : Modules.all()) {
-         module.settings().save();
-      }
-
-      try {
-         Files.createDirectories(dir);
-         int copied = 0;
-         try (Stream<Path> files = Files.list(modules)) {
-            for (Path file : files.filter(p -> p.getFileName().toString().endsWith(".json") && Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)).toList()) {
-               Files.copy(file, dir.resolve(file.getFileName().toString()), StandardCopyOption.REPLACE_EXISTING);
-               copied++;
-            }
-         }
-
+      Profiles.Result result = Profiles.save(typed);
+      if (result.ok()) {
          this.profileName.set("");
-         this.report(true, "Saved profile \"" + name + "\" (" + copied + " module files).");
-      } catch (IOException e) {
-         this.report(false, "Could not save the profile: " + e.getMessage());
       }
 
+      this.report(result.ok(), result.message());
       this.scan();
    }
 
    private void loadProfile(String name) {
-      Path dir = inside("profiles/" + profileDirName(name));
-      Path modules = inside("modules");
-      if (dir == null || modules == null || !Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) {
-         this.report(false, "That profile is gone.");
-         return;
-      }
-
-      int loaded = 0;
-      int skipped = 0;
-      try (Stream<Path> files = Files.list(dir)) {
-         Files.createDirectories(modules);
-         for (Path file : files.filter(p -> p.getFileName().toString().endsWith(".json") && Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)).toList()) {
-            String text = Files.readString(file, StandardCharsets.UTF_8);
-            if (validate(text) != null) {
-               skipped++;
-               continue;
-            }
-
-            Files.copy(file, modules.resolve(file.getFileName().toString()), StandardCopyOption.REPLACE_EXISTING);
-            loaded++;
-         }
-      } catch (IOException e) {
-         this.report(false, "Could not load the profile: " + e.getMessage());
-         return;
-      }
-
-      for (Module module : Modules.all()) {
-         module.reloadSettings();
-      }
-
-      this.report(true, "Loaded \"" + name + "\": " + loaded + " module files" + (skipped > 0 ? ", " + skipped + " skipped (invalid JSON)" : "") + ".");
+      Profiles.Result result = Profiles.load(name);
+      this.report(result.ok(), result.message());
       this.scan();
    }
 
    private void deleteProfile(String name) {
-      Path dir = inside("profiles/" + profileDirName(name));
-      if (dir == null || !Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) {
-         return;
-      }
-
-      try (Stream<Path> files = Files.list(dir)) {
-         for (Path file : files.toList()) {
-            if (Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
-               Files.delete(file);
-            }
-         }
-
-         Files.delete(dir);
-         this.report(true, "Deleted profile \"" + name + "\".");
-      } catch (IOException e) {
-         this.report(false, "Could not delete the profile: " + e.getMessage());
-      }
-
+      Profiles.Result result = Profiles.delete(name);
+      this.report(result.ok(), result.message());
       this.scan();
    }
 
@@ -720,24 +643,14 @@ final class ConfigsPage {
          }
       }
 
-      List<String> order = List.of("Modules", "HUD layout", "Rivals", "Staff Helper", "Waypoints", "Images", "Characters", "Totem pack", "Lyrics cache", "Other");
+      List<String> order = List.of("Modules", "HUD layout", "Rivals", "Staff Helper", "Waypoints", "Chat format", "Images", "Characters", "Totem pack", "Lyrics cache", "Other");
       found.sort(Comparator.<Entry>comparingInt(e -> order.indexOf(e.group)).thenComparing(Entry::label, String.CASE_INSENSITIVE_ORDER));
       this.entries = found;
       List<Profile> saved = new ArrayList<>();
-      Path dir = root.resolve("profiles");
-      if (Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) {
-         try (Stream<Path> list = Files.list(dir)) {
-            for (Path profile : list.filter(p -> Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)).toList()) {
-               try (Stream<Path> files = Files.list(profile)) {
-                  int count = (int)files.filter(p -> p.getFileName().toString().endsWith(".json")).count();
-                  saved.add(new Profile(profile.getFileName().toString(), count, Files.getLastModifiedTime(profile).toMillis()));
-               }
-            }
-         } catch (IOException ignored) {
-         }
+      for (Profiles.Profile profile : Profiles.list()) {
+         saved.add(new Profile(profile.name(), profile.files(), profile.modified()));
       }
 
-      saved.sort(Comparator.comparing(Profile::name, String.CASE_INSENSITIVE_ORDER));
       this.profiles = saved;
    }
 
@@ -751,6 +664,8 @@ final class ConfigsPage {
          return "Rivals";
       } else if (lower.startsWith("staff") || lower.startsWith("violations")) {
          return "Staff Helper";
+      } else if (lower.startsWith("chat-formats/") || lower.equals("chat-rules.json")) {
+         return "Chat format";
       } else if (lower.startsWith("waypoint")) {
          return "Waypoints";
       } else if (lower.startsWith("images/")) {

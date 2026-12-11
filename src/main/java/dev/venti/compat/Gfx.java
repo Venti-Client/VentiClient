@@ -1,10 +1,12 @@
 package dev.venti.compat;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.cursor.CursorType;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3x2fStack;
@@ -32,6 +34,10 @@ public final class Gfx {
 
    public void fill(int x0, int y0, int x1, int y1, int color) {
       this.raw.fill(x0, y0, x1, y1, color);
+   }
+
+   public void blit(RenderPipeline pipeline, Identifier texture, int x, int y, int width, int height, int textureWidth, int textureHeight, int color) {
+      this.raw.blit(pipeline, texture, x, y, 0.0F, 0.0F, width, height, textureWidth, textureHeight, textureWidth, textureHeight, color);
    }
 
    public Matrix3x2fStack pose() {

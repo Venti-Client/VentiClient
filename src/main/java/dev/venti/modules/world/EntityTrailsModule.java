@@ -34,7 +34,11 @@ public final class EntityTrailsModule extends Module {
    private static final int MAX_SAMPLES = 400;
    private static final int SUBDIVISIONS = 4;
    private static final double MIN_STEP = 0.02;
+   private static final double NEAR_CLIP = 0.75;
+   private static final double NEAR_FADE = 2.1;
+   private static final double OWN_DROP = 0.2;
    private final BooleanSetting self = this.add("self", new BooleanSetting("Self (Third Person)", true));
+   private final BooleanSetting selfFirstPerson = this.add("self-first-person", new BooleanSetting("Self In First Person", false));
    private final BooleanSetting friends = this.add("friends", new BooleanSetting("Friends", true));
    private final BooleanSetting players = this.add("players", new BooleanSetting("Players", false));
    private final BooleanSetting projectiles = this.add("projectiles", new BooleanSetting("Projectiles", true));
@@ -56,7 +60,8 @@ public final class EntityTrailsModule extends Module {
    public EntityTrailsModule() {
       super("entity-trails", "Entity Trails", "A smooth fading ribbon behind you, friends, players and projectiles.", ModuleCategory.RENDER);
       this.color.visibleWhen(() -> this.colorMode.is("Custom"));
-      this.group("Targets/Targets", this.self, this.friends, this.players, this.projectiles);
+      this.selfFirstPerson.visibleWhen(this.self::get);
+      this.group("Targets/Targets", this.self, this.selfFirstPerson, this.friends, this.players, this.projectiles);
       this.group("Look/Trail", this.length, this.width, this.opacity, this.fade, this.glow, this.onlyMoving);
       this.group("Look/Color", this.colorMode, this.color);
    }
@@ -187,12 +192,13 @@ public final class EntityTrailsModule extends Module {
          for (Trail trail : this.trails.values()) {
             Entity entity = trail.entity;
             boolean alive = !trail.dead;
+            boolean ownView = alive && entity == mc.getCameraEntity() && firstPerson;
             if (alive) {
-               if (!SEEN.contains(entity.getId()) || entity.isInvisibleTo(mc.player)) {
-                  continue;
-               }
-
-               if (entity == mc.getCameraEntity() && firstPerson) {
+               if (ownView) {
+                  if (entity != mc.player || !this.selfFirstPerson.get()) {
+                     continue;
+                  }
+               } else if (!SEEN.contains(entity.getId()) || entity.isInvisibleTo(mc.player)) {
                   continue;
                }
 
@@ -202,8 +208,13 @@ public final class EntityTrailsModule extends Module {
             }
 
             this.buildPath(trail, head, lengthTicks, alive ? anchor(entity, entity.getPosition(partialTick)) : null);
+            if (ownView) {
+               this.lowerForView(entity.getBbHeight() * OWN_DROP);
+               this.trimNearEye();
+            }
+
             if (this.path.size() >= 2) {
-               this.drawRibbon(quads, trail);
+               this.drawRibbon(quads, trail, ownView);
             }
          }
       } finally {
@@ -246,6 +257,50 @@ public final class EntityTrailsModule extends Module {
       this.addPoint(new double[]{last[0], last[1], last[2]}, last[3], head, lengthTicks);
    }
 
+   private void lowerForView(double drop) {
+      for (double[] p : this.path) {
+         p[1] -= drop;
+      }
+   }
+
+   private void trimNearEye() {
+      int cut = this.path.size();
+      while (cut > 0) {
+         double[] p = this.path.get(cut - 1);
+         if (distance(p) >= NEAR_CLIP) {
+            break;
+         }
+
+         cut--;
+      }
+
+      if (cut < this.path.size()) {
+         if (cut > 0) {
+            double[] outer = this.path.get(cut - 1);
+            double[] inner = this.path.get(cut);
+            double d0 = distance(outer);
+            double d1 = distance(inner);
+            double k = d0 - d1 < 1.0E-6 ? 0.0 : Mth.clamp((d0 - NEAR_CLIP) / (d0 - d1), 0.0, 1.0);
+            double[] edge = new double[]{
+               Mth.lerp(k, outer[0], inner[0]), Mth.lerp(k, outer[1], inner[1]), Mth.lerp(k, outer[2], inner[2]), Mth.lerp(k, outer[3], inner[3])
+            };
+            this.path.subList(cut, this.path.size()).clear();
+            this.path.add(edge);
+         } else {
+            this.path.clear();
+         }
+      }
+   }
+
+   private double distance(double[] p) {
+      return Math.sqrt(sq(p[0] - this.eye.x) + sq(p[1] - this.eye.y) + sq(p[2] - this.eye.z));
+   }
+
+   private static double nearFade(double distance) {
+      double t = Mth.clamp((distance - NEAR_CLIP) / (NEAR_FADE - NEAR_CLIP), 0.0, 1.0);
+      return t * t * (3.0 - 2.0 * t);
+   }
+
    private void addPoint(double[] p, double tick, double head, double lengthTicks) {
       double age = (head - tick) / Math.max(1.0, lengthTicks);
       if (age <= 1.0) {
@@ -264,7 +319,7 @@ public final class EntityTrailsModule extends Module {
       return out;
    }
 
-   private void drawRibbon(WorldQuads quads, Trail trail) {
+   private void drawRibbon(WorldQuads quads, Trail trail, boolean ownView) {
       int n = this.path.size();
       double[][] left = new double[n][];
       double[][] right = new double[n][];
@@ -299,6 +354,10 @@ public final class EntityTrailsModule extends Module {
          left[i] = new double[]{p[0] + sx * w, p[1] + sy * w, p[2] + sz * w};
          right[i] = new double[]{p[0] - sx * w, p[1] - sy * w, p[2] - sz * w};
          double f = this.fade.get() ? Math.pow(1.0 - age, 1.6) : 1.0 - Math.max(0.0, age - 0.85) / 0.15;
+         if (ownView) {
+            f *= nearFade(Math.sqrt(vx * vx + vy * vy + vz * vz));
+         }
+
          alpha[i] = (float)(base * Mth.clamp(f, 0.0, 1.0));
       }
 

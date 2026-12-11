@@ -38,6 +38,7 @@ public final class BlockBreakingModule extends Module {
    private static final float FADE_IN = 0.1F;
    private static final float FADE_OUT = 0.22F;
    private static final float POP_TIME = 0.32F;
+   private static final long HOLD_NANOS = 200_000_000L;
    private static BlockBreakingModule instance;
    private final ModeSetting style = this.add("style", new ModeSetting("Style", "Grow", "Grow", "Fill Up", "Outline Only"));
    private final BooleanSetting themeStart = this.add("theme-start", new BooleanSetting("Accent Start Color", true));
@@ -59,6 +60,10 @@ public final class BlockBreakingModule extends Module {
    private boolean popping;
    private long lastFrame;
    private Vec3 eye;
+   private BlockPos rawPos;
+   private float rawProgress = -1.0F;
+   private long rawChangedAt;
+   private boolean rearm;
 
    public BlockBreakingModule() {
       super("block-breaking", "Block Breaking", "A smooth progress box on the block you are mining, with a percent ring at the crosshair.", ModuleCategory.RENDER);
@@ -95,6 +100,10 @@ public final class BlockBreakingModule extends Module {
       this.pop = 0.0F;
       this.popping = false;
       this.lastFrame = 0L;
+      this.rawPos = null;
+      this.rawProgress = -1.0F;
+      this.rawChangedAt = 0L;
+      this.rearm = false;
    }
 
    public void render3D(float partialTick) {
@@ -123,7 +132,7 @@ public final class BlockBreakingModule extends Module {
       MultiPlayerGameMode gameMode = mc.gameMode;
       BlockPos breaking = null;
       float target = 0.0F;
-      if (gameMode != null && gameMode.isDestroying()) {
+      if (gameMode != null && this.mining(gameMode)) {
          AccessorBlockOverlayMultiPlayerGameMode mining = (AccessorBlockOverlayMultiPlayerGameMode)gameMode;
          breaking = mining.venti$blockOverlayDestroyPos();
          if (breaking != null) {
@@ -137,8 +146,13 @@ public final class BlockBreakingModule extends Module {
          }
       }
 
+      if (this.pos != null && mc.level.getBlockState(this.pos).isAir()) {
+         this.rearm = true;
+      }
+
       if (breaking != null) {
-         if (!breaking.equals(this.pos) || this.popping) {
+         if (!breaking.equals(this.pos) || this.popping || this.rearm) {
+            this.rearm = false;
             this.pos = breaking.immutable();
             this.bounds = boundsOf(mc.level, this.pos);
             this.progress = 0.0F;
@@ -182,6 +196,38 @@ public final class BlockBreakingModule extends Module {
       } else {
          this.shown = this.shown + (this.progress - this.shown) * (1.0F - (float)Math.exp(-28.0F * dt));
       }
+   }
+
+   private boolean mining(MultiPlayerGameMode gameMode) {
+      AccessorBlockOverlayMultiPlayerGameMode access = (AccessorBlockOverlayMultiPlayerGameMode)gameMode;
+      BlockPos at = access.venti$blockOverlayDestroyPos();
+      float raw = access.venti$blockOverlayDestroyProgress();
+      long now = System.nanoTime();
+      if (at == null) {
+         this.rawPos = null;
+         this.rawProgress = -1.0F;
+         return false;
+      }
+
+      if (!at.equals(this.rawPos)) {
+         this.rawPos = at.immutable();
+         this.rawProgress = raw;
+         this.rawChangedAt = raw > 0.0F ? now : 0L;
+         this.rearm = true;
+      } else if (raw != this.rawProgress) {
+         if (raw < this.rawProgress - 0.02F || this.rawProgress <= 0.0F && raw > 0.0F && !gameMode.isDestroying()) {
+            this.rearm = true;
+         }
+
+         this.rawProgress = raw;
+         this.rawChangedAt = now;
+      }
+
+      if (gameMode.isDestroying()) {
+         return true;
+      }
+
+      return raw > 0.0F && raw < 1.0F && this.rawChangedAt != 0L && now - this.rawChangedAt < HOLD_NANOS;
    }
 
    private static AABB boundsOf(ClientLevel level, BlockPos pos) {

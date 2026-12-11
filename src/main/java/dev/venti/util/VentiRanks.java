@@ -217,11 +217,11 @@ public final class VentiRanks {
       return pretty(toJson(list, people));
    }
 
-   private static String pretty(JsonObject root) {
+   public static String pretty(JsonObject root) {
       return new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(root);
    }
 
-   private static JsonObject toJson(List<Rank> list, List<Holder> people) {
+   public static JsonObject toJson(List<Rank> list, List<Holder> people) {
       JsonObject root = new JsonObject();
       JsonObject r = new JsonObject();
       for (Rank rank : list) {
@@ -255,8 +255,12 @@ public final class VentiRanks {
    }
 
    private static synchronized void apply(JsonObject root) {
+      ranks = readRanks(root, "Venti Client ");
+      holders = readHolders(root);
+   }
+
+   public static Map<String, Rank> readRanks(JsonObject root, String titlePrefix) {
       Map<String, Rank> newRanks = new LinkedHashMap<>();
-      List<Holder> newHolders = new ArrayList<>();
       if (root.has("ranks") && root.get("ranks").isJsonObject()) {
          for (Map.Entry<String, JsonElement> entry : root.getAsJsonObject("ranks").entrySet()) {
             if (!entry.getValue().isJsonObject()) {
@@ -279,11 +283,16 @@ public final class VentiRanks {
             }
 
             boolean bold = !r.has("bold") || r.get("bold").getAsBoolean();
-            String title = r.has("title") ? r.get("title").getAsString() : "Venti Client " + label;
+            String title = r.has("title") ? r.get("title").getAsString() : titlePrefix + label;
             newRanks.put(id, new Rank(id, label, colors, bold, title));
          }
       }
 
+      return newRanks;
+   }
+
+   public static List<Holder> readHolders(JsonObject root) {
+      List<Holder> newHolders = new ArrayList<>();
       if (root.has("players") && root.get("players").isJsonObject()) {
          for (Map.Entry<String, JsonElement> entry : root.getAsJsonObject("players").entrySet()) {
             String key = normalizeKey(entry.getKey());
@@ -302,8 +311,7 @@ public final class VentiRanks {
          }
       }
 
-      ranks = newRanks;
-      holders = newHolders;
+      return newHolders;
    }
 
    public static String normalizeKey(String key) {
@@ -353,8 +361,9 @@ public final class VentiRanks {
       }
 
       if (id == null && nameKey != null) {
+         boolean trustName = uuid == null || uuid.version() != 4;
          for (Holder h : holders) {
-            if (!isUuid(h.key) && h.key.equals(nameKey)) {
+            if (!isUuid(h.key) ? h.key.equals(nameKey) : trustName && h.name != null && h.name.equalsIgnoreCase(nameKey)) {
                id = h.rank;
                break;
             }
@@ -362,6 +371,33 @@ public final class VentiRanks {
       }
 
       return id == null ? null : ranks.get(id);
+   }
+
+   public static Holder holder(String who) {
+      String key = normalizeKey(who);
+      for (Holder h : holders) {
+         if (h.key.equals(key) || h.name != null && h.name.equalsIgnoreCase(key)) {
+            return h.copy();
+         }
+      }
+
+      return null;
+   }
+
+   public static Rank rank(String id) {
+      Rank r = id == null ? null : ranks.get(id.toLowerCase(Locale.ROOT));
+      return r == null ? null : r.copy();
+   }
+
+   public static List<String> holderNames() {
+      List<String> out = new ArrayList<>();
+      for (Holder h : holders) {
+         if (h.name != null) {
+            out.add(h.name);
+         }
+      }
+
+      return out;
    }
 
    public static Rank of(String name) {
