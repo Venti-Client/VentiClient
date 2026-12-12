@@ -28,13 +28,20 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       CONFIG_ACTION,
       CONFIG_NAME,
       FORMAT_ACTION,
-      FORMAT_NAME
+      FORMAT_NAME,
+      STATS_ACTION,
+      BADGE_ACTION,
+      BADGE_PLAYER,
+      BADGE_ID,
+      WAYPOINT_ACTION,
+      WAYPOINT_NAME
    }
 
    public static final List<String> FRIEND_ACTIONS = List.of("add", "remove", "list", "clear");
    public static final List<String> PARTY_ACTIONS = List.of("add", "remove", "list", "clear", "friends");
    public static final List<String> CONFIG_ACTIONS = List.of("list", "save", "load", "delete");
    public static final List<String> FORMAT_ACTIONS = List.of("list", "load");
+   public static final List<String> WAYPOINT_ACTIONS = List.of("share", "add", "remove", "list");
 
    public static final List<CommandSpec> ALL = List.of(
       new CommandSpec("help", List.of("h", "?", "commands"), "[command]", "Lists the commands, or explains one.", List.of(Arg.COMMAND)),
@@ -57,9 +64,12 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       new CommandSpec("partychat", List.of("pc"), "[message|on|off]", "Whispers each online party member; alone, toggles Party Chat Mode.", List.of(Arg.TEXT)),
       new CommandSpec("rank", List.of("ranks"), "<give|remove|list|info> [player] [rank]", "Gives or removes Venti ranks (owner only).", List.of(Arg.RANK_ACTION, Arg.RANK_PLAYER, Arg.RANK_ID)),
       new CommandSpec("crank", List.of("customrank"), "<give|remove|list> [player] [rank]", "Gives your private Custom Ranks to players (only you see them).", List.of(Arg.CRANK_ACTION, Arg.CRANK_PLAYER, Arg.CRANK_ID)),
+      new CommandSpec("badge", List.of("badges"), "<give|remove|list> [player] [badge]", "Gives players your Nametag Badges pictures (only you see them).", List.of(Arg.BADGE_ACTION, Arg.BADGE_PLAYER, Arg.BADGE_ID)),
       new CommandSpec("config", List.of("cfg", "profile"), "<list|save|load|delete> [name]", "Saves or loads a config profile (all module settings, same as the Configs page).", List.of(Arg.CONFIG_ACTION, Arg.CONFIG_NAME)),
       new CommandSpec("format", List.of("fmt", "chatformat"), "<list|load> [preset]", "Lists chat format presets or switches to one (Chat Format).", List.of(Arg.FORMAT_ACTION, Arg.FORMAT_NAME)),
+      new CommandSpec("waypoint", List.of("wp"), "<share|add|remove|list> [name]", "Puts your coordinates (or a waypoint's) in the chat box ready to send, or adds, removes and lists waypoints.", List.of(Arg.WAYPOINT_ACTION, Arg.WAYPOINT_NAME)),
       new CommandSpec("say", List.of("chat"), "<message>", "Sends a message as normal chat, even one starting with the prefix.", List.of(Arg.TEXT)),
+      new CommandSpec("stats", List.of("session"), "[reset]", "Shows this session's kills, deaths, K/D and playtime, or resets them (Session Stats).", List.of(Arg.STATS_ACTION)),
       new CommandSpec("words", List.of("wordcount"), "[reset|word]", "Shows Word Counter totals, the top players for a word, or resets them.", List.of(Arg.WORDS_ACTION)),
       new CommandSpec("ai", List.of(), "reset", "Sends /like something difficult with like 500 letters ??", List.of(Arg.AI_ACTION))
    );
@@ -135,6 +145,9 @@ public record CommandSpec(String name, List<String> aliases, String args, String
                case AI_ACTION -> pool.add("reset");
                case RANK_ACTION, RANK_PLAYER, RANK_ID, CRANK_ACTION, CRANK_PLAYER, CRANK_ID ->
                   pool.addAll(dev.venti.modules.friends.RankCommands.complete(spec.argKinds.get(index), words.size() > 1 ? words.get(1) : "", players));
+               case STATS_ACTION -> pool.add("reset");
+               case BADGE_ACTION, BADGE_PLAYER, BADGE_ID ->
+                  pool.addAll(dev.venti.modules.view.BadgeCommands.complete(spec.argKinds.get(index), words.size() > 1 ? words.get(1) : "", players));
                case WORDS_ACTION -> pool.addAll(dev.venti.modules.misc.WordCounterModule.completions());
                case CONFIG_ACTION -> pool.addAll(CONFIG_ACTIONS);
                case FORMAT_ACTION -> pool.addAll(FORMAT_ACTIONS);
@@ -148,6 +161,14 @@ public record CommandSpec(String name, List<String> aliases, String args, String
                   String action = words.size() > 1 ? words.get(1).toLowerCase(Locale.ROOT) : "";
                   if (action.equals("load")) {
                      dev.venti.modules.chatformat.ChatPresets.freshNames().forEach(name -> pool.add(quoted(name)));
+                  }
+               }
+               case WAYPOINT_ACTION -> pool.addAll(WAYPOINT_ACTIONS);
+               case WAYPOINT_NAME -> {
+                  String action = words.size() > 1 ? words.get(1).toLowerCase(Locale.ROOT) : "";
+                  dev.venti.modules.waypoints.WaypointsModule wp = dev.venti.modules.waypoints.WaypointsModule.get();
+                  if (wp != null && (action.equals("share") || action.equals("remove"))) {
+                     pool.addAll(wp.names());
                   }
                }
                case PARTY_ACTION -> pool.addAll(PARTY_ACTIONS);

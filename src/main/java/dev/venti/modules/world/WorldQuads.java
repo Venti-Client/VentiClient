@@ -45,7 +45,7 @@ public final class WorldQuads {
    *///?}
    private final RenderPipeline pipeline;
    private float[] corners = new float[3072];
-   private int[] colors = new int[256];
+   private int[] colors = new int[1024];
    private int quads;
 
    private WorldQuads(RenderPipeline pipeline) {
@@ -93,7 +93,44 @@ public final class WorldQuads {
          out[p + 9] = (float)(dx - originX);
          out[p + 10] = (float)(dy - originY);
          out[p + 11] = (float)(dz - originZ);
-         this.colors[this.quads++] = argb;
+         int c = this.quads * 4;
+         this.colors[c] = argb;
+         this.colors[c + 1] = argb;
+         this.colors[c + 2] = argb;
+         this.colors[c + 3] = argb;
+         this.quads++;
+         return true;
+      } else {
+         return false;
+      }
+   }
+
+   public boolean quad(
+      double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double dx, double dy, double dz,
+      int ca, int cb, int cc, int cd
+   ) {
+      int most = Math.max(Math.max(ca >>> 24, cb >>> 24), Math.max(cc >>> 24, cd >>> 24));
+      if (most >= 3 && this.reserve(1)) {
+         int p = this.quads * 12;
+         float[] out = this.corners;
+         out[p] = (float)(ax - originX);
+         out[p + 1] = (float)(ay - originY);
+         out[p + 2] = (float)(az - originZ);
+         out[p + 3] = (float)(bx - originX);
+         out[p + 4] = (float)(by - originY);
+         out[p + 5] = (float)(bz - originZ);
+         out[p + 6] = (float)(cx - originX);
+         out[p + 7] = (float)(cy - originY);
+         out[p + 8] = (float)(cz - originZ);
+         out[p + 9] = (float)(dx - originX);
+         out[p + 10] = (float)(dy - originY);
+         out[p + 11] = (float)(dz - originZ);
+         int c = this.quads * 4;
+         this.colors[c] = ca;
+         this.colors[c + 1] = cb;
+         this.colors[c + 2] = cc;
+         this.colors[c + 3] = cd;
+         this.quads++;
          return true;
       } else {
          return false;
@@ -119,7 +156,11 @@ public final class WorldQuads {
                      out[w + k + 2] = (float)(positions[r + k + 2] - originZ);
                   }
 
-                  this.colors[this.quads + kept] = color;
+                  int c = (this.quads + kept) * 4;
+                  this.colors[c] = color;
+                  this.colors[c + 1] = color;
+                  this.colors[c + 2] = color;
+                  this.colors[c + 3] = color;
                   kept++;
                   w += 12;
                }
@@ -131,13 +172,13 @@ public final class WorldQuads {
    }
 
    private boolean reserve(int more) {
-      if (this.quads + more <= this.colors.length) {
+      if ((this.quads + more) * 4 <= this.colors.length) {
          return true;
       } else if (this.quads + more > 64000) {
          return false;
       } else {
          int grown = Math.min(64000, Math.max(this.colors.length * 2, this.quads + more));
-         this.colors = Arrays.copyOf(this.colors, grown);
+         this.colors = Arrays.copyOf(this.colors, grown * 4);
          this.corners = Arrays.copyOf(this.corners, grown * 12);
          return true;
       }
@@ -178,11 +219,11 @@ public final class WorldQuads {
          int i = 0;
 
          for (int p = 0; i < this.quads; p += 12) {
-            int color = this.colors[i];
-            builder.addVertex(in[p], in[p + 1], in[p + 2]).setColor(color);
-            builder.addVertex(in[p + 3], in[p + 4], in[p + 5]).setColor(color);
-            builder.addVertex(in[p + 6], in[p + 7], in[p + 8]).setColor(color);
-            builder.addVertex(in[p + 9], in[p + 10], in[p + 11]).setColor(color);
+            int c = i * 4;
+            builder.addVertex(in[p], in[p + 1], in[p + 2]).setColor(this.colors[c]);
+            builder.addVertex(in[p + 3], in[p + 4], in[p + 5]).setColor(this.colors[c + 1]);
+            builder.addVertex(in[p + 6], in[p + 7], in[p + 8]).setColor(this.colors[c + 2]);
+            builder.addVertex(in[p + 9], in[p + 10], in[p + 11]).setColor(this.colors[c + 3]);
             i++;
          }
 

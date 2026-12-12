@@ -23,7 +23,8 @@ public final class VentiMixinPlugin implements IMixinConfigPlugin {
    /*private static final Map<String, List<String>> VERSION_MIXINS = Map.of();
    *///?} else {
    /*private static final Map<String, List<String>> VERSION_MIXINS = Map.of(
-      "dev.venti.mixin.waypoints", List.of("MixinWaypointsWorldRenderer"),
+      "dev.venti.mixin.waypoints", List.of("MixinWaypointsWorldRenderer", "MixinWaypointsChatClick"),
+      "dev.venti.mixin.hud", List.of("HudFoodPreviewMixin", "FoodDataAccessor"),
       "dev.venti.mixin.world", List.of("MixinBlockOverlayLevelRenderer", "MixinWorldVisualsRenderer"),
       "dev.venti.mixin.player", List.of("PlayerLowFireMixin", "PlayerLowShieldMixin", "PlayerSmallTotemMixin", "PlayerSmallTotemPopMixin")
    );

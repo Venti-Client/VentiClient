@@ -87,7 +87,7 @@ final class ClickGui {
 
    boolean editingHud() {
       return this.open instanceof SpotifyHud || this.open instanceof HudModule || this.open instanceof HotkeysModule || this.open instanceof dev.venti.modules.hud.FpsCounterModule
-         || this.open instanceof dev.venti.modules.rivals.RivalsModule;
+         || this.open instanceof dev.venti.modules.rivals.RivalsModule || this.open instanceof dev.venti.modules.hud.SessionStatsModule;
    }
 
    void saveAll() {

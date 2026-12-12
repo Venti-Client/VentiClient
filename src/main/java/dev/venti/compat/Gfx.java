@@ -40,6 +40,14 @@ public final class Gfx {
       this.raw.blit(pipeline, texture, x, y, 0.0F, 0.0F, width, height, textureWidth, textureHeight, textureWidth, textureHeight, color);
    }
 
+   public void scissor(int x0, int y0, int x1, int y1) {
+      this.raw.enableScissor(x0, y0, x1, y1);
+   }
+
+   public void unscissor() {
+      this.raw.disableScissor();
+   }
+
    public Matrix3x2fStack pose() {
       return this.raw.pose();
    }

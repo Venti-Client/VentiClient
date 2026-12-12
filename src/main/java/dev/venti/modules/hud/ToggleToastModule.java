@@ -246,10 +246,14 @@ public final class ToggleToastModule extends Module {
    }
 
    private static void glass(Toast c, float x, float y, float w, float h, float r) {
-      c.dl.addRectFilled(x - 1.0F, y + 2.0F * c.s, x + w + 1.0F, y + h + 4.0F * c.s, ink(0x000000, 0.28F * c.a), r + 1.0F);
-      c.dl.addRectFilled(x, y, x + w, y + h, ink(0x16111C, 0.86F * c.a), r);
-      c.dl.addRectFilledMultiColor(x + r * 0.6F, y + 1.0F, x + w - r * 0.6F, y + h * 0.5F, ink(0xFFFFFF, 0.07F * c.a), ink(0xFFFFFF, 0.07F * c.a), ink(0xFFFFFF, 0.0F), ink(0xFFFFFF, 0.0F));
-      c.dl.addRect(x + 0.5F, y + 0.5F, x + w - 0.5F, y + h - 0.5F, ink(0xFFFFFF, 0.16F * c.a), r, 0, Math.max(1.0F, c.s));
+      glass(c.dl, c.s, c.a, x, y, w, h, r);
+   }
+
+   static void glass(ImDrawList dl, float s, float a, float x, float y, float w, float h, float r) {
+      dl.addRectFilled(x - 1.0F, y + 2.0F * s, x + w + 1.0F, y + h + 4.0F * s, ink(0x000000, 0.28F * a), r + 1.0F);
+      dl.addRectFilled(x, y, x + w, y + h, ink(0x16111C, 0.86F * a), r);
+      dl.addRectFilledMultiColor(x + r * 0.6F, y + 1.0F, x + w - r * 0.6F, y + h * 0.5F, ink(0xFFFFFF, 0.07F * a), ink(0xFFFFFF, 0.07F * a), ink(0xFFFFFF, 0.0F), ink(0xFFFFFF, 0.0F));
+      dl.addRect(x + 0.5F, y + 0.5F, x + w - 0.5F, y + h - 0.5F, ink(0xFFFFFF, 0.16F * a), r, 0, Math.max(1.0F, s));
    }
 
    private static float width(ImFont font, int px, String text) {
@@ -280,7 +284,7 @@ public final class ToggleToastModule extends Module {
       return r << 16 | g << 8 | b;
    }
 
-   private static int ink(int rgb, float alpha) {
+   static int ink(int rgb, float alpha) {
       int al = Math.round(clamp(alpha) * 255.0F);
       return al << 24 | (rgb & 0xFF) << 16 | (rgb & 0xFF00) | rgb >> 16 & 0xFF;
    }

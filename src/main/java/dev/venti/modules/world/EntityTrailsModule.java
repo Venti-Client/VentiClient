@@ -32,13 +32,13 @@ public final class EntityTrailsModule extends Module {
    public static volatile boolean active;
    private static final IntOpenHashSet SEEN = new IntOpenHashSet();
    private static final int MAX_SAMPLES = 400;
-   private static final int SUBDIVISIONS = 4;
+   private static final int SUBDIVISIONS = 8;
    private static final double MIN_STEP = 0.02;
    private static final double NEAR_CLIP = 0.75;
    private static final double NEAR_FADE = 2.1;
    private static final double OWN_DROP = 0.2;
-   private final BooleanSetting self = this.add("self", new BooleanSetting("Self (Third Person)", true));
-   private final BooleanSetting selfFirstPerson = this.add("self-first-person", new BooleanSetting("Self In First Person", false));
+   private final BooleanSetting self = this.add("self", new BooleanSetting("Self", true));
+   private final BooleanSetting selfFirstPerson = this.add("first-person", new BooleanSetting("Show Mine In First Person", true));
    private final BooleanSetting friends = this.add("friends", new BooleanSetting("Friends", true));
    private final BooleanSetting players = this.add("players", new BooleanSetting("Players", false));
    private final BooleanSetting projectiles = this.add("projectiles", new BooleanSetting("Projectiles", true));
@@ -246,7 +246,7 @@ public final class EntityTrailsModule extends Module {
          double[] p2 = raw.get(i + 1);
          double[] p3 = raw.get(Math.min(n - 1, i + 2));
          double gap = Math.sqrt(sq(p2[0] - p1[0]) + sq(p2[1] - p1[1]) + sq(p2[2] - p1[2]));
-         int steps = gap < 0.25 ? 1 : SUBDIVISIONS;
+         int steps = Math.max(1, Math.min(SUBDIVISIONS, (int)Math.ceil(gap / 0.08)));
          for (int k = 0; k < steps; k++) {
             double t = (double)k / steps;
             this.addPoint(catmull(p0, p1, p2, p3, t), Mth.lerp(t, p1[3], p2[3]), head, lengthTicks);
@@ -322,7 +322,6 @@ public final class EntityTrailsModule extends Module {
    private void drawRibbon(WorldQuads quads, Trail trail, boolean ownView) {
       int n = this.path.size();
       double[][] left = new double[n][];
-      double[][] right = new double[n][];
       float[] alpha = new float[n];
       float base = this.opacity.get() / 100.0F;
       double half = this.width.get() * 0.5 * (trail.kind == Kind.PROJECTILE ? 0.6 : 1.0);
@@ -352,7 +351,6 @@ public final class EntityTrailsModule extends Module {
          double grow = Math.min(1.0, (1.0 - age) * 8.0);
          double w = half * taper * (0.35 + 0.65 * grow) / len;
          left[i] = new double[]{p[0] + sx * w, p[1] + sy * w, p[2] + sz * w};
-         right[i] = new double[]{p[0] - sx * w, p[1] - sy * w, p[2] - sz * w};
          double f = this.fade.get() ? Math.pow(1.0 - age, 1.6) : 1.0 - Math.max(0.0, age - 0.85) / 0.15;
          if (ownView) {
             f *= nearFade(Math.sqrt(vx * vx + vy * vy + vz * vz));
@@ -368,36 +366,34 @@ public final class EntityTrailsModule extends Module {
          }
       }
 
-      if (this.glow.get()) {
-         for (int i = 0; i < n - 1; i++) {
-            double[] p = this.path.get(i);
-            double[] q = this.path.get(i + 1);
-            int c = this.colorFor(trail, (p[3] + q[3]) * 0.5);
-            float a = (alpha[i] + alpha[i + 1]) * 0.5F * 0.28F;
-            double[] l0 = widen(p, left[i], 2.2);
-            double[] r0 = widen(p, right[i], 2.2);
-            double[] l1 = widen(q, left[i + 1], 2.2);
-            double[] r1 = widen(q, right[i + 1], 2.2);
-            quads.quad(l0[0], l0[1], l0[2], l1[0], l1[1], l1[2], r1[0], r1[1], r1[2], r0[0], r0[1], r0[2], ARGB.multiplyAlpha(c, a));
+      boolean soft = this.glow.get();
+      double[] offsets = soft ? new double[]{-2.0, -1.0, 0.0, 1.0, 2.0} : new double[]{-1.0, -0.45, 0.0, 0.45, 1.0};
+      float[] weights = soft ? new float[]{0.0F, 0.8F, 1.0F, 0.8F, 0.0F} : new float[]{0.0F, 0.85F, 1.0F, 0.85F, 0.0F};
+      float[] whiten = {0.0F, 0.0F, 0.2F, 0.0F, 0.0F};
+      int lanes = offsets.length;
+      double[][][] rows = new double[n][lanes][];
+      int[][] inks = new int[n][lanes];
+      for (int i = 0; i < n; i++) {
+         double[] p = this.path.get(i);
+         int c = this.colorFor(trail, p[3]);
+         for (int k = 0; k < lanes; k++) {
+            rows[i][k] = widen(p, left[i], offsets[k]);
+            int tone = whiten[k] > 0.0F ? ARGB.srgbLerp(whiten[k], c, 0xFFFFFFFF) : c;
+            inks[i][k] = ARGB.multiplyAlpha(tone, alpha[i] * weights[k]);
          }
       }
 
       for (int i = 0; i < n - 1; i++) {
-         double[] p = this.path.get(i);
-         double[] q = this.path.get(i + 1);
-         int c = this.colorFor(trail, (p[3] + q[3]) * 0.5);
-         float a = (alpha[i] + alpha[i + 1]) * 0.5F;
-         double[] l0 = left[i];
-         double[] r0 = right[i];
-         double[] l1 = left[i + 1];
-         double[] r1 = right[i + 1];
-         quads.quad(l0[0], l0[1], l0[2], l1[0], l1[1], l1[2], r1[0], r1[1], r1[2], r0[0], r0[1], r0[2], ARGB.multiplyAlpha(c, a));
-         double[] cl0 = widen(p, l0, 0.3);
-         double[] cr0 = widen(p, r0, 0.3);
-         double[] cl1 = widen(q, l1, 0.3);
-         double[] cr1 = widen(q, r1, 0.3);
-         int core = ARGB.srgbLerp(0.6F, c, 0xFFFFFFFF);
-         quads.quad(cl0[0], cl0[1], cl0[2], cl1[0], cl1[1], cl1[2], cr1[0], cr1[1], cr1[2], cr0[0], cr0[1], cr0[2], ARGB.multiplyAlpha(core, a * 0.7F));
+         for (int k = 0; k < lanes - 1; k++) {
+            double[] a0 = rows[i][k];
+            double[] a1 = rows[i + 1][k];
+            double[] b1 = rows[i + 1][k + 1];
+            double[] b0 = rows[i][k + 1];
+            quads.quad(
+               a0[0], a0[1], a0[2], a1[0], a1[1], a1[2], b1[0], b1[1], b1[2], b0[0], b0[1], b0[2],
+               inks[i][k], inks[i + 1][k], inks[i + 1][k + 1], inks[i][k + 1]
+            );
+         }
       }
    }
 

@@ -39,6 +39,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
@@ -76,6 +77,7 @@ public final class NametagsModule extends Module {
 
    public static final class Tag {
       boolean visible;
+      Component name;
       String pingText;
       int pingColor;
       String distanceText;
@@ -142,7 +144,7 @@ public final class NametagsModule extends Module {
          tag.distanceText = Math.round((float)Math.sqrt(state.distanceToCameraSq)) + "m";
       }
 
-      if (module.heldItem.get()) {
+      if (module.heldItem.get() && handVisible(player, eye, tickProgress)) {
          ItemStack main = player.getMainHandItem();
          if (!main.isEmpty()) {
             ItemStackRenderState item = new ItemStackRenderState();
@@ -175,6 +177,44 @@ public final class NametagsModule extends Module {
       return false;
    }
 
+   private static boolean handVisible(AbstractClientPlayer player, Vec3 eye, float tickProgress) {
+      double px = Mth.lerp(tickProgress, player.xo, player.getX());
+      double py = Mth.lerp(tickProgress, player.yo, player.getY()) + player.getBbHeight() * 0.6;
+      double pz = Mth.lerp(tickProgress, player.zo, player.getZ());
+      double dx = eye.x - px;
+      double dy = eye.y - py;
+      double dz = eye.z - pz;
+      double flat = Math.sqrt(dx * dx + dz * dz);
+      if (flat < 1.0E-4 || Math.abs(dy) > flat * 1.7) {
+         return true;
+      }
+
+      float yaw = Mth.rotLerp(tickProgress, player.yBodyRotO, player.yBodyRot) * Mth.DEG_TO_RAD;
+      double fx = -Math.sin(yaw);
+      double fz = Math.cos(yaw);
+      double rx = -fz;
+      double rz = fx;
+      boolean leftHanded = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
+      double side = (dx * rx + dz * rz) / flat * (leftHanded ? -1.0 : 1.0);
+      double front = (dx * fx + dz * fz) / flat;
+      return front > -0.2 || side > 0.55;
+   }
+
+   public static void takeName(Tag tag, AbstractClientPlayer player, AvatarRenderState state) {
+      if (state.nameTag == null) {
+         return;
+      }
+
+      Component name = state.nameTag;
+      try {
+         name = dev.venti.modules.friends.RankDisplay.nametag(player, name);
+      } catch (RuntimeException ignored) {
+      }
+
+      tag.name = name;
+      state.nameTag = null;
+   }
+
    public static void render(AvatarRenderState state, Tag tag, PoseStack matrices, SubmitNodeCollector queue, CameraRenderState cameraState) {
       NametagsModule module = instance;
       if (module == null || state.nameTagAttachment == null) {
@@ -183,11 +223,16 @@ public final class NametagsModule extends Module {
 
       Minecraft mc = Minecraft.getInstance();
       Font font = mc.font;
-      Component name = state.nameTag;
+      Component base = tag.name != null ? tag.name : state.nameTag;
+      if (base == null) {
+         return;
+      }
+
+      Component name = base;
       if (tag.friend) {
          name = Component.empty()
             .append(Component.literal("★ ").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(FriendsModule.friendColor() & 0xFFFFFF))))
-            .append(state.nameTag);
+            .append(base);
       }
 
       int nameW = font.width(name);
@@ -276,6 +321,7 @@ public final class NametagsModule extends Module {
          }
       }
 
+      NametagBadgesModule.submitCard(state, matrices, queue, light, x, x + panelW, y, textY + 4.0F, fade);
       matrices.popPose();
    }
 

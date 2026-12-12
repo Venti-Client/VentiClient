@@ -34,7 +34,12 @@ public abstract class ViewPlayerRendererMixin {
       }
 
       if (entity instanceof AbstractClientPlayer player) {
-         ((NametagState)state).venti$setNametag(NametagsModule.capture(player, state, tickProgress));
+         NametagsModule.Tag tag = NametagsModule.capture(player, state, tickProgress);
+         ((NametagState)state).venti$setNametag(tag);
+         if (tag != null) {
+            NametagsModule.takeName(tag, player, state);
+         }
+
          HideArmorModule.strip(player, state);
       }
    }
@@ -49,7 +54,7 @@ public abstract class ViewPlayerRendererMixin {
       cancellable = true
    )
    private void venti$nametag(AvatarRenderState state, PoseStack matrices, SubmitNodeCollector queue, CameraRenderState cameraState, CallbackInfo ci) {
-      if (!NametagsModule.active() || state.nameTag == null) {
+      if (!NametagsModule.active()) {
          return;
       }
 

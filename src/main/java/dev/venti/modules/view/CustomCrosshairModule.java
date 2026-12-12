@@ -82,6 +82,11 @@ public final class CustomCrosshairModule extends Module implements CustomPage {
    private final ColorSetting targetColor = this.add("target-color", new ColorSetting("Target Color", 0xFFFF4560));
    private final BooleanSetting dynamicGap = this.add("dynamic-gap", new BooleanSetting("Dynamic Gap", false));
    private final NumberSetting spread = this.add("spread", new NumberSetting("Spread", 4.0F, 1.0F, 12.0F).step(1.0F));
+   private static final String[] INDICATORS = {"Bar", "Thin Line", "Dots", "Ring", "Fill Crosshair", "Off"};
+   private static final int[] SWATCHES = {0xFFF5F5F7, 0xFFFF4560, 0xFFFF9F43, 0xFFFFE066, 0xFF5BE37D, 0xFF3FE0D0, 0xFF4DA3FF, 0xFFA96BFF, 0xFFFF6AD5, 0xFF141414};
+   private final ModeSetting indicator = this.add("cooldown-indicator", new ModeSetting("Cooldown Indicator", "Bar", INDICATORS));
+   private final BooleanSetting indicatorOwnColor = this.add("indicator-own-color", new BooleanSetting("Indicator Color", false));
+   private final ColorSetting indicatorColor = this.add("indicator-color", new ColorSetting("Indicator Custom Color", 0xFF5BE37D));
    private final BooleanSetting hideInMenus = this.add("hide-in-menus", new BooleanSetting("Hide In Menus", false));
    private final CrosshairPicture loaded = new CrosshairPicture();
    private final Map<String, ThemeImages.Texture> previews = new HashMap<>();
@@ -114,7 +119,10 @@ public final class CustomCrosshairModule extends Module implements CustomPage {
       this.group("Shape/Shape", this.style, this.size, this.gap, this.thickness, this.centerDot, this.picture);
       this.group("Shape/Picture", this.pictureSize, this.pixelPerfect, this.downscale, this.pictureTint, this.opacity);
       this.group("Color/Color", this.outline, this.colorMode, this.color, this.targetTint, this.targetColor);
+      this.indicatorOwnColor.visibleWhen(() -> !this.indicator.is("Off"));
+      this.indicatorColor.visibleWhen(() -> !this.indicator.is("Off") && this.indicatorOwnColor.get());
       this.group("Behavior/Behavior", this.dynamicGap, this.spread, this.hideInMenus);
+      this.group("Behavior/Cooldown", this.indicator, this.indicatorOwnColor, this.indicatorColor);
    }
 
    @Override
@@ -156,9 +164,23 @@ public final class CustomCrosshairModule extends Module implements CustomPage {
                return false;
             }
 
-            int below = this.drawPicture(graphics, mc);
+            this.updateCharge(mc, player, dt);
+            int pictureColor = this.pictureColor();
+            int below;
+            if (this.filling()) {
+               below = this.drawPicture(graphics, mc, withAlpha(pictureColor, 0.3F));
+               if (below >= 0) {
+                  int r = Math.max(0, Math.round((below + 1) * this.barFill));
+                  graphics.scissor(cx - r, cy - r, cx + r, cy + r);
+                  this.drawPicture(graphics, mc, this.indicatorOwnColor.get() ? this.indicatorColor.argb() | 0xFF000000 : pictureColor);
+                  graphics.unscissor();
+               }
+            } else {
+               below = this.drawPicture(graphics, mc, pictureColor);
+            }
+
             if (below >= 0) {
-               this.drawCooldown(graphics, mc, player, new Geometry("Picture", false, cx, cy, 0, 0, 1, below), this.pictureColor(), edge, dt);
+               this.drawCooldown(graphics, new Geometry("Picture", false, cx, cy, 0, 0, 1, below), pictureColor, edge);
             }
 
             return true;
@@ -171,15 +193,36 @@ public final class CustomCrosshairModule extends Module implements CustomPage {
             drawShape(graphics::fill, g, withAlpha(OUTLINE, fillAlpha), edge);
          }
 
-         drawShape(graphics::fill, g, fill, 0);
-         this.drawCooldown(graphics, mc, player, g, fill, edge, dt);
+         this.updateCharge(mc, player, dt);
+         if (this.filling()) {
+            drawShape(graphics::fill, g, withAlpha(fill, 0.3F), 0);
+            int r = Math.max(0, Math.round((g.below() + 1) * this.barFill));
+            int fx0 = cx - r;
+            int fy0 = cy - r;
+            int fx1 = cx + r;
+            int fy1 = cy + r;
+            Painter clipped = (x0, y0, x1, y1, c) -> {
+               int a0 = Math.max(x0, fx0);
+               int b0 = Math.max(y0, fy0);
+               int a1 = Math.min(x1, fx1);
+               int b1 = Math.min(y1, fy1);
+               if (a0 < a1 && b0 < b1) {
+                  graphics.fill(a0, b0, a1, b1, c);
+               }
+            };
+            drawShape(clipped, g, this.indicatorOwnColor.get() ? this.indicatorColor.argb() | 0xFF000000 : fill, 0);
+         } else {
+            drawShape(graphics::fill, g, fill, 0);
+         }
+
+         this.drawCooldown(graphics, g, fill, edge);
          return true;
       } else {
          return true;
       }
    }
 
-   private int drawPicture(Gfx graphics, Minecraft mc) {
+   private int drawPicture(Gfx graphics, Minecraft mc, int color) {
       int[] natural = this.loaded.nativeSize();
       if (natural == null) {
          return -1;
@@ -197,7 +240,7 @@ public final class CustomCrosshairModule extends Module implements CustomPage {
       int y = window.getHeight() / 2 - drawn[1] / 2;
       graphics.pose().pushMatrix();
       graphics.pose().scale(1.0F / scale, 1.0F / scale);
-      graphics.blit(RenderPipelines.GUI_TEXTURED, frame.texture(), x, y, drawn[0], drawn[1], frame.width(), frame.height(), this.pictureColor());
+      graphics.blit(RenderPipelines.GUI_TEXTURED, frame.texture(), x, y, drawn[0], drawn[1], frame.width(), frame.height(), color);
       graphics.pose().popMatrix();
       return (drawn[1] - drawn[1] / 2 + scale - 1) / scale;
    }
@@ -441,26 +484,75 @@ public final class CustomCrosshairModule extends Module implements CustomPage {
       dc.fill(x0 - grow, y0 - grow, x1 + grow, y1 + grow, color);
    }
 
-   private void drawCooldown(Gfx dc, Minecraft mc, LocalPlayer player, Geometry g, int fill, int edge, float dt) {
-      boolean wanted = mc.options.attackIndicator().get() == AttackIndicatorStatus.CROSSHAIR;
+   private void updateCharge(Minecraft mc, LocalPlayer player, float dt) {
+      boolean wanted = !this.indicator.is("Off");
       float charge = player.getAttackStrengthScale(0.0F);
       boolean ready = wanted && readyOnTarget(mc, player, charge);
       this.barFill = ready ? 1.0F : Math.min(1.0F, charge);
       this.barAlpha = approach(this.barAlpha, !wanted || !ready && !(charge < 1.0F) ? 0.0F : 1.0F, 18.0F, dt);
-      if (!(this.barAlpha < 0.01F)) {
-         int w = 16;
-         int h = 2;
-         int x0 = g.cx() - w / 2;
-         int y0 = g.cy() + g.below() + edge + 4;
-         float alpha = this.barAlpha * (fill >>> 24 & 0xFF) / 255.0F;
-         if (edge > 0) {
-            dc.fill(x0 - edge, y0 - edge, x0 + w + edge, y0 + h + edge, withAlpha(OUTLINE, alpha));
-         }
+   }
 
-         dc.fill(x0, y0, x0 + w, y0 + h, withAlpha(TRACK, alpha));
-         int filled = Math.round(w * this.barFill);
-         if (filled >= 1) {
-            dc.fill(x0, y0, x0 + filled, y0 + h, withAlpha(fill | 0xFF000000, alpha));
+   private boolean filling() {
+      return this.indicator.is("Fill Crosshair") && this.barAlpha > 0.01F && this.barFill < 0.999F;
+   }
+
+   private void drawCooldown(Gfx dc, Geometry g, int fill, int edge) {
+      if (this.barAlpha < 0.01F || this.indicator.is("Off") || this.indicator.is("Fill Crosshair")) {
+         return;
+      }
+
+      float alpha = this.barAlpha * (fill >>> 24 & 0xFF) / 255.0F;
+      int ink = withAlpha((this.indicatorOwnColor.get() ? this.indicatorColor.argb() : fill) | 0xFF000000, alpha);
+      int track = withAlpha(TRACK, alpha);
+      int shade = withAlpha(OUTLINE, alpha);
+      int top = g.cy() + g.below() + edge + 4;
+      switch (this.indicator.get()) {
+         case "Thin Line" -> {
+            int w = 24;
+            int x0 = g.cx() - w / 2;
+            dc.fill(x0, top, x0 + w, top + 1, track);
+            int filled = Math.round(w * this.barFill);
+            if (filled >= 1) {
+               dc.fill(x0, top, x0 + filled, top + 1, ink);
+            }
+         }
+         case "Dots" -> {
+            int count = 5;
+            int step = 4;
+            int x0 = g.cx() - (count * step - 2) / 2;
+            int lit = Math.round(count * this.barFill);
+            for (int i = 0; i < count; i++) {
+               int x = x0 + i * step;
+               if (edge > 0) {
+                  dc.fill(x - 1, top - 1, x + 3, top + 3, shade);
+               }
+
+               dc.fill(x, top, x + 2, top + 2, i < lit ? ink : track);
+            }
+         }
+         case "Ring" -> {
+            float radius = g.below() + 4.0F;
+            int steps = Math.max(24, Math.round(radius * 6.0F));
+            for (int i = 0; i < steps; i++) {
+               double angle = -Math.PI / 2.0 + Math.PI * 2.0 * i / steps;
+               int x = g.cx() + (int)Math.round(Math.cos(angle) * radius);
+               int y = g.cy() + (int)Math.round(Math.sin(angle) * radius);
+               dc.fill(x, y, x + 1, y + 1, (float)i / steps < this.barFill ? ink : track);
+            }
+         }
+         default -> {
+            int w = 16;
+            int h = 2;
+            int x0 = g.cx() - w / 2;
+            if (edge > 0) {
+               dc.fill(x0 - edge, top - edge, x0 + w + edge, top + h + edge, shade);
+            }
+
+            dc.fill(x0, top, x0 + w, top + h, track);
+            int filled = Math.round(w * this.barFill);
+            if (filled >= 1) {
+               dc.fill(x0, top, x0 + filled, top + h, ink);
+            }
          }
       }
    }
@@ -504,6 +596,8 @@ public final class CustomCrosshairModule extends Module implements CustomPage {
       int rows = (PRESETS.size() + perRow - 1) / perRow;
       ImGui.setCursorScreenPos(x0, top + rows * (tile + label + 10.0F * s));
       ImGui.dummy(0.0F, 4.0F * s);
+      this.colorRow(dl, small, x0, width, s, accent);
+      this.indicatorRow(dl, small, x0, width, s, accent);
       if (this.isPicture()) {
          this.picturePicker(dl, small, x0, width, s);
       }
@@ -538,6 +632,134 @@ public final class CustomCrosshairModule extends Module implements CustomPage {
       if (clicked) {
          this.apply(preset);
       }
+   }
+
+   private void colorRow(ImDrawList dl, ImFont small, float x0, float width, float s, int accent) {
+      dl.addText(small, Math.round(11.0F * s), x0 + 2.0F * s, ImGui.getCursorScreenPosY(), abgr(0xFF6B6790), "COLOR");
+      ImGui.dummy(0.0F, 20.0F * s);
+      float d = 26.0F * s;
+      float gapX = 8.0F * s;
+      float y = ImGui.getCursorScreenPosY();
+      int current = this.colorMode.is("Accent") ? 0 : this.color.argb() | 0xFF000000;
+      int count = SWATCHES.length + 1;
+      for (int i = 0; i < count; i++) {
+         boolean isAccent = i == SWATCHES.length;
+         int argb = isAccent ? accent() | 0xFF000000 : SWATCHES[i];
+         float x = x0 + i * (d + gapX);
+         ImGui.setCursorScreenPos(x, y);
+         boolean clicked = ImGui.invisibleButton("##xh_color_" + i, d, d);
+         boolean hovered = ImGui.isItemHovered();
+         boolean selected = isAccent ? this.colorMode.is("Accent") : !this.colorMode.is("Accent") && current == argb;
+         float cx = x + d * 0.5F;
+         float cy = y + d * 0.5F;
+         dl.addCircleFilled(cx, cy, d * 0.5F - 2.0F * s, abgr(argb), 24);
+         dl.addCircle(cx, cy, d * 0.5F - 2.0F * s, abgr(0x40FFFFFF), 24, 1.0F * s);
+         if (isAccent) {
+            dl.addText(small, Math.round(10.0F * s), cx - 3.0F * s, cy - 6.0F * s, abgr(0xFF141414), "A");
+         }
+
+         if (selected) {
+            dl.addCircle(cx, cy, d * 0.5F + 1.0F * s, accent, 24, 2.5F * s);
+         } else if (hovered) {
+            dl.addCircle(cx, cy, d * 0.5F, abgr(0x88FFFFFF), 24, 1.5F * s);
+         }
+
+         if (clicked) {
+            if (isAccent) {
+               this.colorMode.set("Accent");
+            } else {
+               this.colorMode.set("Custom");
+               this.color.set(argb);
+            }
+
+            this.pictureTint.set(true);
+            this.settings().save();
+         }
+      }
+
+      ImGui.setCursorScreenPos(x0, y + d + 10.0F * s);
+      ImGui.dummy(0.0F, 2.0F * s);
+   }
+
+   private void indicatorRow(ImDrawList dl, ImFont small, float x0, float width, float s, int accent) {
+      dl.addText(small, Math.round(11.0F * s), x0 + 2.0F * s, ImGui.getCursorScreenPosY(), abgr(0xFF6B6790), "COOLDOWN INDICATOR");
+      ImGui.dummy(0.0F, 20.0F * s);
+      float tile = 76.0F * s;
+      float label = 18.0F * s;
+      float gapX = 10.0F * s;
+      int perRow = Math.max(1, (int)((width + gapX) / (tile + gapX)));
+      float top = ImGui.getCursorScreenPosY();
+      float t = (float)(ImGui.getTime() % 2.0 / 2.0);
+      int ink = abgr(0xFFF5F5F7);
+      int dim = abgr(0x55F5F5F7);
+      for (int i = 0; i < INDICATORS.length; i++) {
+         String name = INDICATORS[i];
+         float x = x0 + i % perRow * (tile + gapX);
+         float y = top + i / perRow * (tile + label + 10.0F * s);
+         ImGui.setCursorScreenPos(x, y);
+         boolean clicked = ImGui.invisibleButton("##xh_ind_" + i, tile, tile + label);
+         boolean hovered = ImGui.isItemHovered();
+         boolean selected = this.indicator.is(name);
+         tileBackground(dl, x, y, tile, tile);
+         if (selected) {
+            dl.addRect(x - 1.0F * s, y - 1.0F * s, x + tile + 1.0F * s, y + tile + 1.0F * s, accent, 4.0F * s, 0, 2.5F * s);
+         } else if (hovered) {
+            dl.addRect(x, y, x + tile, y + tile, abgr(0x66FFFFFF), 4.0F * s, 0, 1.5F * s);
+         }
+
+         float cx = x + tile * 0.5F;
+         float cy = y + tile * 0.42F;
+         float arm = 9.0F * s;
+         float th = 2.0F * s;
+         boolean fillMode = name.equals("Fill Crosshair");
+         int crossInk = fillMode ? dim : ink;
+         dl.addRectFilled(cx - arm, cy - th * 0.5F, cx + arm, cy + th * 0.5F, crossInk);
+         dl.addRectFilled(cx - th * 0.5F, cy - arm, cx + th * 0.5F, cy + arm, crossInk);
+         float by = cy + arm + 7.0F * s;
+         switch (name) {
+            case "Bar" -> {
+               dl.addRectFilled(cx - 12.0F * s, by, cx + 12.0F * s, by + 3.0F * s, dim);
+               dl.addRectFilled(cx - 12.0F * s, by, cx - 12.0F * s + 24.0F * s * t, by + 3.0F * s, ink);
+            }
+            case "Thin Line" -> {
+               dl.addRectFilled(cx - 16.0F * s, by, cx + 16.0F * s, by + 1.5F * s, dim);
+               dl.addRectFilled(cx - 16.0F * s, by, cx - 16.0F * s + 32.0F * s * t, by + 1.5F * s, ink);
+            }
+            case "Dots" -> {
+               for (int k = 0; k < 5; k++) {
+                  float dx = cx + (k - 2) * 6.0F * s;
+                  dl.addRectFilled(dx - 1.5F * s, by, dx + 1.5F * s, by + 3.0F * s, k < Math.round(5 * t) ? ink : dim);
+               }
+            }
+            case "Ring" -> {
+               float rr = arm + 6.0F * s;
+               dl.addCircle(cx, cy, rr, dim, 32, 1.5F * s);
+               dl.pathClear();
+               dl.pathArcTo(cx, cy, rr, (float)(-Math.PI / 2.0), (float)(-Math.PI / 2.0 + Math.PI * 2.0 * t), 32);
+               dl.pathStroke(ink, 0, 1.5F * s);
+            }
+            case "Fill Crosshair" -> {
+               float r = arm * t;
+               dl.addRectFilled(cx - r, cy - th * 0.5F, cx + r, cy + th * 0.5F, ink);
+               dl.addRectFilled(cx - th * 0.5F, cy - r, cx + th * 0.5F, cy + r, ink);
+            }
+            default -> {
+               dl.addLine(cx - arm - 4.0F * s, by + 2.0F * s, cx + arm + 4.0F * s, by + 2.0F * s, abgr(0xFFFF4560), 1.5F * s);
+            }
+         }
+
+         float lw = small.calcTextSizeAX(11.5F * s, Float.MAX_VALUE, 0.0F, name);
+         int textColor = selected ? abgr(0xFFFFFFFF) : hovered ? abgr(0xFFD8D4EE) : abgr(0xFFA8A3C6);
+         dl.addText(small, Math.round(11.5F * s), x + (tile - lw) * 0.5F, y + tile + 4.0F * s, textColor, name);
+         if (clicked) {
+            this.indicator.set(name);
+            this.settings().save();
+         }
+      }
+
+      int rows = (INDICATORS.length + perRow - 1) / perRow;
+      ImGui.setCursorScreenPos(x0, top + rows * (tile + label + 10.0F * s));
+      ImGui.dummy(0.0F, 4.0F * s);
    }
 
    private static void tileBackground(ImDrawList dl, float x, float y, float w, float h) {

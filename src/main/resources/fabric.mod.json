@@ -28,7 +28,8 @@
     "venti.glow.mixins.json",
     "venti.combatfx.mixins.json",
     "venti.player.mixins.json",
-    "venti.ranks.mixins.json"
+    "venti.ranks.mixins.json",
+    "venti.shots.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.16.0",

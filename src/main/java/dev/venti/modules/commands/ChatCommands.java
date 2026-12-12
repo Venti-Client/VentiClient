@@ -81,11 +81,19 @@ public final class ChatCommands {
          case "reload" -> reload();
          case "say" -> say(p, spec, line);
          case "ai" -> ai(p, spec, line);
+         case "stats" -> dev.venti.modules.hud.SessionStatsModule.command(p, line.arg(0));
          case "words" -> dev.venti.modules.misc.WordCounterModule.command(p, line.arg(0));
          case "friend" -> friend(p, spec, line);
          case "config", "format" -> dev.venti.modules.chatformat.ChatFormatCommands.run(p, spec, line);
          case "whisper", "reply", "wreply", "party", "partychat" -> PartyCommands.run(p, spec, line);
+         case "waypoint" -> {
+            dev.venti.modules.waypoints.WaypointsModule wp = dev.venti.modules.waypoints.WaypointsModule.get();
+            if (wp != null) {
+               wp.chatCommand(p, line.rest());
+            }
+         }
          case "rank", "crank" -> dev.venti.modules.friends.RankCommands.run(p, spec, line);
+         case "badge" -> dev.venti.modules.view.BadgeCommands.run(p, line);
          default -> unknown(p, line);
       }
    }

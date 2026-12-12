@@ -19,7 +19,7 @@ public abstract class RanksAvatarRendererMixin {
       require = 0
    )
    private void venti$rankNametag(Avatar entity, AvatarRenderState state, float tickProgress, CallbackInfo ci) {
-      if (state.nameTag != null && entity instanceof AbstractClientPlayer player) {
+      if (state.nameTag != null && !dev.venti.modules.view.NametagsModule.active() && entity instanceof AbstractClientPlayer player) {
          try {
             state.nameTag = RankDisplay.nametag(player, state.nameTag);
          } catch (RuntimeException ignored) {
