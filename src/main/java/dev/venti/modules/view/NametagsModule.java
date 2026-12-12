@@ -61,6 +61,7 @@ public final class NametagsModule extends Module {
    private static NametagsModule instance;
    private final BooleanSetting ping = this.add("ping", new BooleanSetting("Ping", true));
    private final BooleanSetting heldItem = this.add("held-item", new BooleanSetting("Held Item", true));
+   private final BooleanSetting hideHolograms = this.add("hide-holograms", new BooleanSetting("Hide Server Name Holograms", true));
    private final BooleanSetting distance = this.add("distance", new BooleanSetting("Distance", true));
    private final NumberSetting scale = this.add("scale", new NumberSetting("Scale", 1.0F, 0.5F, 2.0F).step(0.1F));
    private final NumberSetting backgroundAlpha = this.add("background-alpha", new NumberSetting("Background Alpha", 0.45F, 0.0F, 1.0F).step(0.05F));
@@ -198,6 +199,44 @@ public final class NametagsModule extends Module {
       double side = (dx * rx + dz * rz) / flat * (leftHanded ? -1.0 : 1.0);
       double front = (dx * fx + dz * fz) / flat;
       return front > -0.2 || side > 0.55;
+   }
+
+   public static boolean hidesHologram(net.minecraft.world.entity.Display.TextDisplay display) {
+      NametagsModule module = instance;
+      if (module == null || !module.isEnabled() || !module.hideHolograms.get()) {
+         return false;
+      }
+
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level == null) {
+         return false;
+      }
+
+      String text = display.getText().getString().toLowerCase(java.util.Locale.ROOT);
+      if (text.isBlank()) {
+         return false;
+      }
+
+      net.minecraft.world.entity.Entity vehicle = display.getVehicle();
+      for (int depth = 0; vehicle != null && depth < 4; depth++) {
+         if (vehicle instanceof net.minecraft.world.entity.player.Player rider) {
+            return text.contains(rider.getGameProfile().name().toLowerCase(java.util.Locale.ROOT));
+         }
+
+         vehicle = vehicle.getVehicle();
+      }
+
+      for (net.minecraft.world.entity.player.Player player : mc.level.players()) {
+         double dx = display.getX() - player.getX();
+         double dz = display.getZ() - player.getZ();
+         double dy = display.getY() - player.getY();
+         if (dx * dx + dz * dz < 0.36 && dy > player.getBbHeight() - 0.6 && dy < player.getBbHeight() + 1.4
+            && text.contains(player.getGameProfile().name().toLowerCase(java.util.Locale.ROOT))) {
+            return true;
+         }
+      }
+
+      return false;
    }
 
    public static void takeName(Tag tag, AbstractClientPlayer player, AvatarRenderState state) {
