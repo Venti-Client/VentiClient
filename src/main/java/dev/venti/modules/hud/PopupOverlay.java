@@ -30,11 +30,93 @@ public final class PopupOverlay {
    private PopupOverlay() {
    }
 
+   private record Drop(String emoji, float x, float speed, float size, float wobble, float delay, float spin) {
+   }
+
+   private static final java.util.List<Drop> RAIN = new java.util.ArrayList<>();
+   private static long rainStart;
+   private static float rainSeconds;
+
+   public static void rain(String[] emojis, int count, float seconds) {
+      java.util.Random random = new java.util.Random();
+      RAIN.clear();
+      for (int i = 0; i < count; i++) {
+         RAIN.add(new Drop(
+            emojis[random.nextInt(emojis.length)], random.nextFloat(), 0.55F + random.nextFloat() * 0.7F, 1.6F + random.nextFloat() * 2.2F,
+            random.nextFloat() * 6.2832F, random.nextFloat() * 0.9F, (random.nextFloat() - 0.5F) * 0.8F
+         ));
+      }
+
+      rainStart = System.currentTimeMillis();
+      rainSeconds = seconds;
+   }
+
+   private static void drawRain(Gfx g) {
+      if (RAIN.isEmpty()) {
+         return;
+      }
+
+      float t = (System.currentTimeMillis() - rainStart) / 1000.0F;
+      if (t >= rainSeconds) {
+         RAIN.clear();
+         return;
+      }
+
+      Font font = Minecraft.getInstance().font;
+      Matrix3x2fStack pose = g.pose();
+      float w = g.guiWidth();
+      float h = g.guiHeight();
+      for (Drop drop : RAIN) {
+         float life = t - drop.delay();
+         if (life <= 0.0F) {
+            continue;
+         }
+
+         float span = rainSeconds - drop.delay();
+         float k = life / span;
+         float alpha = Math.min(1.0F, life / 0.25F) * Math.min(1.0F, (span - life) / 0.6F);
+         int a = Math.round(Math.max(0.0F, alpha) * 255.0F);
+         if (a < 10) {
+            continue;
+         }
+
+         float x = drop.x() * w + (float)Math.sin(drop.wobble() + life * 3.0F) * 14.0F;
+         float y = h + 20.0F - k * (h + 60.0F) * drop.speed() * 1.4F;
+         Component text = Component.literal(drop.emoji()).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xFFD84D)));
+         pose.pushMatrix();
+         pose.translate(x, y);
+         pose.rotate(drop.spin() * (float)Math.sin(life * 4.0F + drop.wobble()));
+         pose.scale(drop.size(), drop.size());
+         g.text(font, text, -font.width(text) / 2, -4, a << 24 | 0xFFFFFF, true);
+         pose.popMatrix();
+      }
+   }
+
+   public static boolean showing(Component title) {
+      Popup popup = current;
+      return popup != null && popup.title() == title;
+   }
+
+   public static void hold(Component title, float secondsLeft) {
+      Popup popup = current;
+      if (popup != null && popup.title() == title) {
+         float elapsed = (System.currentTimeMillis() - popup.start()) / 1000.0F;
+         float wanted = elapsed + secondsLeft;
+         if (wanted > popup.seconds()) {
+            current = new Popup(popup.title(), popup.subtitle(), popup.scale(), wanted, popup.shadow(), popup.effect(), popup.animateSub(), popup.speed(), popup.start());
+         }
+      }
+   }
+
    public static void show(Component title, Component subtitle, float scale, float seconds, boolean shadow, String effect, boolean animateSub, float speed) {
       current = new Popup(title, subtitle, scale, seconds, shadow, effect, animateSub, speed, System.currentTimeMillis());
    }
 
    public static void render(Gfx g) {
+      if (!Mc.hudHidden()) {
+         drawRain(g);
+      }
+
       Popup popup = current;
       if (popup == null || Mc.hudHidden()) {
          return;

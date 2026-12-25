@@ -68,6 +68,11 @@ repositories {
         url = "https://maven.meteordev.org/releases"
         content { includeGroup "meteordevelopment" }
     }
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content { includeGroup "maven.modrinth" }
+    }
 }
 
 dependencies {
@@ -85,6 +90,13 @@ dependencies {
     // Discord Rich Presence IPC (Discord Presence module), bundled jar-in-jar.
     implementation "meteordevelopment:discord-ipc:1.1"
     include "meteordevelopment:discord-ipc:1.1"
+    def mcef = ["1.21.11": "0.3.3+mc1.21.11.jcef146.0.10", "26.1.2": "0.3.2+mc26.1.jcef143.0.14", "26.2": "0.3.3+mc26.2.jcef146.0.10", "26.3": "0.3.4+mc26.3.jcef146.0.10"][project.minecraft_version]
+    if (mcef != null) {
+        add(modImpl, "maven.modrinth:mcef-modern:${mcef}")
+        include "maven.modrinth:mcef-modern:${mcef}"
+        def jcef = mcef.contains("jcef143") ? "jcef-cffac27+cef-143.0.14+gdd46a37+chromium-143.0.7499.193" : "jcef-d3de827+cef-146.0.10+g8219561+chromium-146.0.7680.179"
+        compileOnly("me.friwi:jcef-api:${jcef}") { transitive = false }
+    }
 
     runtimeOnly "io.github.spair:imgui-java-natives-windows:${project.imgui_version}"
     include "io.github.spair:imgui-java-binding:${project.imgui_version}"

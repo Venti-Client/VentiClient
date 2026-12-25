@@ -83,6 +83,9 @@ public final class AuroraSkyModule extends Module {
    private final AuroraSkyAurora auroraMesh = new AuroraSkyAurora();
    private final AuroraSkyShaderSky shaderSky = new AuroraSkyShaderSky();
    private final PoseStack world = new PoseStack();
+    private AuroraSkyModule.Theme cachedTheme;
+    private int lastNightColor, lastSunColor, lastAuroraColor, lastAuroraTopColor;
+
    private float night;
    private float rainBrightness = 1.0F;
    private float auroraHere;

@@ -15,6 +15,7 @@ import dev.venti.modules.spotify.spotify.LyricsQuery;
 import dev.venti.modules.spotify.spotify.LyricsService;
 import dev.venti.modules.spotify.spotify.MediaSession;
 import dev.venti.modules.spotify.spotify.NowPlaying;
+import dev.venti.modules.youtube.YoutubeMedia;
 import dev.venti.modules.spotify.spotify.PlayerSource;
 import dev.venti.modules.spotify.spotify.SpotifyWindow;
 import java.util.Objects;
@@ -137,6 +138,14 @@ public final class SpotifyHud extends Module {
    private final NumberSetting screenX = this.add("screen-x", new NumberSetting("Screen Lyrics X %", 50.0F, 0.0F, 100.0F).step(1.0F));
    private final NumberSetting screenY = this.add("screen-y", new NumberSetting("Screen Lyrics Y %", 30.0F, 0.0F, 100.0F).step(1.0F));
    private final NumberSetting screenSize = this.add("screen-size", new NumberSetting("Screen Lyrics Size", 1.0F, 0.3F, 3.0F).step(0.05F));
+   private final BooleanSetting messageText = this.add("message-text", new BooleanSetting("Message Text", false));
+   private final ColorSetting messageMineColor = this.add("message-mine-color", new ColorSetting("Your Message Color", 0xFF0A84FF));
+   private final ColorSetting messageReplyColor = this.add("message-reply-color", new ColorSetting("Reply Color", 0xFF3A3A3C));
+   private final BooleanSetting messageTypeMore = this.add("message-type-more", new BooleanSetting("Type For More", false));
+   private final NumberSetting messageCount = this.add("message-count", new NumberSetting("Max Messages", 4.0F, 1.0F, 8.0F).step(1.0F));
+   private final NumberSetting messageX = this.add("message-x", new NumberSetting("Message Text X %", 50.0F, 0.0F, 100.0F).step(1.0F));
+   private final NumberSetting messageY = this.add("message-y", new NumberSetting("Message Text Y %", 78.0F, 0.0F, 100.0F).step(1.0F));
+   private final NumberSetting messageSize = this.add("message-size", new NumberSetting("Message Text Size", 1.0F, 0.4F, 3.0F).step(0.05F));
    private final NumberSetting verticalPosition = this.add("vertical-position", new NumberSetting("Vertical Position", 30.0F, 0.0F, 150.0F).step(1.0F));
    private final NumberSetting cardWidth = this.add("card-width", new NumberSetting("Card Width", 320.0F, 200.0F, 560.0F).step(1.0F));
    private final ModeSetting cardStyle = this.add("card-style", new ModeSetting("Card Style", "Classic", "Classic", "Minimal", "Venti"));
@@ -158,6 +167,7 @@ public final class SpotifyHud extends Module {
    private final NumberSetting backgroundOpacity = this.add("background-opacity", new NumberSetting("Background Opacity", 0.85F, 0.2F, 1.0F).step(0.01F));
    private final NumberSetting cornerRadius = this.add("corner-radius", new NumberSetting("Corner Radius", 8.0F, 0.0F, 16.0F).step(1.0F));
    private final BooleanSetting shadow = this.add("shadow", new BooleanSetting("Card Shadow", true));
+   private final BooleanSetting showYoutube = this.add("show-youtube", new BooleanSetting("Show YouTube", true));
    private final BooleanSetting showWhenIdle = this.add("show-when-idle", new BooleanSetting("Show When Idle", false));
    private volatile NowPlaying nowPlaying = NowPlaying.WAITING;
    private volatile SpotifyHud.TrackLyrics lyrics;
@@ -166,7 +176,7 @@ public final class SpotifyHud extends Module {
    private long lastKeyAt;
 
    public SpotifyHud() {
-      super("spotify-hud", "Spotify HUD", "Shows what Spotify is playing, with synced lyrics and optional media keys.", ModuleCategory.HUD, true);
+      super("spotify-hud", "Media HUD", "Shows what Spotify or YouTube is playing, with synced lyrics and optional media keys.", ModuleCategory.HUD, true);
       this.artistColor.visibleWhen(this.showArtist::get);
       for (dev.venti.config.Setting<?> minimal : java.util.List.of(this.minimalTint, this.minimalTitle, this.minimalText, this.minimalAccent, this.minimalBackground, this.minimalBorder, this.minimalBars, this.minimalTime)) {
          minimal.visibleWhen(() -> this.cardStyle.is("Minimal"));
@@ -192,6 +202,14 @@ public final class SpotifyHud extends Module {
       this.screenX.visibleWhen(this::screenLyrics);
       this.screenY.visibleWhen(this::screenLyrics);
       this.screenSize.visibleWhen(this::screenLyrics);
+      this.messageText.visibleWhen(this.showLyrics::get);
+      this.messageMineColor.visibleWhen(this::messageText);
+      this.messageReplyColor.visibleWhen(this::messageText);
+      this.messageTypeMore.visibleWhen(this::messageText);
+      this.messageCount.visibleWhen(this::messageText);
+      this.messageX.visibleWhen(this::messageText);
+      this.messageY.visibleWhen(this::messageText);
+      this.messageSize.visibleWhen(this::messageText);
       this.skySize.visibleWhen(this::skyLyrics);
       this.skyTitleSize.visibleWhen(() -> this.skyLyrics() && this.skyTitle.get());
       this.skyEmojiStyle.visibleWhen(() -> this.skyLyrics() && this.skyEmojis.get());
@@ -208,7 +226,7 @@ public final class SpotifyHud extends Module {
          }
       });
       this.group("Card/Layout", this.cardStyle, this.cardWidth, this.cornerRadius, this.shadow, this.verticalPosition);
-      this.group("Card/Show on card", this.showArtist, this.showAlbumArt, this.showProgress, this.showWhenIdle, this.scrollTitles);
+      this.group("Card/Show on card", this.showArtist, this.showAlbumArt, this.showProgress, this.showYoutube, this.showWhenIdle, this.scrollTitles);
       this.group("Card/Card Colors", this.titleColor, this.artistColor, this.accentColor, this.backgroundColor, this.backgroundOpacity);
       this.group("Card/Minimal Style", this.minimalTint, this.minimalTitle, this.minimalText, this.minimalAccent, this.minimalBackground, this.minimalBorder,
          this.minimalBars, this.minimalTime);
@@ -218,6 +236,8 @@ public final class SpotifyHud extends Module {
       this.group("Sky Lyrics/Line Layout", this.skyLayout, this.skyMaxWords, this.skyAlign, this.skyStagger, this.skyEffect, this.skyEffectStrength);
       this.group("Sky Lyrics/Emojis", this.skyEmojis, this.skyEmojiStyle, this.skyEmojiSize);
       this.group("Screen Lyrics/Screen Lyrics", this.screenLyrics, this.screenTitle, this.screenX, this.screenY, this.screenSize);
+      this.group("Screen Lyrics/Message Text", this.messageText, this.messageMineColor, this.messageReplyColor, this.messageTypeMore, this.messageCount, this.messageX, this.messageY,
+         this.messageSize);
       this.group("Colors/Lyric Look", this.skyOpacity, this.skyTextColor, this.skyTitleColor, this.skyGlowColor, this.skyGlow);
       this.group("Colors/Sung Words", this.wordHighlight, this.sungWordColor, this.sungWordGlow);
       this.advanced(this.verticalPosition, this.minimalBorder, this.upcomingLyricsColor, this.skyOffset, this.skyTitleSize,
@@ -311,7 +331,11 @@ public final class SpotifyHud extends Module {
    }
 
    public boolean wantsLyrics(NowPlaying now) {
-      return this.showLyrics.get() && now != null && now.lyricsEligible();
+      return this.showLyrics.get() && now != null && now.lyricsEligible() && !isVideo(now);
+   }
+
+   public static boolean isVideo(NowPlaying now) {
+      return now != null && now.source() == NowPlaying.Source.SESSION && "YouTube".equals(now.album());
    }
 
    public boolean showArtist() {
@@ -440,6 +464,38 @@ public final class SpotifyHud extends Module {
 
    public boolean screenLyrics() {
       return this.showLyrics.get() && this.screenLyrics.get();
+   }
+
+   public boolean messageText() {
+      return this.showLyrics.get() && this.messageText.get();
+   }
+
+   public int messageMineColor() {
+      return this.messageMineColor.argb();
+   }
+
+   public int messageReplyColor() {
+      return this.messageReplyColor.argb();
+   }
+
+   public boolean messageTypeMore() {
+      return this.messageTypeMore.get();
+   }
+
+   public int messageCount() {
+      return Math.round(this.messageCount.get());
+   }
+
+   public float messageX() {
+      return this.messageX.get();
+   }
+
+   public float messageY() {
+      return this.messageY.get();
+   }
+
+   public float messageSize() {
+      return this.messageSize.get();
    }
 
    public boolean screenTitle() {
@@ -600,6 +656,13 @@ public final class SpotifyHud extends Module {
       private int sessionFailures;
       private String lastError;
       private long lastErrorLoggedAt;
+      private volatile boolean youtubeShown;
+      private volatile NowPlaying spotifyRaw;
+      private volatile boolean lastYoutube;
+      private boolean wasYoutubePlaying;
+      private boolean wasSpotifyPlaying;
+      private String youtubeArtFor = "";
+      private AlbumArt youtubeArt;
 
       Poller() {
          this.lyricsService.setOnline(SpotifyHud.this.lyricsOnline.get());
@@ -660,6 +723,9 @@ public final class SpotifyHud extends Module {
                   next = this.readWindow();
                }
 
+               this.spotifyRaw = next;
+               this.keepOnePlaying(next);
+               next = this.withYoutube(next);
                if (next != null) {
                   SpotifyHud.this.publish(this, next, this.lyricsFor(next));
                }
@@ -667,6 +733,86 @@ public final class SpotifyHud extends Module {
                SpotifyHud.LOGGER.debug("[Venti] Spotify HUD: poll failed", var4);
             }
          }
+      }
+
+      private void keepOnePlaying(NowPlaying spotify) {
+         YoutubeMedia.Now video = YoutubeMedia.now();
+         boolean yt = video != null && video.playing();
+         boolean sp = spotify != null && spotify.playing();
+         if (yt && !this.wasYoutubePlaying) {
+            this.lastYoutube = true;
+            if (sp) {
+               this.toggleSpotify();
+               sp = false;
+            }
+         } else if (sp && !this.wasSpotifyPlaying) {
+            this.lastYoutube = false;
+            if (yt) {
+               YoutubeMedia.pause();
+               yt = false;
+            }
+         }
+
+         this.wasYoutubePlaying = yt;
+         this.wasSpotifyPlaying = sp;
+      }
+
+      private void toggleSpotify() {
+         if (this.media != null && this.media.togglePlayPause()) {
+            return;
+         }
+
+         if (Platform.isWindows()) {
+            try {
+               SpotifyWindow.tap(SpotifyWindow.MediaKey.PLAY_PAUSE);
+            } catch (RuntimeException | LinkageError ignored) {
+            }
+         }
+      }
+
+      private NowPlaying withYoutube(NowPlaying spotify) {
+         YoutubeMedia.Now video = SpotifyHud.this.showYoutube.get() && YoutubeMedia.onMediaHud() ? YoutubeMedia.now() : null;
+         boolean spotifyPlaying = spotify != null && spotify.playing();
+         boolean spotifyActive = spotify != null && spotify.active() && spotify.hasTrack();
+         if (video == null || !video.playing() && spotifyActive || spotifyPlaying && !video.playing()) {
+            this.youtubeShown = false;
+            return spotify;
+         }
+
+         this.youtubeShown = true;
+         return new NowPlaying(
+            video.playing() ? NowPlaying.Status.PLAYING : NowPlaying.Status.PAUSED,
+            video.title(),
+            video.artist(),
+            video.music() ? "YouTube Music" : "YouTube",
+            NowPlaying.Source.SESSION,
+            video.durationMs(),
+            video.positionMs(),
+            video.sampledAtMs(),
+            1.0,
+            this.youtubeArt(video.videoId())
+         );
+      }
+
+      private AlbumArt youtubeArt(String videoId) {
+         if (!SpotifyHud.this.showAlbumArt.get()) {
+            return null;
+         }
+
+         if (!videoId.equals(this.youtubeArtFor)) {
+            this.youtubeArtFor = videoId;
+            this.youtubeArt = null;
+            byte[] bytes = YoutubeMedia.thumbnail(videoId);
+            if (bytes != null) {
+               try {
+                  this.youtubeArt = AlbumArt.decode(bytes, 256);
+               } catch (RuntimeException | LinkageError e) {
+                  SpotifyHud.LOGGER.debug("[Venti] Media HUD: YouTube thumbnail could not be decoded", e);
+               }
+            }
+         }
+
+         return this.youtubeArt;
       }
 
       private NowPlaying readSession() {
@@ -800,7 +946,34 @@ public final class SpotifyHud extends Module {
 
       private void control(SpotifyWindow.MediaKey key) {
          if (SpotifyHud.this.poller == this) {
-            if (this.media != null && SpotifyHud.this.nowPlaying.source() == NowPlaying.Source.SESSION) {
+            YoutubeMedia.Now video = YoutubeMedia.now();
+            NowPlaying spotify = this.spotifyRaw;
+            boolean yt = video != null && video.playing();
+            boolean sp = spotify != null && spotify.playing();
+            boolean toYoutube = yt != sp ? yt : video != null && (this.lastYoutube || spotify == null || !spotify.hasTrack());
+            if (toYoutube && key == SpotifyWindow.MediaKey.PLAY_PAUSE && !yt && sp) {
+               this.toggleSpotify();
+            } else if (!toYoutube && key == SpotifyWindow.MediaKey.PLAY_PAUSE && !sp && yt) {
+               YoutubeMedia.pause();
+            }
+
+            if (toYoutube) {
+               this.lastYoutube = true;
+               this.wasYoutubePlaying = !yt;
+               this.wasSpotifyPlaying = false;
+               switch (key) {
+                  case PLAY_PAUSE -> YoutubeMedia.togglePlayPause();
+                  case NEXT -> YoutubeMedia.next();
+                  case PREVIOUS -> YoutubeMedia.previous();
+               }
+
+               return;
+            }
+
+            this.lastYoutube = false;
+            this.wasSpotifyPlaying = !sp;
+            this.wasYoutubePlaying = false;
+            if (this.media != null && (SpotifyHud.this.nowPlaying.source() == NowPlaying.Source.SESSION || this.youtubeShown)) {
                boolean accepted = switch (key) {
                   case PLAY_PAUSE -> this.media.togglePlayPause();
                   case NEXT -> this.media.skipNext();

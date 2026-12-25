@@ -1,5 +1,7 @@
 package dev.venti.modules.spotify.hud;
 
+import dev.venti.modules.visualiser.BassFeed;
+import dev.venti.modules.visualiser.BassVisualiser;
 import dev.venti.compat.Mc;
 import dev.venti.config.Settings;
 import dev.venti.imgui.ImGuiManager;
@@ -38,6 +40,7 @@ public final class SpotifyHudRenderer {
    private static final float EDGE_MARGIN = 12.0F;
    private final HudElement element = new HudElement();
    private final ScreenLyrics screenLyrics = new ScreenLyrics();
+   private final MessageLyrics messageLyrics = new MessageLyrics();
    private final Map<String, Int2ObjectOpenHashMap<StableWidth>> slots = new HashMap<>();
    private int slotCount;
    private float introTime;
@@ -97,7 +100,7 @@ public final class SpotifyHudRenderer {
          return false;
       } else {
          SpotifyHud module = SpotifyHud.active();
-         return SpotifyHud.shouldShowHud() || this.hudVisibleLastFrame || this.screenLyrics.visible() || module != null && module.screenLyrics();
+         return SpotifyHud.shouldShowHud() || this.hudVisibleLastFrame || this.screenLyrics.visible() || this.messageLyrics.visible() || module != null && (module.screenLyrics() || module.messageText());
       }
    }
 
@@ -114,8 +117,13 @@ public final class SpotifyHudRenderer {
       boolean shown = SpotifyHud.shouldShowHud();
       if (client.level != null || editMode) {
          this.screenLyrics.render(ImGui.getBackgroundDrawList(), editMode, screenW, screenH);
-      } else if (this.screenLyrics.visible()) {
-         this.screenLyrics.release();
+         this.messageLyrics.render(ImGui.getBackgroundDrawList(), editMode, screenW, screenH);
+      } else {
+         if (this.screenLyrics.visible()) {
+            this.screenLyrics.release();
+         }
+
+         this.messageLyrics.release();
       }
 
       if (!shown && !editMode) {
@@ -510,6 +518,7 @@ public final class SpotifyHudRenderer {
             SpotifyHudRenderer.MinimalTone tone = this.minimalTone(module);
             int minimalFill = GuiPalette.abgr(GuiPalette.withAlpha(tone.background(), module.backgroundOpacity()));
             HudChrome.card(dl, minimalFill, x, y, w, h, module.cornerRadius() * s, a, shadow, s);
+            this.drawBass(dl, module, x, y, w, h, s, tone.accent());
             int border = tone.border();
             if (border >>> 24 != 0) {
                dl.addRect(x + 0.5F, y + 0.5F, x + w - 0.5F, y + h - 0.5F, HudChrome.scaleAlpha(GuiPalette.abgr(border), a), module.cornerRadius() * s, 0, Math.max(1.0F, s));
@@ -521,6 +530,7 @@ public final class SpotifyHudRenderer {
 
          int fill = GuiPalette.abgr(GuiPalette.withAlpha(module.backgroundColor(), module.backgroundOpacity()));
          HudChrome.card(dl, fill, x, y, w, h, module.cornerRadius() * s, a, shadow, s);
+         this.drawBass(dl, module, x, y, w, h, s, module.accentColor());
          if (plan.look() == SpotifyHudRenderer.SpotifyLook.CARD) {
             this.drawSpotifyCard(dl, plan, x, y, w, h, s, a, guard);
          } else if (plan.look() == SpotifyHudRenderer.SpotifyLook.VENTI) {
@@ -2153,6 +2163,12 @@ public final class SpotifyHudRenderer {
 
       this.spotifyArtTexture = null;
       this.spotifyArt = null;
+   }
+
+   private void drawBass(ImDrawList dl, SpotifyHud module, float x, float y, float w, float h, float s, int accentArgb) {
+      NowPlaying now = module.nowPlaying();
+      BassFeed.Source source = now != null && now.album() != null && now.album().startsWith("YouTube") ? BassFeed.Source.YOUTUBE : BassFeed.Source.SPOTIFY;
+      BassVisualiser.drawMediaHud(dl, source, x, y, w, h, module.cornerRadius() * s, s, accentArgb);
    }
 
    private int hudAccent() {

@@ -150,7 +150,7 @@ public final class CustomCrosshairModule extends Module implements CustomPage {
       LocalPlayer player = mc.player;
       if (mc.debugEntries.isCurrentlyEnabled(DebugScreenEntries.THREE_DIMENSIONAL_CROSSHAIR)) {
          return false;
-      } else if (player != null && isVisible(mc) && !(this.hideInMenus.get() && mc.screen != null)) {
+      } else if (player != null && isVisible(mc) && !(this.hideInMenus.get() && Mc.screen() != null)) {
          long now = System.nanoTime();
          float dt = this.lastFrame == 0L ? 0.0F : Math.min(0.1F, (now - this.lastFrame) / 1.0E9F);
          this.lastFrame = now;

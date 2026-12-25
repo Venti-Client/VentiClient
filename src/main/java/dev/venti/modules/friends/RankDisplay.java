@@ -1,5 +1,6 @@
 package dev.venti.modules.friends;
 
+import dev.venti.compat.Mc;
 import com.mojang.authlib.GameProfile;
 import dev.venti.modules.party.WhisperParser;
 import dev.venti.util.SafeChat;
@@ -200,7 +201,7 @@ public final class RankDisplay {
 
    public static boolean showOwnNametag(Object entity) {
       Minecraft mc = Minecraft.getInstance();
-      if (entity != mc.player || mc.player == null || mc.options.getCameraType() == CameraType.FIRST_PERSON || !Minecraft.renderNames() || mc.player.isInvisible()) {
+      if (entity != mc.player || mc.player == null || mc.options.getCameraType() == CameraType.FIRST_PERSON || Mc.hudHidden() || mc.player.isInvisible()) {
          return false;
       }
 

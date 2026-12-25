@@ -103,6 +103,7 @@ public final class VentiClient implements ClientModInitializer {
       VentiRanks.load();
       Modules.register(new Theme());
       Modules.register(new SpotifyHud());
+      Modules.register(new dev.venti.modules.visualiser.BassVisualiserModule());
       Modules.register(new AvatarModule());
       Modules.register(new HitFxModule());
       Modules.register(new KillEffectsModule());
@@ -156,6 +157,8 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new HideArmorModule());
       Modules.register(new SprintModule());
       Modules.register(new WordAlertModule());
+      Modules.register(new dev.venti.modules.misc.BullyingModule());
+      Modules.register(new dev.venti.modules.youtube.YoutubeModule());
       Modules.register(new dev.venti.modules.misc.WordCounterModule());
       Modules.register(new CopyCoordsModule());
       Modules.register(new dev.venti.modules.screenshot.ScreenshotPlusModule());

@@ -88,6 +88,29 @@ public final class Mc {
       *///?}
    }
 
+   public static long win32Window() {
+      try {
+         //? if >=26.3 {
+         /*int props = org.lwjgl.sdl.SDLVideo.SDL_GetWindowProperties(mc().getWindow().handle());
+         return org.lwjgl.sdl.SDLProperties.SDL_GetPointerProperty(props, org.lwjgl.sdl.SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
+         *///?} else {
+         return org.lwjgl.glfw.GLFWNativeWin32.glfwGetWin32Window(mc().getWindow().handle());
+         //?}
+      } catch (Throwable e) {
+         return 0L;
+      }
+   }
+
+   public static void setHudHidden(boolean hidden) {
+      //? if >=26.2 {
+      if (mc().gui != null && mc().gui.hud.isHidden() != hidden) {
+         mc().gui.hud.toggle();
+      }
+      //?} else {
+      /*mc().options.hideGui = hidden;
+      *///?}
+   }
+
    public static RenderTarget mainTarget() {
       //? if >=26.2 {
       return mc().gameRenderer.mainRenderTarget();

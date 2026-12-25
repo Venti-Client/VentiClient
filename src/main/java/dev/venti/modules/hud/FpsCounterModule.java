@@ -37,7 +37,7 @@ public final class FpsCounterModule extends Module {
    private long lastSample;
 
    public FpsCounterModule() {
-      super("fps-counter", "FPS Counter", "Your frames per second on a card that matches the Spotify HUD. Drag it while this page is open.", ModuleCategory.HUD);
+      super("fps-counter", "FPS Counter", "Your frames per second on a card that matches the Media HUD. Drag it while this page is open.", ModuleCategory.HUD);
       this.textColor.visibleWhen(() -> !this.colorByFps.get());
       this.graph.visibleWhen(() -> this.style.is("Venti"));
    }

@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Venti YouTube Link",
+  "version": "1.0.1",
+  "description": "Lets the Venti Minecraft client search YouTube and control your YouTube tab.",
+  "permissions": ["tabs", "scripting", "alarms"],
+  "host_permissions": ["https://www.youtube.com/*", "http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js", "scripts": ["background.js"] },
+  "browser_specific_settings": { "gecko": { "id": "youtube-link@venti-client", "strict_min_version": "128.0" } },
+  "icons": { "128": "icon.png" }
+}

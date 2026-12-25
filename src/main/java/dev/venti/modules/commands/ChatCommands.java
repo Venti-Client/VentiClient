@@ -81,6 +81,7 @@ public final class ChatCommands {
          case "reload" -> reload();
          case "say" -> say(p, spec, line);
          case "ai" -> ai(p, spec, line);
+         case "bullying" -> dev.venti.modules.misc.BullyingModule.command(line.arg(0));
          case "stats" -> dev.venti.modules.hud.SessionStatsModule.command(p, line.arg(0));
          case "words" -> dev.venti.modules.misc.WordCounterModule.command(p, line.arg(0));
          case "friend" -> friend(p, spec, line);

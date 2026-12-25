@@ -159,8 +159,8 @@ public final class ScreenshotPlusModule extends Module {
 
       this.inFlight = true;
       this.requestedAt = System.currentTimeMillis();
-      if (this.hideHud.get() && mc.level != null && !mc.options.hideGui) {
-         mc.options.hideGui = true;
+      if (this.hideHud.get() && mc.level != null && !Mc.hudHidden()) {
+         Mc.setHudHidden(true);
          this.restoreHud = true;
          this.framesLeft = 2;
       } else {
@@ -183,13 +183,7 @@ public final class ScreenshotPlusModule extends Module {
 
    private void capture() {
       Minecraft mc = Minecraft.getInstance();
-      long window = 0L;
-      try {
-         window = org.lwjgl.glfw.GLFWNativeWin32.glfwGetWin32Window(mc.getWindow().handle());
-      } catch (Throwable ignored) {
-      }
-
-      long hwnd = window;
+      long hwnd = Mc.win32Window();
       try {
          Screenshot.takeScreenshot(Mc.mainTarget(), image -> this.onImage(image, hwnd));
       } finally {
@@ -200,7 +194,7 @@ public final class ScreenshotPlusModule extends Module {
    private void restore() {
       if (this.restoreHud) {
          this.restoreHud = false;
-         Minecraft.getInstance().options.hideGui = false;
+         Mc.setHudHidden(false);
       }
    }
 
@@ -341,13 +335,7 @@ public final class ScreenshotPlusModule extends Module {
          return;
       }
 
-      long window = 0L;
-      try {
-         window = org.lwjgl.glfw.GLFWNativeWin32.glfwGetWin32Window(Minecraft.getInstance().getWindow().handle());
-      } catch (Throwable ignored) {
-      }
-
-      long hwnd = window;
+      long hwnd = Mc.win32Window();
       this.worker.execute(() -> {
          boolean ok = false;
          try {

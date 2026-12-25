@@ -1,5 +1,6 @@
 package dev.venti.modules.hud;
 
+import dev.venti.compat.Mc;
 import dev.venti.compat.Gfx;
 import dev.venti.config.BooleanSetting;
 import dev.venti.config.ModeSetting;
@@ -76,7 +77,7 @@ public final class FoodPreviewModule extends Module {
    }
 
    private ItemStack preview(Player player) {
-      if (this.hovered.get() && Minecraft.getInstance().screen != null && System.currentTimeMillis() - this.hoveredAt < HOVER_MS && !this.hoveredStack.isEmpty()) {
+      if (this.hovered.get() && Mc.screen() != null && System.currentTimeMillis() - this.hoveredAt < HOVER_MS && !this.hoveredStack.isEmpty()) {
          return this.hoveredStack;
       }
 
