@@ -60,6 +60,10 @@ public final class ChatCommands {
          return;
       }
 
+      if (dev.venti.modules.chess.ChessModule.lockedMove(p, body.strip().split("\\s+")[0], line.args())) {
+         return;
+      }
+
       CommandSpec spec = CommandSpec.find(line.name());
       if (spec == null) {
          unknown(p, line);
@@ -81,6 +85,7 @@ public final class ChatCommands {
          case "reload" -> reload();
          case "say" -> say(p, spec, line);
          case "ai" -> ai(p, spec, line);
+         case "chess" -> dev.venti.modules.chess.ChessModule.command(p, line.args());
          case "bullying" -> dev.venti.modules.misc.BullyingModule.command(line.arg(0));
          case "stats" -> dev.venti.modules.hud.SessionStatsModule.command(p, line.arg(0));
          case "words" -> dev.venti.modules.misc.WordCounterModule.command(p, line.arg(0));

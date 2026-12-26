@@ -161,6 +161,7 @@ public final class VideoCard {
    }
 
    private static String fit(ImFont font, float px, String text, float max) {
+      ImGuiManager.getInstance().requestGlyphs(text);
       if (font.calcTextSizeAX(px, Float.MAX_VALUE, 0.0F, text) <= max) {
          return text;
       }

@@ -159,6 +159,7 @@ public final class VentiClient implements ClientModInitializer {
       Modules.register(new WordAlertModule());
       Modules.register(new dev.venti.modules.misc.BullyingModule());
       Modules.register(new dev.venti.modules.youtube.YoutubeModule());
+      Modules.register(new dev.venti.modules.chess.ChessModule());
       Modules.register(new dev.venti.modules.misc.WordCounterModule());
       Modules.register(new CopyCoordsModule());
       Modules.register(new dev.venti.modules.screenshot.ScreenshotPlusModule());

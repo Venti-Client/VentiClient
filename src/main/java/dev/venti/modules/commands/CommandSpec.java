@@ -71,6 +71,7 @@ public record CommandSpec(String name, List<String> aliases, String args, String
       new CommandSpec("say", List.of("chat"), "<message>", "Sends a message as normal chat, even one starting with the prefix.", List.of(Arg.TEXT)),
       new CommandSpec("stats", List.of("session"), "[reset]", "Shows this session's kills, deaths, K/D and playtime, or resets them (Session Stats).", List.of(Arg.STATS_ACTION)),
       new CommandSpec("words", List.of("wordcount"), "[reset|word]", "Shows Word Counter totals, the top players for a word, or resets them.", List.of(Arg.WORDS_ACTION)),
+      new CommandSpec("chess", List.of("ch"), "[move|new|black|undo|resign|moves|level]", "Opens the chess board, or plays a blind move against Venti (e4, Nf3, O-O).", List.of(Arg.TEXT)),
       new CommandSpec("bullying", List.of("bully"), "[on|off]", "Turns the Bullying roasts on or off.", List.of(Arg.ON_OFF)),
       new CommandSpec("ai", List.of(), "reset", "Sends /like something difficult with like 500 letters ??", List.of(Arg.AI_ACTION))
    );

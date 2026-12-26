@@ -692,6 +692,7 @@ final class YoutubeGui {
          return "";
       }
 
+      ImGuiManager.getInstance().requestGlyphs(text);
       if (font.calcTextSizeAX(px, Float.MAX_VALUE, 0.0F, text) <= maxW) {
          return text;
       }

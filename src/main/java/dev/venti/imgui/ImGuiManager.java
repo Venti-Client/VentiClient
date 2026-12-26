@@ -646,13 +646,17 @@ public final class ImGuiManager {
    private boolean buildFonts(ImGuiIO io, UiFont ui, UiFont hud) {
       NativeGlyphRanges.beginAtlas();
       float s = this.uiScale;
+      this.liveRanges.clear();
       this.moduleFont = this.loadFont(io, ui, false, 16.0F * s);
       this.mergeSymbols(io, ui.size(16.0F * s));
+      this.mergeCjk(io, ui.size(16.0F * s));
       this.categoryFont = this.loadFont(io, ui, true, 17.0F * s);
+      this.mergeCjk(io, ui.size(17.0F * s));
       this.titleFont = this.loadFont(io, ui, true, 24.0F * s);
+      this.mergeCjk(io, ui.size(24.0F * s));
       this.smallFont = this.loadFont(io, ui, false, 13.0F * s);
       this.mergeSymbols(io, ui.size(13.0F * s));
-      this.liveRanges.clear();
+      this.mergeCjk(io, ui.size(13.0F * s));
       this.hudValueFont = this.loadFont(io, hud, true, 18.0F * s);
       this.mergeCjk(io, hud.size(18.0F * s));
       this.hudTextFont = this.loadFont(io, hud, true, 17.0F * s);
